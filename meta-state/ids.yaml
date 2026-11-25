@@ -1,0 +1,20 @@
+defers:
+  group: {}
+  user: {}
+ids:
+  group:
+    pxproof:
+      external: false
+      how: declared
+      id: 3101
+      identity: posix-local
+      recorded_run: 2026_11_24t20_12_45_616909
+  user: {}
+pools:
+  posix-local:
+    how: declared
+    max: 59999
+    min: 3000
+retired:
+  group: {}
+  user: {}

@@ -4,7 +4,7 @@
 # changing them means replacing the instance.
 set -euo pipefail
 hostnamectl set-hostname 'gce-test-008' || true
-# owning group: coops (gid by reference)
+# owning group: coops (gid from the template's group_gid)
 GID="${group_gid}"
 # mount storage gce_data (pd) at /mnt/gce-data
 mkdir -p '/mnt/gce-data'
