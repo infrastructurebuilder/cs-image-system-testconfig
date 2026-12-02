@@ -7,10 +7,10 @@ results:
     idempotent: true
     image: imgfile-coops-model
     mod: coops-update-playbook
-    run: 2026_09_22t11_25_34_708833
+    run: 2026_12_02t08_36_07_224401
     second_run_rc: 0
     status: pass
-    target: 131dfc01be9639848e7710d8c392ae45115086103880a16abb92c6933cecde73
+    target: 52884af3688bd6e2824c7fcea5200b5c26cecec01fb4d97a1344e3485e53d7de
     type: ansible-default
   1a40dbc7caf2de73397f92b077264a46b4982344df5b1406f763dad0da0b8ecf:
     changes_on_rerun: []
@@ -33,10 +33,10 @@ results:
     idempotent: true
     image: imgfile-basic-dask
     mod: derivative-setup
-    run: 2026_09_10t23_30_30_978573
+    run: 2026_12_02t08_36_07_224401
     second_run_rc: 0
     status: pass
-    target: b8246236ab390ab5fa3bdc76396ba91f59e0cddfb8e0626ac5640971fb5d9756
+    target: 822d422cf7159ebd84da3e7b5b6de77e6cf093b31c0da0238125a0fda70f25d1
     type: bash-remote
   b49f9c19f3668ef0c636d6d7d518936e4db4c379b138f3f8c25e838baa0de5b9:
     changes_on_rerun: []
@@ -46,10 +46,10 @@ results:
     idempotent: true
     image: imgfile-coops-model
     mod: coops-model-packages
-    run: 2026_09_21t09_42_53_321351
+    run: 2026_12_02t08_36_07_224401
     second_run_rc: 0
     status: pass
-    target: f3ef805859ef37eb42df72956678230b004f07a00f129cd6f9cad7ce84e7874d
+    target: 52884af3688bd6e2824c7fcea5200b5c26cecec01fb4d97a1344e3485e53d7de
     type: bash-remote
   c670c6df3ddc710fb5d548320ca258a78f2d0af13dea4ac1bf559aede8f1993d:
     changes_on_rerun: []
@@ -85,10 +85,10 @@ results:
     idempotent: true
     image: imgfile-data-science
     mod: data-science-setup
-    run: 2026_08_31t09_20_45_403048
+    run: 2026_12_02t08_36_07_224401
     second_run_rc: 0
     status: pass
-    target: a764fbd87418f569fccd08891f6d7253d992aaa930659779abdd831e3d1cbf41
+    target: d43480f2fe3ef9e1b52e8c5757cec1201c45cf26a315407ad3eddee701a3a448
     type: ansible-default
   f69207b82321c53a4944d6cba1940d6a4b8e051fa26c8c30c733c7f7c0faea3d:
     changes_on_rerun: []
@@ -98,10 +98,10 @@ results:
     idempotent: true
     image: imgfile-basic-dask
     mod: dask-setup-jeffy
-    run: 2026_09_10t23_30_30_978573
+    run: 2026_12_02t08_36_07_224401
     second_run_rc: 0
     status: pass
-    target: b8246236ab390ab5fa3bdc76396ba91f59e0cddfb8e0626ac5640971fb5d9756
+    target: 822d422cf7159ebd84da3e7b5b6de77e6cf093b31c0da0238125a0fda70f25d1
     type: ansible-default
   f7ab5cc06412b04910c5d56054d2ffcb602d6e4c01d2402f4cfd434412766b1e:
     changes_on_rerun: []
