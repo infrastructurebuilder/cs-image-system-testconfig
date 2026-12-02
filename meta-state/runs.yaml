@@ -1,23 +1,5 @@
 runs:
 - apply:
-    base-image: executed
-    identity: executed
-    instance-image: executed
-    release: executed
-    retention: executed
-    storage: executed
-  dry_run: false
-  error: null
-  ok: true
-  requested:
-  - identity
-  - storage
-  - base-image
-  - instance-image
-  - release
-  - retention
-  run: 2026_09_26t06_45_39_658174
-- apply:
     base-image: dry-run
     identity: dry-run
     instance-image: dry-run
@@ -3339,3 +3321,21 @@ runs:
   - release
   - retention
   run: 2026_12_02t09_01_28_076195
+- apply:
+    base-image: dry-run
+    identity: dry-run
+    instance-image: dry-run
+    release: dry-run
+    retention: dry-run
+    storage: dry-run
+  dry_run: true
+  error: null
+  ok: true
+  requested:
+  - identity
+  - storage
+  - base-image
+  - instance-image
+  - release
+  - retention
+  run: 2026_12_02t17_36_38_344276
