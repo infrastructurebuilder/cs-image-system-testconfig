@@ -2,7 +2,7 @@
 
 **Feature Directory**: `specs/001-reset-reference-configuration`
 
-**Feature Branch**: `feature/001-reset-reference-configuration`
+**Feature Branch**: `feature/001-reset` (the specification was drafted on `feature/001-reset-reference-configuration`, which is kept; that name is too long for the `live` job's sign-in to Google Cloud, whose subject leaves a branch name 38 bytes at most in this repository)
 
 **Created**: 2026-12-06
 
