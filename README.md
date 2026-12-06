@@ -157,7 +157,19 @@ reason, in `cfg/_config.yml` `public_safe.allow`, never by bypassing the
 hook. Encrypted values and the emission's references to them pass by
 structure.
 
+## How changes are specified
+
+A change to this configuration is specified with Spec Kit before it is
+made: one directory per specification under [specs/](specs/README.md),
+governed by the [constitution](.specify/memory/constitution.md). The
+configuration as it stood on 2026-12-06, when Spec Kit was adopted, is
+not specified; its declarations, its records and its history describe
+it. The release's `.gitignore` ignores every dot-named file, so the
+files under `.specify/` and `.claude/` are tracked by `git add -f`.
+
 ## Licence
 
-Apache-2.0 ([LICENSE](LICENSE)), copyright Mykel Alvis; every file is
+Apache-2.0 ([LICENSE](LICENSE)), copyright Mykel Alvis. Spec Kit's own
+files (its scripts and templates under `.specify/` and its skills under
+`.claude/skills/`) are GitHub's, under the MIT licence. Every file is
 declared in [REUSE.toml](REUSE.toml).
