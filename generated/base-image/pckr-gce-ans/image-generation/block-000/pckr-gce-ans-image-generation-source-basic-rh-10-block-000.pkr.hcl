@@ -6,14 +6,14 @@ source "googlecompute" "basic-rh-10" {
   source_image_project_id = [
     "almalinux-cloud",
   ]
-  image_name   = "basic-rh-10-gcloud-east1-20261206-145851"
+  image_name   = "basic-rh-10-gcloud-east1-20261206-153158"
   image_family = "basic-rh-10"
   image_labels = {
     csis_config         = "cs-image-action-test",
     csis_fingerprint    = "fde52205d8159d8c",
     csis_identity_types = "okta",
     csis_parent         = "vendor",
-    csis_run            = "2026_12_06t14_58_51_140855",
+    csis_run            = "2026_12_06t15_31_58_033808",
     csis_series         = "basic-rh-10",
     csis_storage_types  = "gcs-pd",
   }

@@ -11,7 +11,7 @@ apply needs nothing typed again; no secret value is in it or in the state.
 - **aws** (`tfmodules/bootstrap_aws`)
   - account `514190660293`, region `us-east-2`; the GitHub OIDC provider read (it exists)
   - the READ-ONLY role `csis-github-readonly` (any ref of `infrastructurebuilder/cs-image-system-testconfig`) and the WRITE role `csis-github-apply` (`main` alone), subject forms: both; adopted by import: csis-github-readonly, csis-github-apply
-  - the READ role also keeps trusting: `repo:infrastructurebuilder/cs-image-system-3:*`, `repo:infrastructurebuilder@50206755/cs-image-system-3@1373601731:*` (not this repository's; kept because the role already trusted them)
+  - the READ role also keeps trusting: `repo:infrastructurebuilder/cs-image-system-aws:*`, `repo:infrastructurebuilder@50206755/cs-image-system-aws@1464703095:*` (not this repository's; kept because the role already trusted them)
   - the state bucket `noaa-ioos-cloud-sandbox-tfstate` exists: this root's state is bound to it (decision D8); the bucket stood before this root and is not managed here
   - the instance profile `AmazonSSMRoleForInstancesQuickSetup` read (it exists)
 - **gcp** (`tfmodules/bootstrap_gcp`)
@@ -104,7 +104,7 @@ bash generated/bootstrap/set-secrets.sh
 A `tofu destroy` here removes these as well; they were adopted or granted,
 not created, and whatever else relies on them loses them:
 
-- the READ role `csis-github-readonly`, adopted by import: the destroy deletes the role itself, with every subject it trusted (`repo:infrastructurebuilder/cs-image-system-3:*`, `repo:infrastructurebuilder@50206755/cs-image-system-3@1373601731:*` among them)
+- the READ role `csis-github-readonly`, adopted by import: the destroy deletes the role itself, with every subject it trusted (`repo:infrastructurebuilder/cs-image-system-aws:*`, `repo:infrastructurebuilder@50206755/cs-image-system-aws@1464703095:*` among them)
 - the WRITE role `csis-github-apply`, adopted by import: the destroy deletes the role itself, with every subject it trusted
 - the project roles `roles/compute.viewer` of the READ account `csis-github-readonly`, which already existed: every tree that reads the account relies on what it holds
 

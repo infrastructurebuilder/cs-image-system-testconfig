@@ -10,8 +10,8 @@ aws_owner_id                = "50206755"
 aws_production_branch       = "main"
 aws_profile                 = "noaa"
 aws_read_extra_subjects     = [
-  "repo:infrastructurebuilder/cs-image-system-3:*",
-  "repo:infrastructurebuilder@50206755/cs-image-system-3@1373601731:*",
+  "repo:infrastructurebuilder/cs-image-system-aws:*",
+  "repo:infrastructurebuilder@50206755/cs-image-system-aws@1464703095:*",
 ]
 aws_read_role_name          = "csis-github-readonly"
 aws_region                  = "us-east-2"
