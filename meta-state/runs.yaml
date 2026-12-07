@@ -1,11 +1,4 @@
 runs:
-- apply: {}
-  dry_run: false
-  error: 'FileNotFoundError: [Errno 2] No such file or directory: ''cs-image-system'''
-  ok: false
-  requested:
-  - identity
-  run: 2026_09_28t13_11_30_469275
 - apply:
     base-image: stale-script-skipped
     identity: executed
@@ -3361,3 +3354,21 @@ runs:
   - release
   - retention
   run: 2026_12_06t15_31_58_033808
+- apply:
+    base-image: dry-run
+    identity: dry-run
+    instance-image: dry-run
+    release: dry-run
+    retention: dry-run
+    storage: dry-run
+  dry_run: true
+  error: null
+  ok: true
+  requested:
+  - identity
+  - storage
+  - base-image
+  - instance-image
+  - release
+  - retention
+  run: 2026_12_07t13_19_47_046977
