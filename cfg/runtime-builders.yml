@@ -88,7 +88,7 @@ runtime_builders:
       # runtime_classifier: cloud # or container or metal
       # Credentials come from the environment only (ADC or
       # GOOGLE_APPLICATION_CREDENTIALS) -- same rule as the AWS profile.
-      # Live project (2026-09-02): csis-sandbox (86233086783). Terraform state
+      # Live project (2026-09-02): csis-sandbox. Terraform state
       # for GCP roots stays on the existing S3 backend for now (user decision).
       project_id: csis-sandbox
       zone: us-east1-b
