@@ -71,6 +71,9 @@ end to end. What came before stays in this repository's history.
 
 ### User Story 1 - The clouds hold only what the configuration declares (Priority: P1)
 
+DECISION: We should check this before proceeding.  This could impact existing
+resources in the cloud that are outside the scope of this tool.
+
 An operator ends the old configuration: the standing machine is
 decommissioned, every recorded image is disposed of, every declared
 storage is destroyed, each through the path the system records, and
