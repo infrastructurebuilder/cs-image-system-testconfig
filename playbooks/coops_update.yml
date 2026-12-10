@@ -9,7 +9,7 @@
         name: epel-release
         state: present
 
-    - name: Install rig (RPM-based indexer/build tool, uncommon on AlmaLinux 10)
+    - name: Install figlet (RPM-based indexer/build tool, uncommon on AlmaLinux 10)
       ansible.builtin.dnf:
         name: figlet
         state: present
