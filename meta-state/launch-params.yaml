@@ -29,7 +29,7 @@ instances:
       share_mode: '2775'
       storage: efs-scratch
       type: efs
-    run: 2026_12_10t06_07_15_929107
+    run: 2026_12_11t12_32_18_548160
     session: ssm
     user_data_sha256: f335143e35254f7b3a790be25970200447d4841f22b7ec12266b23338ba71b93
   gce-test:
@@ -53,6 +53,6 @@ instances:
       share_mode: '2770'
       storage: gce_data
       type: pd
-    run: 2026_12_10t06_07_15_929107
+    run: 2026_12_11t12_32_18_548160
     session: iap
     user_data_sha256: c82424c627b9cea205cf066b77f74f2110f02c8234efe0aeb985118ca7f815fc

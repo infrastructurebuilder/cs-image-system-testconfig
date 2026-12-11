@@ -96,7 +96,7 @@ groups:
       policy: tcmet_v1_security_policy_ci
       role: cs-image-system-testconfig-ci
 note: structural facts only; gids flow by terraform remote-state reference (N7)
-run: 2026_12_10t06_07_15_929107
+run: 2026_12_11t12_32_18_548160
 user_builders:
   okta-tf-users: okta-tf-ro
 users:

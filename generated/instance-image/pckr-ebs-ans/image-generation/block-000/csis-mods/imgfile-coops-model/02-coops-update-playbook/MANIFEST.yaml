@@ -1,0 +1,9 @@
+content_hash: f403511ff11599d3507fafb63dbe2f9e858d94c4a0f86e1202f2091f15d20119
+files:
+- coops_update.yml
+idempotent: ansible
+image: imgfile-coops-model
+name: coops-update-playbook
+operation: ansible
+run: 2026_12_11t12_32_18_548160
+type: ansible-default
