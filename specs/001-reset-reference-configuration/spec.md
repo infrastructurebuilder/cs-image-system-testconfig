@@ -263,12 +263,16 @@ that read one says what it finds now.
 
 **Before anything is removed**
 
-- **FR-000**: The reset MUST NOT start until a specification of its own,
-  completed before this one, has inventoried everything in the AWS
-  account and the Google Cloud project this configuration uses and
-  classified each resource as this configuration's or not. The teardown
-  touches only what that inventory classifies as this configuration's
-  and the records name; everything else is left alone.
+- **FR-000**: The reset MUST NOT start until a specification of its own
+  ([002](../002-account-inventory/spec.md)), completed before this one,
+  has inventoried everything in the AWS account and the Google Cloud
+  project this configuration uses and placed each resource in one of
+  its classes. The teardown touches only the teardown list 002 derives
+  (its FR-009): the resources classified "this configuration's,
+  recorded", and the "this configuration's, unrecorded" ones the
+  operator approves. Everything else is left alone, including "this
+  configuration's foundation, kept" (what the configuration needs to
+  run at all, 002's FR-016) and "shared, kept".
 - **FR-001**: The reset MUST start only when the strict state query
   passes and the identity plan, run dry, proposes no change. If either
   fails, nothing is torn down until the operator decides.
@@ -389,9 +393,9 @@ that read one says what it finds now.
 
 ## Assumptions
 
-- The inventory that FR-000 requires is a specification of this
-  repository's own, not yet drafted; this one is not planned until that
-  one is complete.
+- The inventory that FR-000 requires is this repository's
+  specification 002 (drafted 2026-12-11); this one is not planned until
+  that one is complete.
 - The words a configuration writes for Google Cloud are to change
   (`gcloud` to `gcp`, the Google Cloud family's specification 002); that
   change is taken when it is released and is no part of this reset.

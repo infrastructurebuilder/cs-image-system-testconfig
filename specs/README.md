@@ -34,7 +34,8 @@ releases of its own, so the table has no "Released in".
 
 | # | Spec | Converged | Serves | Ends in | State | Needs first | Branch | Tasks | Pin | Last converge check |
 | ---: | --- | --- | --- | --- | --- | --- | --- | ---: | --- | --- |
-| 1 | [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md) | ❌ | operators; an adopting team; a plugin author and whoever releases the system | the old instances, images and storages gone through their recorded paths, the identity plan proposing no change before and after, and the smallest configuration (three runtimes, one AWS image chain, one standing instance) baked, released and logged into, with the strict state query and CI on `main` passing | [clarified 2026-12-11](#001-the-reference-configuration-starts-again-from-basics-with-okta-untouched-and-its-history-kept) | an inventory and classification of everything in both accounts, a specification of this repository's own (not yet drafted; FR-000) | `feature/001-reset-reference-configuration` |  |  | never |
+| 1 | [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md) | ❌ | operators; a plugin author and whoever releases the system (and, protected by it, the other work in the shared AWS account) | every resource in both places, in every region, listed and placed in one of five classes with its evidence, taken by one command of this repository's own that changes nothing and can be re-taken and compared, its check exiting 0 (nothing unread, unclassified, different or urgent), with the strict state query passing before and after | [clarified 2026-12-11](#002-everything-in-the-aws-account-and-the-google-cloud-project-is-listed-and-classified-before-anything-is-torn-down) | nothing | `feature/002-inventory` |  |  | never |
+| 2 | [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md) | ❌ | operators; an adopting team; a plugin author and whoever releases the system | the old instances, images and storages gone through their recorded paths, the identity plan proposing no change before and after, and the smallest configuration (three runtimes, one AWS image chain, one standing instance) baked, released and logged into, with the strict state query and CI on `main` passing | [clarified 2026-12-11](#001-the-reference-configuration-starts-again-from-basics-with-okta-untouched-and-its-history-kept) | 002 (FR-000) | `feature/001-reset-reference-configuration` |  |  | never |
 
 ## Working on a specification
 
@@ -46,6 +47,16 @@ after the merge (the constitution, Development Workflow).
 
 ## Where each spec stands
 
+### [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md)
+
+- clarified 2026-12-11
+  - drafted 2026-12-11: the operator's words: "an inventory of both accounts", after answering "C" to 001's first clarify question the same day (an inventory of both accounts before the reset)
+  - its two open questions answered the same day ("Q1: A, Q2: B"): every kind of resource in every region (FR-002); no part of the inventory committed, all of it kept in `_private/` (FR-008)
+  - `/speckit-clarify` the same day, five questions answered "A, C, A, A, C": nothing switched on to read with, a kind only such a service could list is named unread (FR-001, FR-004); public records carry only the counts of this configuration's classes, "shared, kept", unread, unclassified and differences (FR-012); the command is this repository's own script, run on the operator's machine, never in CI, its check the acceptance (FR-007, FR-013); urgent findings as "urgent: N" with details in `_private/`, failing the check until the operator decides (FR-010); "shared, kept" from the configuration's declarations plus the operator's list in `_private/` (FR-014)
+  - a second `/speckit-clarify` the same day, five questions answered "A, A, C, A, A" (the third first answered "A", changed to "C"): "every kind" is every read-only listing call that needs no input, in every region (FR-002, SC-001); a re-take becomes the classified inventory only on the operator's acceptance, the old one kept (FR-015); a fifth class, "this configuration's foundation, kept", for what is recorded and needed to run, kept by 001's reset and counted in public (FR-016, FR-005, FR-012); the records are `meta-state/` and the OpenTofu state files it names (FR-006); no take starts while this repository's CI runs, and a run during the sweep marks it unsettled (FR-017)
+  - a third `/speckit-clarify` the same day, four questions answered "A, A, A, A", then stopped with nothing critical left: a call the cloud answers "nothing can exist here" is answered and empty, not unread (FR-002, FR-004); a call that bills is not made, but named unread as "would bill" (FR-002); a call refused by an expired sign-in is retried once a session is back, and a take with no session after the wait stops unsettled (FR-018); only changes bearing on a resource's class or cost are differences (FR-007)
+  - built before 001, which waits for it (001's FR-000)
+
 ### [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md)
 
 - clarified 2026-12-11
@@ -53,3 +64,5 @@ after the merge (the constitution, Development Workflow).
   - the operator's note of 2026-12-10 (`c1ca8d3`): check the existing resources before proceeding, since the teardown could reach resources outside this system's scope
   - `/speckit-clarify` 2026-12-11 answered five more questions (`68363b5`): an inventory and classification of everything in both accounts comes first, as a specification of this repository's own, not yet drafted (FR-000); the records start again; no starter; the newest release taken when the reset starts; the standing instance's power state the operator's after the proof
   - not yet converged: `/speckit-converge` has never been run on it
+  - 2026-12-11: its FR-000 names 002 as the inventory it waits for
+  - 2026-12-11: its FR-000 limits the teardown to the list 002 derives (002's FR-009), leaving 002's "this configuration's foundation, kept" and "shared, kept" alone, after 002's clarify runs added the foundation class
