@@ -39,8 +39,8 @@
   kind, and in what order within a kind, is the plan's.
 - Two questions were settled on 2026-12-06 before writing
   (Clarifications); none is left open.
-- Three assumptions are the writer's and are worth the operator's eye
-  before planning: the reset waits for the release carrying
-  cs-image-system's specification 007 phase 3; the records start again
-  (history is read behind the tag); the rewrite starts from the
-  release's starter.
+- Three assumptions were the writer's; `/speckit-clarify` of 2026-12-11
+  settled all three with the operator, with two more questions (five in
+  all): the inventory comes first (FR-000), the records start again, no
+  starter, the newest release taken when the reset starts, and the
+  standing instance's power state the operator's.

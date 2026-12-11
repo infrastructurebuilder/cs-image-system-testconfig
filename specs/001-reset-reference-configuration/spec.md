@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Drafted, 2026-12-06, with two questions answered the same day (Clarifications)
+**Status**: Clarified, 2026-12-11: five more questions answered (Clarifications); it waits for an inventory of both accounts, a specification of its own (FR-000). Drafted 2026-12-06, with two questions answered the same day
 
 **Input**: User description: "specify the reference reset" (the operator, 2026-12-06), after asking "How much effort would it be to reset cs-image-system-testconfig from scratch? We have existing images, but they feel somewhat legacy for the changes that have happened and will happen soon", and deciding the same day: the reset is in place ("I want to retain the history of what came before"); the configuration is rewritten entirely and stripped "down to basics so that we could move forward more methodically"; the storage, the images and the instances that stand are expendable ("we aren't actually using any of those at the moment"); "the okta part must not be altered, as it is in use outside of this system".
 
@@ -45,6 +45,33 @@ released system, with the identity lifecycle held still throughout.
   login proof on `main` keeps a target. No storage, and nothing on
   Google Cloud.
 
+### Session 2026-12-11
+
+- Q: Before any teardown step deletes anything in AWS or Google Cloud,
+  what decides which resources it may touch, and who approves the list?
+  → A: Stop first (the operator, "C"): a separate specification
+  inventories everything in both accounts and classifies it, and this
+  reset starts only after that specification is complete.
+- Q: After the reset, do this configuration's records start empty, with
+  everything before read through the tag, or are the old records kept as
+  live history? → A: They start again (the operator, "A"): the run
+  journal and the lineage records hold no entry of the old configuration,
+  which is read behind the tag (FR-002); only the alias pool's spent
+  names carry over (FR-011).
+- Q: Which of the system's starter configurations does the rewritten
+  configuration begin from? → A: None (the operator, "C"): each
+  declaration is written by hand from the system's documents, and the
+  plan gives the reason for each.
+- Q: Which release of the system does the reset run on, from start to
+  end? → A: The newest release this repository has taken when the reset
+  starts, after the inventory (the operator, "A"); no release is taken
+  until the reset is done, and one published meanwhile is taken after it.
+- Q: After the proof, does the standing AWS instance stay running, or is
+  its power state the operator's? → A: The operator's (the operator,
+  "A"): it runs for the proof, a member and CI log in, and CI's push to
+  `main` is made while it runs; afterwards a push that finds it stopped
+  skips the login proof and says so, as for any machine.
+
 ## Why
 
 The reference configuration grew while the system was being built. It
@@ -71,9 +98,6 @@ end to end. What came before stays in this repository's history.
 
 ### User Story 1 - The clouds hold only what the configuration declares (Priority: P1)
 
-DECISION: We should check this before proceeding.  This could impact existing
-resources in the cloud that are outside the scope of this tool.
-
 An operator ends the old configuration: the standing machine is
 decommissioned, every recorded image is disposed of, every declared
 storage is destroyed, each through the path the system records, and
@@ -81,6 +105,9 @@ only then are the records of those things dropped.
 
 **Why this priority**: this is the part that cannot be undone, and the
 part where a wrong order leaves things running that no record knows.
+It could also reach resources in the shared accounts that are outside
+this system's scope, so it starts only from the completed inventory of
+both accounts (FR-000; Clarifications, 2026-12-11).
 
 **Independent Test**: after the teardown and before anything new is
 baked, the strict state query passes with nothing recorded but the
@@ -226,8 +253,9 @@ that read one says what it finds now.
 - A record that no command of the system can drop is listed in the
   plan and dropped only with the operator's approval, as a named
   exception to the constitution's Principle IV.
-- The reset is made on one release of the system from start to end; a
-  release is not taken in the middle of it.
+- The reset is made on one release of the system from start to end: the
+  newest one this repository has taken when it starts. A release
+  published meanwhile is taken only after the reset is done.
 
 ## Requirements *(mandatory)*
 
@@ -235,6 +263,12 @@ that read one says what it finds now.
 
 **Before anything is removed**
 
+- **FR-000**: The reset MUST NOT start until a specification of its own,
+  completed before this one, has inventoried everything in the AWS
+  account and the Google Cloud project this configuration uses and
+  classified each resource as this configuration's or not. The teardown
+  touches only what that inventory classifies as this configuration's
+  and the records name; everything else is left alone.
 - **FR-001**: The reset MUST start only when the strict state query
   passes and the identity plan, run dry, proposes no change. If either
   fails, nothing is torn down until the operator decides.
@@ -285,12 +319,13 @@ that read one says what it finds now.
 - **FR-011**: The AWS account, its networking and the state backends
   MUST be declared as they are now; the alias pool MUST keep every name
   already spent.
-- **FR-012**: Every declaration MUST be written anew for the released
-  system the reference pins, starting from that release's starter, and
-  each one that is not the starter's MUST have its reason in the plan.
+- **FR-012**: Every declaration MUST be written anew by hand for the
+  released system the reference pins, from that release's documents and
+  not from a starter, and each one MUST have its reason in the plan.
 - **FR-013**: The records after the reset MUST describe only what
   exists: no build, instance, storage, pin, release or proof of the old
-  configuration remains as a live entry.
+  configuration remains as a live entry: the run journal and the lineage
+  records start empty, and only the alias pool's spent names carry over.
 
 **The proof**
 
@@ -302,7 +337,9 @@ that read one says what it finds now.
   workload, MUST each log into it.
 - **FR-016**: `just test`, `just config-drift` and `just state-query
   --strict` MUST pass at the end, and CI on `main` MUST pass with every
-  job's steps shown to have run.
+  job's steps shown to have run, on a push made while the standing
+  instance runs. After that push its power state is the operator's: a
+  later push that finds it stopped skips the login proof and says so.
 
 **What the reset makes false**
 
@@ -352,16 +389,12 @@ that read one says what it finds now.
 
 ## Assumptions
 
-- The reset is made on the cs-image-system release that carries its
-  specification 007's phase 3 (the AWS family out of the core's
-  repository), once this repository has taken it; taking that release is
-  that specification's own step, done before this one starts.
+- The inventory that FR-000 requires is a specification of this
+  repository's own, not yet drafted; this one is not planned until that
+  one is complete.
 - The words a configuration writes for Google Cloud are to change
   (`gcloud` to `gcp`, the Google Cloud family's specification 002); that
   change is taken when it is released and is no part of this reset.
-- "From scratch" means the records start again too: the run journal and
-  the lineage of disposed builds are not kept as live records; the
-  repository's history behind the tag is where they are read.
 - The one base image and the one instance image are the smallest that
   prove a bake, a launch, a login and a release; the plan names them.
   The model images, the Cloud Sandbox workflow work ("cloudflow", its
