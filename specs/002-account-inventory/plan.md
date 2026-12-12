@@ -255,7 +255,10 @@ eight choices; the design files, spec and tasks follow these answers.
 
 - **C1a**: A: for the reasons `record-only` and `recorded-not-found`
   only, an `unread:` decision may name `resource:` in place of `call:`
-  and `regions:`; one decision covers one resource.
+  and `regions:`; one decision covers one resource. Widened after the
+  analysis, as a fix on the operator's word, to the reason
+  `state-file-unread`, which had no decision form: an unread state
+  file is decided by `resource:` the same way.
 - **C1b, F3**: A: each state file `state-locations.yaml` names, and
   the bootstrap root's, is a `made` record and is found when its read
   answers, so the state files are "this configuration's foundation,

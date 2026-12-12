@@ -572,7 +572,10 @@ enabled"* (a true refusal would hide a kind that holds resources).
   unread. Their attributes, which include enrollment tokens, never
   reach the store.
 - A state file that cannot be read (refused, missing) is unread
-  (FR-006, FR-004). A state file read at the start is checked again at
+  (FR-006, FR-004), reason `state-file-unread`, and the operator
+  decides it by an `unread` decision naming it by `resource:` (C1a,
+  widened after the analysis); accepting it makes nothing it would
+  have recorded "recorded". A state file read at the start is checked again at
   the end by its entity tag (the same read with `IfNoneMatch`); one
   that moved marks the take unsettled, reason "records moved".
 - **The S3 reads bill** ($0.0004 per 1,000 GET requests: about twenty

@@ -321,8 +321,11 @@ path of a file. Open that file. It holds, ready to copy:
   bucket listings; never allow Cost Explorer. `would-bill` calls are
   always decided one at a time.
 - **each resource a record names that no call lists or that was not
-  found** (reasons `record-only` and `recorded-not-found`), as an
-  `unread` entry naming the resource (decision C1a). **YOUR
+  found** (reasons `record-only` and `recorded-not-found`), and
+  **each state file not read** (`state-file-unread`), as an `unread`
+  entry naming the resource (decision C1a). Accepting a state file
+  means nothing it would have recorded counts as recorded: read again
+  if you can. **YOUR
   DECISION**, one resource at a time: `decision: accept` with your
   reason. There is no default: read each one.
 - **each resource the rules could only propose**, with the proposal

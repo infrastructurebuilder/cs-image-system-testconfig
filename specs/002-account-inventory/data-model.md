@@ -284,7 +284,7 @@ and never writes it.
 | Kind | About | Effect |
 | --- | --- | --- |
 | `allow` | a would-bill call, or the state-file reads | the call is sent from the next take on |
-| `unread` | one call, one reason, some regions; or, for the reasons `record-only` and `recorded-not-found` only, one resource (decision C1a); or every unread outcome of one take with one reason, by its count (decision B1) | those outcomes, or that resource, stop counting in **unread** (FR-004) |
+| `unread` | one call, one reason, some regions; or, for the reasons `record-only`, `recorded-not-found` and `state-file-unread` only, one resource or state file (decision C1a); or every unread outcome of one take with one reason, by its count (decision B1) | those outcomes, or that resource, stop counting in **unread** (FR-004) |
 | `place` | one resource | gives its class; for "unrecorded", carries `teardown` (FR-005, FR-009) |
 | `confirm` | one changed resource in one take | the changed resource takes the class the rules now give it (FR-015) |
 | `urgent` | one finding | the finding stops counting in **urgent** (FR-010) |
@@ -302,14 +302,17 @@ date).
 - Two decisions about the same thing are a refusal that names both
   `ref`s.
 - An `unread` decision names `resource:` in place of `call:` and
-  `regions:` for the reasons `record-only` and `recorded-not-found`,
-  and only for them; those two reasons are decided only so, one
-  resource to a decision (decision C1a).
+  `regions:` for the reasons `record-only`, `recorded-not-found` and `state-file-unread`,
+  and only for them; those three reasons are decided only so, one
+  resource to a decision (decision C1a). For `state-file-unread` the
+  resource is the state file, by the key it has when read; accepting
+  it accepts that nothing it would have recorded counts as recorded.
 - An `unread` decision with `all_with_reason` and `count` covers every
   outcome of the take it names that is unread with that reason; it is
   refused when `count` is not their number, and never accepted for
-  `would-bill`, which is decided call by call, nor for `record-only`
-  and `recorded-not-found`, which are decided resource by resource
+  `would-bill`, which is decided call by call, nor for `record-only`,
+  `recorded-not-found` and `state-file-unread`, which are decided
+  resource by resource
   (decision B1).
 
 ### The decisions file's settings

@@ -68,6 +68,11 @@ after the merge (the constitution, Development Workflow).
     D2, F2) written into the plan, the spec, the design files and the
     tasks with the sixteen plain fixes; one task added, T089 (the
     would-bill list derived from the public price lists): 89 tasks
+  - two gaps the application found, fixed the same day on the operator's
+    word: the spec's examples of "shared, kept" no longer name the CI
+    roles (foundation under D4 and C1b) but the identity pool CI signs
+    in through; an unread state file is decided by `resource:` like
+    C1a's two reasons (FR-006, T011, T031, T050, T055)
   - built before 001, which waits for it (001's FR-000)
 
 ### [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md)

@@ -121,11 +121,12 @@ unread:
     decision: accept               # the one word allowed here
     why: "<why>"
     on: 2026-12-12
-  # Decision C1a: a resource a record names, by resource, one to a line;
-  # only for the reasons record-only and recorded-not-found.
+  # Decision C1a: a resource a record names, or a state file not read,
+  # by resource, one to a line; only for the reasons record-only,
+  # recorded-not-found and state-file-unread.
   - ref: u-0002
     resource: "<resource key>"
-    reason: record-only            # or: recorded-not-found
+    reason: record-only            # or: recorded-not-found, state-file-unread
     decision: accept
     why: "<why>"
     on: 2026-12-12
@@ -197,17 +198,24 @@ urgent:
 - An `unread` entry has one of three forms (decisions C1a and B1 of
   the analysis):
   - `call`, `reason` and `regions`: one call, one reason, the regions
-    named. Not for `record-only` or `recorded-not-found`.
+    named. Not for `record-only`, `recorded-not-found` or
+    `state-file-unread`.
   - `resource` and `reason`, in place of `call` and `regions`: one
-    resource, for the reasons `record-only` and `recorded-not-found`
-    only; those two reasons are decided only in this form, one
-    resource to an entry.
+    resource, for the reasons `record-only`, `recorded-not-found` and `state-file-unread`
+    only; those three reasons are decided only in this form, one
+    resource to an entry. For `state-file-unread`, `resource` is the
+    key the state file has when it is read (its object's ARN, from
+    `state-locations.yaml` or the bootstrap `backend` block); accepting
+    it accepts that nothing that state file would have recorded counts
+    as recorded, and a later take that reads it makes the decision
+    stale.
   - `take`, `all_with_reason` and `count`: every pair of call and
     region in that take left unread with that reason, accepted
     together, only when `count` equals their number. A wrong count is
     a refusal: the operator states how many outcomes the line
     accepts. Never for `would-bill`, which is decided call by call,
-    nor for `record-only` or `recorded-not-found`. A `call` entry with
+    nor for `record-only`, `recorded-not-found` or
+    `state-file-unread`. A `call` entry with
     the same reason in the same take beside it is two entries about
     the same thing.
 
@@ -308,12 +316,13 @@ foundation list.
 
 What awaits the operator after a run of the rules, in the shape of
 `decisions.yaml`: each unread call without a decision; each resource
-unread as `record-only` or `recorded-not-found` without a decision,
-as an `unread` entry by `resource:` (decision C1a); each resource the
+unread as `record-only` or `recorded-not-found`, and each state file
+unread as `state-file-unread`, without a decision, as an `unread`
+entry by `resource:` (decision C1a); each resource the
 rules could only propose, with the proposal and the evidence; each
 changed resource to confirm, with what changed; each urgent finding.
-For each reason other than `would-bill`, `record-only` and
-`recorded-not-found`, it also gives the counted line of decision B1,
+For each reason other than `would-bill`, `record-only`,
+`recorded-not-found` and `state-file-unread`, it also gives the counted line of decision B1,
 with the take and the count filled in, for the operator to use in
 place of the single entries.
 Each entry has its `ref` filled in and its `why` empty. The operator

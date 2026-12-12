@@ -223,7 +223,8 @@ record or the operator's decision behind it.
    decision.
 3. **Given** a resource this configuration uses but did not make and
    does not own (the account's networking, the state backends, the
-   identity state, the roles CI signs in with), named by the
+   identity state, the identity pool CI signs in through, which the
+   configuration only reads), named by the
    configuration's declarations or by the operator's list of shared
    things in `_private/` (FR-014), **When** it is classified, **Then**
    it is "shared, kept", its evidence names which of the two placed
@@ -406,8 +407,8 @@ When every one is classified and the operator accepts the re-take
 - **FR-014**: A resource is "shared, kept" on one of two pieces of
   evidence, and its evidence names which: the configuration (its
   declarations name it and do not create it, such as the networking
-  its machines launch into, its state backends, the roles CI signs in
-  with), or the operator's list of shared things in `_private/`, for
+  its machines launch into, its state backends, the identity pool CI
+  signs in through, which it only reads), or the operator's list of shared things in `_private/`, for
   those the configuration does not name. The script reads both and
   guesses at neither. A resource the configuration needs to run at all
   that this configuration's records or state also record as made is
@@ -425,14 +426,18 @@ When every one is classified and the operator accepts the re-take
   source (the Google identity pool and its provider, the read service
   account, the AWS OIDC provider CI signs in through, when it is read
   so) is "shared, kept" (the operator's decision C1b at the analysis).
-- **FR-006**: Every resource the system's records name MUST be found
-  in the inventory; one that is not is reported as a finding. The
-  system's records are `meta-state/`, every OpenTofu state file
+- **FR-006**: Every resource the system's records name MUST be found in
+  the inventory; one that is not is reported as a finding. The system's
+  records are `meta-state/`, every OpenTofu state file
   `meta-state/state-locations.yaml` names, and the bootstrap root's
   state file, whose place the committed emission gives (the operator's
-  decision D4 at planning), all read without changing or locking them; a state file that cannot be read is named unread
-  (FR-004); the identity root's Okta and OPA objects are not in either
-  cloud and are skipped.
+  decision D4 at planning), all read without changing or locking them; a
+  state file that cannot be read is named unread (FR-004), and the
+  operator decides it by name like any other unread thing: accepting it
+  accepts that nothing it would have recorded counts as recorded (a fix
+  after the analysis, widening the operator's decision C1a); the
+  identity root's Okta and OPA objects are not in either cloud and are
+  skipped.
 - **FR-007**: The inventory MUST be re-takeable by one command, and a
   re-taken inventory MUST be comparable with the classified one,
   naming every resource added, removed or changed since. A resource is

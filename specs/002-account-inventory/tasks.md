@@ -379,11 +379,12 @@ catalogue with its tables. Nothing here calls a cloud.
     word allowed here", and `reason`, "the reason the take gave,
     exactly":
     - `call` and `regions` (`all` "or a list of regions"); refused
-      for the reasons `record-only` and `recorded-not-found`;
+      for the reasons `record-only`, `recorded-not-found` and `state-file-unread`;
     - `resource` in place of `call` and `regions`, accepted only for
-      the reasons `record-only` and `recorded-not-found`;
+      the reasons `record-only`, `recorded-not-found` and `state-file-unread`;
     - `take`, `all_with_reason` and `count`; refused for
-      `would-bill`, `record-only` and `recorded-not-found` (the count
+      `would-bill`, `record-only`, `recorded-not-found` and
+      `state-file-unread` (the count
       itself is T050's).
     An entry that mixes the forms (`call` with `resource`,
     `all_with_reason` with `call`) is refused.
@@ -970,7 +971,8 @@ by the walk (T077 to T079).
   - Resources of any other provider "are counted and dropped unread";
     none of their attributes is in any file.
   - A state file refused or missing is unread, reason
-    `state-file-unread`. Its entity tag is read again at the end; one
+    `state-file-unread`, decided only by an `unread` decision naming
+    it by `resource:` (C1a, widened after the analysis). Its entity tag is read again at the end; one
     that moved marks the take unsettled, reason `records moved`.
   - `record_ref` is set on each resource a record names, with the
     sense. A record that names something no call lists enters as a
@@ -1430,14 +1432,18 @@ it (T059). Against the accounts, the walk shows it (T080).
     resource "is a conflict; the resource is unclassified until a
     `place` decision settles it".
   - An `unread` decision by `resource` (C1a) stops one resource that
-    is unread as `record-only` or `recorded-not-found` counting in
-    **unread**, and no other resource.
+    is unread as `record-only` or `recorded-not-found`, or one state
+    file unread as `state-file-unread`, counting in **unread**, and
+    no other; an accepted state file makes nothing it would have
+    recorded "recorded", and a later take that reads it makes the
+    decision stale.
   - The counted `unread` line (B1): `all_with_reason` and `count`
     accept every pair of call and region of the named take left
     unread with that reason, only when `count` equals their number. A
     count one too low and one too high are each refused (exit 9,
     reading E), and the right count accepts them all. It is refused
-    for `would-bill`, `record-only` and `recorded-not-found`. Beside a
+    for `would-bill`, `record-only`, `recorded-not-found` and
+    `state-file-unread`. Beside a
     `call` decision with the same reason in the same take it is a
     refusal, `two decisions about the same thing`. Naming an earlier
     take, it is stale. The refusal prints no count.
@@ -1446,8 +1452,9 @@ it (T059). Against the accounts, the walk shows it (T080).
   - The files written: a new `classes-<n>.jsonl` beside the earlier
     ones; `to-decide.yaml`, "in the shape of `decisions.yaml`", each
     entry with "its `ref` filled in and its `why` empty", listing each
-    `record-only` and `recorded-not-found` resource as an `unread`
-    entry by `resource:` (C1a), and, for each other reason but
+    `record-only` and `recorded-not-found` resource and each
+    `state-file-unread` state file as an `unread` entry by
+    `resource:` (C1a), and, for each other reason but
     `would-bill`, the counted line with the take and the count filled
     in (B1); `findings.json` with the stale entries.
 
@@ -2326,7 +2333,7 @@ build or show it.
 
 | Answer to the analysis | Tasks |
 | --- | --- |
-| C1a an `unread` decision by `resource` for `record-only` and `recorded-not-found` | T011, T050, T055 |
+| C1a an `unread` decision by `resource` for `record-only` and `recorded-not-found`, widened after the analysis to `state-file-unread` | T011, T031, T050, T055 |
 | C1b, F3 state files as `made` records of themselves; data sources "shared, kept" | T031, T036, T042, T050, T055 |
 | C2 marks not readable fall to rule 7; a complete Tagging answer without the ARN is "no mark" | T029, T050, T055 |
 | C3 the would-bill list: six services for certain, the rest by rule, and its offline test | T019, T089, T024 |
