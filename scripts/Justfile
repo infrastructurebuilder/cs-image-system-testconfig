@@ -1,0 +1,68 @@
+# The account inventory's own justfile (specification 002, decision D1; research R14).
+# Run from the repository's root as `just scripts/<target>`. `just` runs every recipe
+# here, in scripts/, so each path below is relative to scripts/. The release's Justfile
+# at the root is not this one and is never edited (Principle VI). No recipe calls a cloud
+# account.
+
+# The environment lives outside the tree, under the user's cache directory, in a
+# directory named for this checkout (the linked worktree and the main checkout never
+# share one). scripts/inventory computes the same path the same way.
+export UV_PROJECT_ENVIRONMENT := `p=$(cd .. && pwd -P) && printf '%s/account-inventory/%s-%s' "${XDG_CACHE_HOME:-$HOME/.cache}" "$(basename -- "$p")" "$(printf '%s' "$p" | cksum | cut -d ' ' -f 1)"`
+
+# pyright's own check for a newer version reads the network; the fast tests do not.
+export PYRIGHT_PYTHON_IGNORE_WARNINGS := "1"
+
+# Make the environment outside the tree and install the locked packages; safe to run twice
+init:
+    #!/bin/sh
+    set -eu
+    if [ -f uv.lock ]; then
+        uv sync --quiet --locked --group dev
+    else
+        uv sync --quiet --group dev
+    fi
+    echo "init: the environment is ready in $UV_PROJECT_ENVIRONMENT"
+
+# Nothing to build: the script runs from its source
+build:
+    @echo "nothing to build"
+
+# Lint, type-check, the fast tests (no network) and the offline catalogue check; all blocking
+test:
+    #!/bin/sh
+    set -u
+    # Refuse before `uv run --no-sync` can make an empty environment (as scripts/inventory).
+    if ! "$UV_PROJECT_ENVIRONMENT/bin/python" -I -c 'import importlib.util, sys; sys.exit(importlib.util.find_spec("account_inventory") is None)' >/dev/null 2>&1; then
+        echo "refused: the environment is missing; run: just scripts/init" >&2
+        exit 2
+    fi
+    status=0
+    echo "test: lint"
+    uv run --no-sync --quiet ruff check . || { echo "test: FAILED lint"; status=1; }
+    echo "test: type-check"
+    uv run --no-sync --quiet pyright . || { echo "test: FAILED type-check"; status=1; }
+    echo "test: the fast tests"
+    uv run --no-sync --quiet pytest tests || { echo "test: FAILED the fast tests"; status=1; }
+    echo "test: the catalogue, offline"
+    ./inventory catalogue verify --offline || { echo "test: FAILED the catalogue, offline"; status=1; }
+    if [ "$status" -eq 0 ]; then echo "test: passed"; else echo "test: failed"; fi
+    exit "$status"
+
+# `test`, plus the committed catalogue against AWS's public reference (network, no account)
+full-test: test
+    ./inventory catalogue verify
+
+# Nothing to release: the script is this repository's own and is not published
+release: full-test
+    @echo "nothing to release"
+
+# The fast tests named, for working on one file: just scripts/test-one tests/test_store.py
+[positional-arguments]
+test-one *ARGS:
+    #!/bin/sh
+    set -u
+    if ! "$UV_PROJECT_ENVIRONMENT/bin/python" -I -c 'import importlib.util, sys; sys.exit(importlib.util.find_spec("account_inventory") is None)' >/dev/null 2>&1; then
+        echo "refused: the environment is missing; run: just scripts/init" >&2
+        exit 2
+    fi
+    exec uv run --no-sync --quiet pytest "$@"

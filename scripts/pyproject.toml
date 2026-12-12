@@ -1,0 +1,49 @@
+# The account inventory's own project (specification 002, research R1). It is this
+# repository's, not the release's: nothing at the repository's root depends on it.
+# botocore and google-api-python-client are pinned to one exact version each, because
+# the committed catalogue is derived from the models they ship; a take records the pin.
+
+[project]
+name = "account-inventory"
+version = "0.1.0"
+description = "Lists and classifies everything in the AWS account and the Google Cloud project before anything is torn down"
+requires-python = ">=3.12"
+dependencies = [
+    "botocore==1.44.23",
+    "google-auth[requests]",
+    "PyYAML",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "pyright[nodejs]",
+    "google-api-python-client==2.204.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+package = true
+
+[tool.uv.build-backend]
+module-name = "account_inventory"
+module-root = ""
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pyright]
+include = ["account_inventory", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

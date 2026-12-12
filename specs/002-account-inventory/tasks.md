@@ -146,13 +146,20 @@ copy's directory; never a `ref` or a `why` from the operator's files.
 | D1-D10 (decided) | 2026-12-11, the operator: A, A, A, A, B, A, B, A, B, A (plan, "The operator's answers"). D5, D7 and D9 differ from the plan's first defaults |
 | The constitution | amended to 1.0.1 on `develop` (`42207e1`), 2026-12-11; this branch reads 1.0.0 until T001 |
 | The analysis (decided) | 2026-12-11, the operator: C1a, C1b and F3, C2, C3, B1, C4, D2, F2, each A (plan, "The operator's answers to the analysis"); the sixteen plain fixes applied the same day; T089 added |
+| T001 | 2026-12-12, on the operator's word "merge develop into 002": the tree read clean at `d0912c5`; `git merge develop` made `861d738`; the constitution's last line reads `**Version**: 1.0.1`, and `git diff develop -- .specify/memory/constitution.md` prints nothing. Nothing pushed |
+| T002 | 2026-12-12, start commit `861d738`, `git status --short` empty; `.csis-version` pins `0.1.23.dev1`. `just test` at the root exit 0 (validate and public-safe, 269 files), run with `CSIS` set to the installed release: the tool shell's `PATH` first finds a development checkout's command without the `aws` extra, which failed `validate` (environmental, not the tree). `just config-drift` exit 2, environmental: it queries AWS for an image and the sign-in had expired (`Token has expired and refresh failed`). This recipe reaches the AWS account, which the working rule "No cloud account before the walk" does not foresee; it is not run again before the walk |
+| T003 | 2026-12-12: `specs/001-reset-reference-configuration/spec.md` line 267 names this specification (FR-000); `grep -c "002 (FR-000)" specs/README.md` prints `1` |
+| T004 | 2026-12-12: `scripts/pyproject.toml` (Python `>=3.12`; `botocore==1.44.23`, the latest on the package index today, not R2's measured 1.44.19; `google-auth[requests]`; `PyYAML`; no `boto3`; the `dev` group `pytest`, `ruff`, `pyright[nodejs]` (node from the package index, no system node), `google-api-python-client==2.204.1`; built by `uv_build`, the package installed editable; `ruff` and `pyright` (standard mode, exit 1 on any error) configured there), `scripts/account_inventory/__init__.py`, `scripts/tests/__init__.py`; no licence header. `just test` at the root exit 0 (validate and public-safe, 274 files, run after T004 to T006 were written) |
+| T005 | 2026-12-12: `scripts/Justfile` with `init`, `build`, `test`, `full-test`, `release` and `test-one` (reading N); the environment under `${XDG_CACHE_HOME:-$HOME/.cache}/account-inventory/` in a directory named for the checkout, its base name and the `cksum` of its path (reading O); `test` runs all four legs and fails if any failed. `just test` at the root exit 0 (the run of T004). Corrected 2026-12-12 after review (contract-P1-1): `uv run --no-sync` makes an empty environment when none exists, so `test` and `test-one` now first look the package up in the environment (`python -I`, `importlib.util.find_spec`) and, if it is not installed, print T006's refusal and exit 2 before any `uv run`. With an empty cache directory `just scripts/test` and `just scripts/test-one tests` each printed the refusal and exited 2, and no environment was made |
+| T006 | 2026-12-12: `scripts/inventory`, POSIX `sh`, mode 755, the same environment path as T005; with no environment it printed `refused: the environment is missing; run: just scripts/init` and exited 2; run from `/` it found the environment. `just test` at the root exit 0 (the run of T004). Corrected 2026-12-12 after review (contract-P1-1): the first version tested only that `bin/python` was executable, which an empty environment made by `uv run --no-sync` passes, and then failed with `No module named account_inventory`, exit 1. It now refuses unless the package is installed in the environment (`python -I`, `importlib.util.find_spec`, the package not run). Shown: no environment, exit 2 with the sentence; an empty environment made by `uv run --no-sync`, exit 2 with the sentence; the installed environment, run from `/`, passes the check. `just scripts/test` exit 1 as T007 records; `just test` at the root exit 0 (validate and public-safe, 275 files) |
+| T007 | 2026-12-12: `just scripts/init` exit 0 in about 10 seconds, its last line naming the environment outside the tree; a second run exit 0 (`uv sync --locked`). `scripts/uv.lock` written, 38 packages: `botocore` 1.44.23, `google-api-python-client` 2.204.1 (also `google-auth` 2.63.5, `PyYAML` 6.0.4, `pytest` 9.2.0, `ruff` 0.17.7, `pyright` 1.1.414). `python -m account_inventory` resolves from `/`. `just test` at the root exit 0 (validate and public-safe, 275 files): the gate let the lock through, no allowance needed. `just scripts/test` exit 1, by design: lint clean, 0 type errors, the fast tests collect no case (pytest exit 5) until T009, and the catalogue leg fails (no `account_inventory.__main__`) until T020 and T021 |
 
 ## Phase 1: Setup
 
 **Purpose**: the branch under the amended constitution, the starting
 figures, and the script's own project with its justfile.
 
-- [ ] T001 **The operator's word** (say "merge develop into 002"): in
+- [X] T001 **The operator's word** (say "merge develop into 002"): in
   the linked worktree `.claude/worktrees/002`, on
   `feature/002-inventory`, read the shared tree first
   (`git status --short` lists nothing; `git log --oneline -1`), then
@@ -162,21 +169,21 @@ figures, and the script's own project with its justfile.
   `.specify/memory/constitution.md` starts `**Version**: 1.0.1`, and
   `git diff develop -- .specify/memory/constitution.md` prints
   nothing. Nothing is pushed. Record the merge commit
-- [ ] T002 Record the starting point, before any change, in the linked
+- [X] T002 Record the starting point, before any change, in the linked
   worktree: `git status --short` lists nothing; the start commit; the
   release `.csis-version` pins; `just test` at the root to a log (the
   tree's acceptance tests; time: I don't know how long this will
   take) and its exit; `just config-drift` and its exit. T070 and T086
   are read against these. A result that is not 0 on today's tree is
   recorded as it stands: it is not this work's
-- [ ] T003 [P] Show FR-011 met by a command, changing nothing:
+- [X] T003 [P] Show FR-011 met by a command, changing nothing:
   `grep -n "002-account-inventory" specs/001-reset-reference-configuration/spec.md`
   shows 001's FR-000 naming this specification, and
   `grep -c "002 (FR-000)" specs/README.md` prints `1` (row 001, "Needs
   first"). Record the line numbers. If either prints nothing, stop and
   tell the operator: the correction is 001's and the index's, and no
   task here makes it
-- [ ] T004 Create the script's own project in `scripts/pyproject.toml`
+- [X] T004 Create the script's own project in `scripts/pyproject.toml`
   (research R1), touching nothing at the repository's root:
   - Python 3.12 or later;
   - the dependencies `botocore`, pinned to one exact version,
@@ -195,7 +202,7 @@ figures, and the script's own project with its justfile.
   `scripts/account_inventory/__init__.py` and
   `scripts/tests/__init__.py`. No file carries a licence header:
   `REUSE.toml`'s first annotation covers them
-- [ ] T005 [P] Write `scripts/Justfile` (decision D1; research R14; the
+- [X] T005 [P] Write `scripts/Justfile` (decision D1; research R14; the
   constitution's Additional Constraints as amended): the five contract
   targets, run from the root as `just scripts/<target>`.
   - `init`: makes the environment outside the tree
@@ -221,7 +228,7 @@ figures, and the script's own project with its justfile.
 
   No recipe calls a cloud account. The release's `Justfile` at the
   root is not edited (Principle VI)
-- [ ] T006 Write `scripts/inventory`, a POSIX `sh` launcher with its
+- [X] T006 Write `scripts/inventory`, a POSIX `sh` launcher with its
   executable bit set (research R1; after T005, whose environment path
   it repeats). It finds `scripts/` from its own path, sets the same
   `UV_PROJECT_ENVIRONMENT` as T005's recipes, and runs
@@ -229,7 +236,7 @@ figures, and the script's own project with its justfile.
   account_inventory "$@"`. It installs nothing. With no environment it
   prints `refused: the environment is missing; run: just scripts/init`
   on standard error and exits 2 (contracts/cli.md, "Refusals")
-- [ ] T007 Run `just scripts/init`, the first use of the script's own
+- [X] T007 Run `just scripts/init`, the first use of the script's own
   justfile (decision D1). Time: I don't know how long this will take;
   it downloads the pinned packages once from the package index and
   calls no cloud account. It writes `scripts/uv.lock`. Then
