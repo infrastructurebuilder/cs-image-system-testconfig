@@ -8,9 +8,9 @@ branch name fails the `live` job at the Google Cloud sign-in, as
 
 **Created**: 2026-12-11
 
-**Status**: Clarified, 2026-12-11 (Clarifications; its two open
-questions answered at drafting, the rest by three runs of
-`/speckit-clarify` the same day)
+**Status**: Planned, 2026-12-11 ([plan](plan.md)); clarified the same
+day (Clarifications; its two open questions answered at drafting, the
+rest by three runs of `/speckit-clarify`)
 
 **Input**: User description: "an inventory of both accounts" (the
 operator, 2026-12-11). It follows the operator's answer "C" to the first
@@ -304,11 +304,15 @@ When every one is classified and the operator accepts the re-take
   this inventory. They are carried unchanged by 001 (its FR-008).
 - **The local docker daemon** is not an account and is outside this
   inventory; 001 handles its containers by this configuration's mark.
-- **Cost.** Taking the inventory costs nothing: a listing call that
-  bills when made (AWS's cost-reporting service charges for each
-  request, for example) is not made, but named unread as "would bill"
-  (FR-002), and making it is the operator's decision. The AWS account
-  is shared, so its bill is not only the operator's.
+- **Cost.** A listing call that bills when made (AWS's cost-reporting
+  service charges for each request, for example) is not made, but
+  named unread as "would bill" (FR-002), and making it is the
+  operator's decision. The AWS account is shared, so its bill is not
+  only the operator's. The operator's decision D3 at planning allows
+  the reads of the state files (FR-006; about ten priced requests a
+  take, a small fraction of a cent) and, after the first take's list
+  is seen, the two bucket listings; AWS's cost-reporting service is
+  never called.
 - **A long sweep.** Making every listing call in every region is many
   calls and takes time; the inventory says how long the take ran. A
   call the cloud throttles is retried, and one that still fails is
@@ -372,6 +376,13 @@ When every one is classified and the operator accepts the re-take
   service is not enabled on the project) counts as answered and empty,
   its reason recorded in `_private/`; any other failure (access
   refused, throttled past its retries, an unknown error) is unread. A
+  call's answer is read by its kind, from a reviewed and committed
+  table (the operator's decision D2 at planning): its items are
+  resources unless a reasoned line says the call lists what the cloud
+  offers, a history, a view of things another call lists, or the
+  signed-in caller, in which case the call is still made, to prove it
+  answers, and lists no resource; a call that can be limited to this
+  account by an optional setting is made with it. A
   call known to bill when it is made is not made: it is named unread
   with the reason "would bill", for the operator's decision; the
   script keeps the list of such calls, and the inventory names the
@@ -406,9 +417,10 @@ When every one is classified and the operator accepts the re-take
   specification 001's reset keeps it.
 - **FR-006**: Every resource the system's records name MUST be found
   in the inventory; one that is not is reported as a finding. The
-  system's records are `meta-state/` and every OpenTofu state file
-  `meta-state/state-locations.yaml` names, read without changing or
-  locking them; a state file that cannot be read is named unread
+  system's records are `meta-state/`, every OpenTofu state file
+  `meta-state/state-locations.yaml` names, and the bootstrap root's
+  state file, whose place the committed emission gives (the operator's
+  decision D4 at planning), all read without changing or locking them; a state file that cannot be read is named unread
   (FR-004); the identity root's Okta and OPA objects are not in either
   cloud and are skipped.
 - **FR-007**: The inventory MUST be re-takeable by one command, and a
@@ -441,7 +453,10 @@ When every one is classified and the operator accepts the re-take
   operator's word, and refused while any resource in the re-take is
   unclassified. On acceptance, an unchanged resource keeps its class
   and evidence, a changed one keeps its class only when the operator
-  confirms it, and the classified inventory it replaces is kept in
+  confirms it (one at a time, except that the changed resources that
+  were and stay "not this configuration's" may be confirmed together
+  by one line stating their count, refused if the count is wrong: the
+  operator's decision D6 at planning), and the classified inventory it replaces is kept in
   `_private/` beside it, never overwritten. Nothing else resets the
   differences.
 - **FR-013**: The script MUST have a check that passes (exit 0) only
@@ -455,7 +470,12 @@ When every one is classified and the operator accepts the re-take
   inventory, its classes, its evidence and its comparisons are kept in
   `_private/`, which this repository never commits (constitution V).
   What is committed is how to take it (the command, its recipe and
-  this specification), never what it found.
+  this specification), never what it found. The operator's own
+  hand-written files (the decisions and the list of shared things)
+  are also copied, after every change, to a directory the operator
+  names outside every repository, so that `just mirror-clean`, which
+  removes `_private/`, cannot erase them (the operator's decision D7
+  at planning); that copy is never committed either.
 - **FR-012**: The public records of this work (`tasks.md`, the specs
   index, commit messages) MAY carry only these counts as evidence: the
   number of resources "this configuration's, recorded", "this
