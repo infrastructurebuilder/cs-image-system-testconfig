@@ -66,6 +66,7 @@ differences: N
 | `check: passed` or `check: failed: <reasons>` | `check` |
 | `proof: passed` or `proof: failed: <reason>` | `proof` |
 | `catalogue: matches` or `catalogue: differs: <committed file>` | `catalogue` |
+| `no outside copy: settings.copy_to is not set` | from every subcommand that would make the outside copy, when `copy_to` is not set (decision D7) |
 | `refused: <sentence>` | a refusal; the sentences are listed below |
 
 Every `<path>` is inside the store. Every `<reason>` and `<sentence>`
@@ -138,6 +139,28 @@ nothing.
   changed since the last copy. With no `copy_to`, it says so on
   standard error and goes on.
 
+### The four allow-lists every AWS request passes
+
+Every AWS request the script sends goes through one guarded sender,
+and passes exactly one of four allow-lists (research R2), whose name
+is written with the request in the take's `requests.jsonl`
+([files.md](files.md)):
+
+| Allow-list | What it lets through | Sent by |
+| --- | --- | --- |
+| `catalogue` | the committed catalogue's operations whose `send` is `yes`, and the `would-bill` ones the decisions file allows | `take`'s sweep |
+| `state-files` | `s3:GetObject` on the buckets and keys the records name, and the same read with `IfNoneMatch` for the entity-tag re-check | `take`, reading the records |
+| `audit-record` | `cloudtrail:LookupEvents` alone (decision D10) | `proof` alone |
+| `session-probe` | `sts:GetCallerIdentity`, and the region read (`account:ListRegions`, `ec2:DescribeRegions`) | `take`'s session probes and region read |
+
+Not every AWS request is a catalogue operation: the state-file reads,
+the audit record and the probes are allowed by name on their own
+lists. Every Google request is a GET, recorded with the list `get`.
+The sign-in libraries' own requests (AWS credentials and token
+renewal, Google's token refresh) and their credential caches on disk
+are theirs, not the script's, and are a named limit of the proof
+(research R13).
+
 ## `take`
 
 ```text
@@ -153,8 +176,8 @@ scripts/inventory take [--session-wait MINUTES] [--workers N]
 
 1. Reads and checks `decisions.yaml` and `shared.yaml` (exit 9).
 2. Probes a session for each place, AWS under the sign-in decision
-   D5 chooses, and checks it is the declared account and project
-   (exit 7).
+   D5 chooses, through the `session-probe` allow-list, and checks it
+   is the declared account and project (exit 7).
 3. Asks GitHub for this repository's workflow runs (exit 3).
 4. Makes the take's directory and writes its start.
 5. Reads the regions and their status, and the project's enabled
@@ -260,10 +283,13 @@ call and writes nothing.
 - `unread`, `unclassified` and `differences` are 0;
 - `urgent` is 0.
 
-**Prints**: the seven lines; on standard error `urgent: N` and
-`check: passed` or `check: failed: <reasons>`, the reasons being any
-of: `no take`; `the latest take is unsettled`; `no classified
-inventory`; `unread`; `unclassified`; `differences`; `urgent`.
+**Prints**: the seven lines; on standard error `urgent: N` and one
+status line, `check: passed` or `check: failed: <reasons>`, the
+reasons being any of: `no take`; `the latest take is unsettled`; `no
+classified inventory`; `unread`; `unclassified`; `differences`;
+`urgent`. The status line carries no count and names no resource:
+the reasons are named, never counted (FR-013, the operator's
+decision F2 at the analysis).
 
 **Exits**: 0 or 1; 5 refused.
 
@@ -275,8 +301,10 @@ scripts/inventory proof [--take TAKE-ID] [--wait MINUTES]
 
 The read-only proof of a take (research R13).
 
-1. Reads the take's record of calls: every AWS request must be a
-   catalogue operation, every Google request a GET.
+1. Reads the take's `requests.jsonl`: every AWS request must be on
+   the allow-list its line names (a catalogue operation the take could
+   send, a state-file read of a bucket and key the records name, a
+   session probe), and every Google request a GET.
 2. Asks CloudTrail's event history, in every region that is on, for
    the events made with the access keys the take used, between the
    take's start and its end: every one that carries the take's id in
@@ -287,9 +315,11 @@ The read-only proof of a take (research R13).
 **Writes**: `proof.json` in the take's directory.
 
 **Prints**: nothing on standard output; `proof: passed` or `proof:
-failed: <reason>`, the reason being `a call outside the catalogue`,
-`a request that is not a GET`, `a write in the audit record`, or `the
-audit record could not be read`.
+failed: <reason>`, the reason being `a request outside its
+allow-list`, `a request that is not a GET`, `a write in the audit
+record`, or `the audit record could not be read`. Its own requests to
+the audit record are written in `proof.json`, in the form of
+`requests.jsonl`.
 
 **Exits**: 0; 8; 7 with no AWS session.
 

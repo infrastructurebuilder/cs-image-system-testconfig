@@ -156,10 +156,24 @@ sent: its outcome is unread, reason "not proven read-only". An
 override line may map it to its action by hand, with the page that
 says so; nothing is assumed.
 
-A second guard stands at run time: the sender refuses any operation
-that is not in the committed catalogue with the outcome "to be sent"
-(a hook on botocore's request path). The script holds no code path
-that could send anything else, and a fast test proves the refusal.
+A second guard stands at run time: the guarded sender (a hook on
+botocore's request path) refuses every AWS request that is not on one
+of four allow-lists, and writes each request it lets through, with
+the name of its list, as one line of the take's `requests.jsonl`
+(contracts/files.md):
+
+| Allow-list | What it holds | Who sends through it |
+| --- | --- | --- |
+| `catalogue` | the committed catalogue's operations whose `send` is `yes`, and the `would-bill` ones the decisions file allows by name | the sweep |
+| `state-files` | `s3:GetObject` on exactly the buckets and keys the records name, and the same read with `IfNoneMatch` for the entity-tag re-check at the end (R6) | `records.py` |
+| `audit-record` | `cloudtrail:LookupEvents`, alone (R13, D10) | `proof`, and nothing else |
+| `session-probe` | `sts:GetCallerIdentity` and the region read (`account:ListRegions`, `ec2:DescribeRegions` with `AllRegions=true`) | the start-of-take probe, the probe while the sweep waits for a session (R5), and the region read (R4) |
+
+For Google Cloud, the Service Usage list of enabled services is the
+probe; like every Google request it is a GET, sent by the GET-only
+sender and written to `requests.jsonl` the same way. The script holds
+no code path that could send anything else, and a fast test proves
+each refusal.
 
 **The would-bill list** is
 `scripts/account_inventory/data/would-bill.yaml`. A call enters it
@@ -174,8 +188,23 @@ with:
 | Cost Explorer, all 8 listing calls (`ce:*`) | $0.01 for each request | verified 2026-12-11 |
 | `s3:ListBuckets`, `s3:ListDirectoryBuckets` | S3 prices list requests per 1,000 | rate to confirm at implementation |
 | The S3 GET of each state file (R6; not a listing call) | $0.0004 per 1,000 | verified 2026-12-11 |
-| Listing calls of KMS, Secrets Manager, SQS, SNS, the CloudWatch metric and dashboard calls, the Glue Data Catalog | priced per request beyond a monthly allowance | candidates; each enters only with its page and date |
+| Listing calls of KMS, Secrets Manager, SQS, SNS, CloudWatch (the metric and dashboard calls) and the Glue Data Catalog | priced per request beyond a monthly allowance | on the list for certain (the operator's decision C3 at the analysis); each entry carries its page and date |
 | `storage.buckets.list`, `storage.projects.hmacKeys.list` (Google) | Cloud Storage prices list operations as Class A | rate to confirm at implementation |
+
+**The rest of the list, by rule** (decision C3). Beyond the seeded
+entries, the list is derived once by the implementer (task T089) from
+AWS's public Price List bulk offer files, which need no account: a
+catalogue service whose offer has a priced usage type for API
+requests (a product for requests whose price per unit is above zero)
+enters the list, with the offer file as its source and the date it
+was read. The pricing pages of the Google services in the catalogue
+are read the same way. A catalogue service that prices no request
+gets a reasoned line `not priced per request`, with its source and
+date. An offline fast test over the committed tables fails when a
+catalogue service has neither a would-bill entry nor such a line, so
+a service added by a new botocore or a new API description cannot
+pass unpriced and unlooked-at. The network is used once, by the
+implementer; the test never uses it.
 
 A take names the digest of the list it used (FR-002).
 
@@ -195,6 +224,7 @@ call has one **answer kind**, held in
 | `history` | first page only; no resource | `ec2:DescribeSpotPriceHistory`, event and finding lists |
 | `view` | first page only; no resource; names the call that lists the things it reports on | `ec2:DescribeInstanceStatus` |
 | `caller` | made once; describes the signed-in identity, not the account | `iam:GetUser` |
+| `tags` | reads every page; each item is joined to the resources by its ARN (R7) and is never a resource itself | `tag:GetResources` (the operator's decision C4 at the analysis) |
 | `setting` | an answer with no list in it: kept whole, compared, never classified | `ec2:GetEbsEncryptionByDefault` |
 
 `setting` is decided by rule (the answer's shape has no top-level
@@ -279,6 +309,12 @@ account is the declared one (exit 7 if not). The state-file reads
 (R6) use the same rule: the decisions file's profile when set,
 otherwise the one `state-locations.yaml` gives.
 
+The AWS sign-in itself makes requests the guarded sender does not see
+(botocore asking the sign-in portal for the role's credentials, and
+renewing its token), and botocore writes its own credential caches on
+disk. They are the sign-in's, not the script's: the counterpart of
+the Google token refresh (R3), and a named limit of the proof (R13).
+
 ## R3. The same for Google Cloud
 
 **Decision**: the catalogue is derived by rule from the API
@@ -292,7 +328,10 @@ descriptions (discovery documents) that the pinned
    location: `project`, a `parent` or `name` of the form
    `projects/<project>` or `projects/<project>/locations/<location>`,
    a `region`, or a `zone`.
-4. Every stable version of each API is read (`v1`, `v2`); an API with
+4. It has no required query parameter: no parameter whose `location`
+   is `query` carries `required: true` in the description (the
+   analysis's finding C6).
+5. Every stable version of each API is read (`v1`, `v2`); an API with
    no stable version is read at its newest. Kinds that exist only in
    an API's beta are a named limit of the take.
 
@@ -304,7 +343,10 @@ for each location the service's own `locations.list` returns.
 The proof of read-only is the sender: it can send GET and nothing
 else. The one request that is not a GET is the token refresh that
 `google-auth` makes to Google's sign-in service, which is not a call
-to the project.
+to the project; `google-auth` may also rewrite its own credential
+file on disk. Both are the sign-in's, not the script's, like the AWS
+sign-in's own requests and caches (R2), and both are a named limit
+of the proof (R13).
 
 **Enabled services**: the take first asks Service Usage
 (`GET serviceusage.googleapis.com/v1/projects/<number>/services`, with
@@ -399,62 +441,63 @@ are on for this account).
 
 **Decision**: one committed table,
 `scripts/account_inventory/data/outcomes.yaml`, maps each answer to an
-outcome. An answer that is not in the table is unread. Nothing is
-inferred from wording, except in the rows that name a service's own
-documented sentence.
+outcome. Its one source is
+[contracts/catalogue.md](contracts/catalogue.md), "`outcomes.yaml`:
+the closed table": every reason, the answers that mean it, the
+answers that are held and the ones that are retried are written there
+and nowhere else (the analysis's finding A1). An answer that is not
+in the table is unread, reason `unknown-answer`. Nothing is inferred
+from wording, except in the rows that name a service's own documented
+sentence.
 
-**Answered and empty** (FR-002), each recorded with the cloud's reason:
+What the table rests on:
 
-| Reason | AWS | Google Cloud |
-| --- | --- | --- |
-| region not switched on | the account's status `DISABLED` (R4); no call is sent | (none: a project has no regions to switch on) |
-| service not offered in the region | the endpoint's name does not resolve while a control name in the same region does (so the network is up); botocore's partition data is kept beside it as a second witness when it lists the service | the service's `locations.list` does not list the location, so no call is made there |
-| operation not offered there | error codes `UnsupportedOperation`, `UnsupportedOperationException`, `UnknownOperationException`, `InvalidAction` on a call sent with no parameters | HTTP 404 on a method's path at the API's own host is unread, not empty: Google gives no code that means only this |
-| account not subscribed to the service | `OptInRequired`, `SubscriptionRequiredException` | (none) |
-| service not enabled for the account or project | only the answers listed by name in the table: a service, its error code and its documented sentence | HTTP 403, `error.status` `PERMISSION_DENIED`, with a `google.rpc.ErrorInfo` whose `reason` is `SERVICE_DISABLED` and `domain` is `googleapis.com`, **and** whose `metadata.consumer` is this project (`projects/<number>`); or the older form `errors[].reason` `accessNotConfigured` naming this project |
-
-A `SERVICE_DISABLED` that names any other consumer is unread, reason
-"quota project": it is about the sign-in, not about this project.
+- **Answered and empty** (FR-002) is always the cloud's own answer: a
+  region the account lists as disabled (R4); an endpoint whose name
+  does not resolve while a control name in the same region does (so
+  the network is up), with botocore's partition data kept beside it
+  as a second witness when it lists the service; a Google service's
+  `locations.list` that does not list the location; an operation the
+  service says it does not offer, on a call sent with no parameters;
+  a subscription the account lacks; a service not enabled.
+- **A Google HTTP 404** on a method's path at the API's own host is
+  unread, reason `unknown-answer`, with `HTTP 404` kept as what the
+  cloud said. Google gives no code that means only "not offered
+  here", so it has no reason of its own (A1).
+- **`SERVICE_DISABLED`** counts as empty only when its
+  `metadata.consumer` is this project. One that names any other
+  consumer is unread, reason `quota-project`: it is about the
+  sign-in, not about this project (R3).
 
 **A limit the take states** (already in the specification): a Google
 service disabled by force while it held resources cannot be read.
 
 **An expired session** (FR-018). The call is held, the sweep pauses,
-and the session is probed:
+and the session is probed; which answers are held is the closed
+table's. An answer that a bad token also gives
+(`UnrecognizedClientException`, `InvalidClientTokenId`, `AuthFailure`
+in a region that is on) is only suspected: the script asks
+`sts:GetCallerIdentity`; if that fails, the session is gone; if it
+answers, the call is tried once more and a second refusal is unread,
+reason `credentials-refused-here`.
 
-| Cloud | Read as an expired session |
-| --- | --- |
-| AWS, by error code | `ExpiredToken`, `ExpiredTokenException`, `RequestExpired` |
-| AWS, by botocore's own errors | `UnauthorizedSSOTokenError`, `SSOTokenLoadError`, `TokenRetrievalError`, `NoCredentialsError`, `CredentialRetrievalError` |
-| AWS, suspected | `UnrecognizedClientException`, `InvalidClientTokenId`, `AuthFailure` in a region that is on: the same codes a bad token gives. The script asks `sts:GetCallerIdentity`; if that fails, the session is gone; if it answers, the call is tried once more and a second refusal is unread, reason "credentials refused here" |
-| Google Cloud | HTTP 401 (`UNAUTHENTICATED`); `google.auth.exceptions.RefreshError` |
-
-The probe is `sts:GetCallerIdentity` for AWS and the Service Usage
-list for Google, once a minute, each time with a fresh reading of the
+The probe is `sts:GetCallerIdentity` for AWS, through the guarded
+sender's `session-probe` allow-list (R2), and the Service Usage list
+for Google, once a minute, each time with a fresh reading of the
 sign-in cache on disk. When the probe answers, the held calls are sent
 again; they never count as unread. When the wait runs out (30 minutes
 unless `--session-wait` says otherwise) the take stops and is
 unsettled, reason "session lost". The script never signs in for the
 operator.
 
-**Throttling**: botocore's standard retry mode, whose list of
-throttling codes is `Throttling`, `ThrottlingException`,
-`ThrottledException`, `RequestThrottledException`,
-`TooManyRequestsException`, `ProvisionedThroughputExceededException`,
-`TransactionInProgressException`, `RequestLimitExceeded`,
-`BandwidthLimitExceeded`, `LimitExceededException`, `RequestThrottled`,
-`SlowDown`, `PriorRequestNotComplete`, `EC2ThrottledException`, and
-any HTTP 429. For Google: HTTP 429, `RESOURCE_EXHAUSTED`, and the
-reasons `rateLimitExceeded`, `userRateLimitExceeded`,
-`RATE_LIMIT_EXCEEDED`; HTTP 500 and 503 are retried as passing faults.
-A call still throttled after its retries is put back once, to be
-tried alone when the sweep is otherwise done; if it fails again it is
-unread, reason "throttled" (FR-002).
+**Throttling**: botocore's standard retry mode for AWS, and for Google
+the codes the closed table lists; HTTP 500 and 503 are retried as
+passing faults. A call still throttled after its retries is put back
+once, to be tried alone when the sweep is otherwise done; if it fails
+again it is unread, reason "throttled" (FR-002).
 
-**Everything else is unread**: `AccessDenied`, `AccessDeniedException`,
-`UnauthorizedOperation`, Google's `PERMISSION_DENIED` for any other
-reason (`IAM_PERMISSION_DENIED`, `BILLING_DISABLED`), a time-out, an
-error the table does not hold.
+**Everything else is unread**: a refusal, a time-out, an error the
+table does not hold.
 
 **Rationale**: the specification makes "empty" a claim about what the
 cloud said. A closed table keeps the claim checkable: every "answered
@@ -481,6 +524,11 @@ enabled"* (a true refusal would hide a kind that holds resources).
   - **used**: a fact the system recorded about something it uses
     (the networks and subnets in `runtime-facts.yaml`).
 
+  The map also holds, as **made**, every key `state-locations.yaml`
+  names and the bootstrap root's `backend` block in
+  `generated/bootstrap/providers.tf`: each state file is a record of
+  itself (the operator's decision C1b at the analysis, below).
+
   Only "made" counts as a record for "this configuration's, recorded".
   "Used" is evidence for "shared, kept" (R7). Getting this wrong would
   put the account's shared networking on the teardown list, so the map
@@ -494,26 +542,44 @@ enabled"* (a true refusal would hide a kind that holds resources).
   (`<key>.tflock`) is neither read nor written; no `tofu` runs, so no
   backend is initialised and nothing is written into the tree or the
   mirror. The Google Cloud family's state is in the same bucket, so it
-  needs the AWS session too.
+  needs the AWS session too. The read goes through the guarded
+  sender's `state-files` allow-list (R2).
+- **A state file is itself a record** (decision C1b). Each state file
+  `state-locations.yaml` names, and the bootstrap root's, enters the
+  inventory as a resource when its `GetObject` read answers: kind
+  `aws:s3:GetObject:state-file`, identified by the object's ARN, with
+  no region, `seen_by` `state-file read`, and its `record_ref` the
+  `state-locations.yaml` key or the bootstrap `backend` block, in the
+  sense `made`. No listing call lists it (listing a bucket's objects
+  needs the bucket as input), so this read is how it is found. Being
+  on the foundation list as well (R7), each state file is "this
+  configuration's foundation, kept". A state file whose read does not
+  answer is unread, as below, and is not a resource of the take.
 - A state file is parsed in memory and never written to disk. From
   each resource whose provider is the AWS or the Google provider the
   script keeps its mode (`managed` or `data`), type, address, and the
   identifying attributes on a short list (`id`, `arn`, `self_link`,
   `name`, `bucket`). Every other attribute is dropped. A `managed`
   resource is a record in the sense "made"; a `data` resource is
-  something the root reads and does not create, evidence for "shared,
-  kept".
+  something the root reads and does not create, in the sense "used",
+  evidence for "shared, kept". So the Google identity pool, its
+  provider, the read service account, and the AWS OIDC provider when a
+  root reads it as a data source, are "shared, kept" (decision C1b),
+  while the CI sign-in roles the bootstrap root makes stay "this
+  configuration's foundation, kept" (decision D4).
 - **The identity root's objects are skipped**: resources of any other
   provider (Okta, Okta Privileged Access) are counted and dropped
   unread. Their attributes, which include enrollment tokens, never
   reach the store.
 - A state file that cannot be read (refused, missing) is unread
   (FR-006, FR-004). A state file read at the start is checked again at
-  the end by its entity tag; one that moved marks the take unsettled,
-  reason "records moved".
-- **The S3 reads bill** ($0.0004 per 1,000 GET requests: about ten
-  requests a take). FR-002's rule about billing calls is about listing
-  calls, and FR-006 requires these reads. The script still does not
+  the end by its entity tag (the same read with `IfNoneMatch`); one
+  that moved marks the take unsettled, reason "records moved".
+- **The S3 reads bill** ($0.0004 per 1,000 GET requests: about twenty
+  requests a take, each state file's read and its re-check at the
+  end, about $0.000008; the analysis's finding F13). FR-002's rule
+  about billing calls is about listing calls, and FR-006 requires
+  these reads. The script still does not
   assume: the state files are read only when the decisions file
   allows them (`allow: state-files`), and are unread, reason "would
   bill", when it does not. **YOUR DECISION D3**.
@@ -526,10 +592,12 @@ enabled"* (a true refusal would hide a kind that holds resources).
   call lists (a state object in a bucket, a mount target, a role's
   inline policy: each needs its parent as input). Such a thing enters
   the inventory from the record, marked "record only", with its parent
-  where an attribute names one. It counts as unread, reason "named by
-  a record, listed by no call", until the operator decides (FR-004,
-  FR-006). A recorded resource of a kind that is listed, and is not
-  found, is a finding (FR-006) and counts the same way.
+  where an attribute names one. It counts as unread, reason
+  `record-only`, until the operator decides by an `unread` decision
+  that names it by `resource:` (the operator's decision C1a at the
+  analysis; contracts/files.md) (FR-004, FR-006). A recorded resource
+  of a kind that is listed, and is not found, is a finding (FR-006)
+  and counts the same way, reason `recorded-not-found`.
 
 **Rationale**: one request for one object cannot take a lock, write a
 lock file, migrate a state format or create a `.terraform/` directory.
@@ -560,7 +628,7 @@ resource gives its class and its one line of evidence.
 | 4 | The operator's list of shared things names it | shared, kept | "the operator's list", and the entry |
 | 5 | It carries this configuration's mark, or a name this configuration gives, and no record names it | proposed: this configuration's, unrecorded | the mark or the name |
 | 6 | It is a part of another resource and nothing above settled it | its parent's class | "part of" and the parent |
-| 7 | Nothing links it to this configuration | not this configuration's | what was looked for and not found |
+| 7 | Nothing links it to this configuration | not this configuration's | what was looked for and not found, and that its marks were not readable when they were not (C2) |
 
 **The mark** is the tag or label `csis_config` whose value is this
 configuration's id: the `id` of `cfg/_config.yml`, lower-cased, every
@@ -575,10 +643,20 @@ script's own arithmetic, `classify` refuses when recorded resources
 carry a `csis_config` and none of them carries the value it computed.
 
 Tags are read from the resource's own answer where it has them, and
-otherwise by joining the Resource Groups Tagging API's answer
-(`tag:GetResources`, one of the listing calls) on the ARN. A resource
-whose tags cannot be read either way has the mark "not readable",
-which is not the same as "no mark".
+otherwise by joining the Resource Groups Tagging API's answer on the
+ARN. `tag:GetResources` is one of the catalogue's calls, of the
+answer kind `tags` (the operator's decision C4 at the analysis): every
+page of it is read in each region, each item is joined by its ARN to
+the resource the other calls listed, and no item of it is ever a
+resource itself; it plays no part in reading which call gives a
+resource its kind. A complete Tagging API answer (every page read, in
+that region) that does not hold a resource's ARN counts as "no mark"
+for that resource. A resource whose marks are not readable (its own
+answer has none, and the Tagging API answer for its region was not
+read whole) is not held for the operator: unless a rule above rule 7
+settles it, it falls to rule 7, "not this configuration's", and its
+evidence notes that its marks were not readable (the operator's
+decision C2 at the analysis).
 
 **A name this configuration gives** is an exact name from its
 declarations or records: a declared instance, storage or image
@@ -622,7 +700,13 @@ objects themselves (every key `state-locations.yaml` names, and the
 bootstrap root's). A resource is foundation when it is on that list
 **and** a record in the sense "made" names it. One that is on the list
 and that no record names is "shared, kept" by rule 3: it is kept
-either way, and the evidence says which.
+either way, and the evidence says which. So (decision C1b): the state
+files, each a `made` record of itself found by its read (R6), are
+foundation; the CI sign-in roles the bootstrap root makes are
+foundation (D4); and what a state file only reads as a `data` source
+(the Google identity pool and its provider, the read service account,
+the AWS OIDC provider when it is read so) is "used", recorded as made
+by no record, and so "shared, kept".
 
 **The operator's list** (rule 4) matches exactly: by the resource's
 identifier, or by a kind and a name. The script guesses at neither
@@ -756,9 +840,9 @@ directory of its own named by its start time, never rewritten once it
 has ended; the classified inventory as a pointer to one take plus a
 frozen copy of its classes and of the two files the operator wrote;
 the history of acceptances; the operator's `decisions.yaml` and
-`shared.yaml`; and, inside each take, the record of calls, of empty
-answers with their reasons, of unread calls, the urgent findings and
-the comparison.
+`shared.yaml`; and, inside each take, the record of requests sent,
+of calls, of empty answers with their reasons, of unread calls, the
+urgent findings and the comparison.
 
 **`_private/` is ignored**: confirmed. Line 25 of
 [.gitignore](../../.gitignore) is `_private`, with no slash, so it
@@ -907,13 +991,21 @@ walk ([quickstart.md](quickstart.md)):
 
 1. **By construction.** The catalogue holds only operations AWS's own
    reference rates List or Read (R2) and only GET methods (R3). The
-   sender refuses everything else. The fast tests try to send a write
-   and a call outside the catalogue and pass only when both are
-   refused.
-2. **By the take's own record.** Every request a take sends is written
-   to its record of calls. `scripts/inventory proof` reads that record
-   and fails unless every AWS request is a catalogue operation and
-   every Google request is a GET.
+   guarded AWS sender refuses every request that is not on one of its
+   four allow-lists (R2: `catalogue`, `state-files`, `audit-record`,
+   `session-probe`), and the Google sender everything but GET. The
+   fast tests try to send a write, a call outside the catalogue and a
+   call outside each allow-list, and pass only when each is refused.
+2. **By the take's own record.** Every HTTP request a take sends to
+   either cloud is written as one line of its `requests.jsonl`
+   (contracts/files.md), with the allow-list it passed.
+   `scripts/inventory proof` reads that record and fails unless every
+   AWS request is on the allow-list its line names (a catalogue
+   operation the take could send, a state-file read of a bucket and
+   key the records name, a session probe) and every Google request is
+   a GET. Not every AWS request of a take is a catalogue operation:
+   the state-file reads and the probes are not, and are allowed by
+   name on their own lists.
 3. **By the account's audit record.** Every AWS request of a take
    carries the take's id in its user agent. `proof` then asks
    CloudTrail's event history, in each region that is on, for the
@@ -924,14 +1016,26 @@ walk ([quickstart.md](quickstart.md)):
    some minutes to appear, so `proof` waits and says how long.
    `cloudtrail:LookupEvents` is a read, but its name does not start
    with `List`, `Describe` or `Get`, so it is outside the catalogue
-   and is sent by `proof` alone, through a second allow-list of that
-   one operation. **YOUR DECISION D10**.
+   and is sent by `proof` alone, through the `audit-record`
+   allow-list of that one operation; `proof` records its own requests
+   in `proof.json`, in the form of `requests.jsonl`. **YOUR DECISION
+   D10**.
 4. **By the system's own query.** `just state-query --strict` passes
    before the take and after it.
 
 For Google Cloud, proof 3 has no equal part: the audit log is read
 with a POST, which the sender cannot send. Proofs 1, 2 and 4 stand
 for it.
+
+**Limits of the proof**: the clouds' sign-in libraries make requests
+of their own that no sender of the script sees, and keep caches of
+their own on disk: for AWS, botocore asking the sign-in portal for
+the role's credentials and renewing its token, and writing its
+credential caches; for Google, the token refresh `google-auth` makes
+to Google's sign-in service, and its credential file. They are the
+sign-in's, not the script's, and are not in `requests.jsonl`. The
+script's own writes are only in the store and the outside copy
+(R10).
 
 **Rationale**: a guard in the script is a claim by the script. The
 audit record is the account's own word, and the strict state query is
@@ -946,7 +1050,10 @@ only what the records name); *a sign-in that IAM limits to reading*
 **Decision**: a justfile of the script's own, `scripts/Justfile`, with
 the five contract targets, run from the repository's root as
 `just scripts/test` (when the first argument holds a slash, `just`
-looks for the justfile in that directory). `test` is lint, type-check
+looks for the justfile in that directory). `just` runs a recipe in
+its justfile's own directory, so the recipes name their paths
+relative to `scripts/` (`./inventory`, `tests`, `.`), never
+`scripts/…` (the analysis's finding F7). `test` is lint, type-check
 and the fast tests, all blocking, with no network. `full-test` adds
 the one check that needs the network and no account: that the
 committed catalogue still matches AWS's public reference. `init`
@@ -983,8 +1090,9 @@ These are reported, not edited into [spec.md](spec.md).
    specification did not make (D2).
 2. **A call that bills against the records (FR-002, FR-006, "Taking
    the inventory costs nothing").** Reading a state file from S3 is a
-   priced request. The cost of a take's ten reads is about
-   $0.000004, but it is not nothing (D3).
+   priced request. The cost of a take's twenty requests (each state
+   file's read and its re-check) is about $0.000008, but it is not
+   nothing (D3).
 3. **The bootstrap root's state (FR-006, FR-016).** FR-016's own
    examples (the CI sign-in roles) are recorded in a state file that
    `state-locations.yaml` does not name (D4).

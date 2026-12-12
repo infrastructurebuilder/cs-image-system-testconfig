@@ -24,6 +24,7 @@ _private/account-inventory/
 ├── takes/
 │   └── <take-id>/           one directory for each take, named by its start
 │       ├── take.json            start, end, state, versions, regions, limits
+│       ├── requests.jsonl       one line for each HTTP request sent to either cloud
 │       ├── calls.jsonl          one line for each listing call in each region
 │       ├── empty-answers.jsonl  the calls answered "nothing can exist here", with the cloud's reason
 │       ├── unread.jsonl         the calls left unread, with the reason
@@ -111,13 +112,30 @@ allow:
     why: "<why>"
     on: 2026-12-12
 
-# Calls left unread, decided (FR-004).
+# Calls and resources left unread, decided (FR-004).
 unread:
   - ref: u-0001
     call: "aws:<service>:<Operation>"
     reason: access-refused         # the reason the take gave, exactly
     regions: all                   # or a list of regions
     decision: accept               # the one word allowed here
+    why: "<why>"
+    on: 2026-12-12
+  # Decision C1a: a resource a record names, by resource, one to a line;
+  # only for the reasons record-only and recorded-not-found.
+  - ref: u-0002
+    resource: "<resource key>"
+    reason: record-only            # or: recorded-not-found
+    decision: accept
+    why: "<why>"
+    on: 2026-12-12
+  # Decision B1: every unread call of one take with one reason, with
+  # the count written out; never for would-bill.
+  - ref: u-0003
+    take: "<take-id>"
+    all_with_reason: access-refused
+    count: 0                       # must equal the number the take holds
+    decision: accept
     why: "<why>"
     on: 2026-12-12
 
@@ -176,6 +194,24 @@ urgent:
   (SC-002).
 - `teardown` is required for "this configuration's, unrecorded" and
   refused for any other class.
+- An `unread` entry has one of three forms (decisions C1a and B1 of
+  the analysis):
+  - `call`, `reason` and `regions`: one call, one reason, the regions
+    named. Not for `record-only` or `recorded-not-found`.
+  - `resource` and `reason`, in place of `call` and `regions`: one
+    resource, for the reasons `record-only` and `recorded-not-found`
+    only; those two reasons are decided only in this form, one
+    resource to an entry.
+  - `take`, `all_with_reason` and `count`: every pair of call and
+    region in that take left unread with that reason, accepted
+    together, only when `count` equals their number. A wrong count is
+    a refusal: the operator states how many outcomes the line
+    accepts. Never for `would-bill`, which is decided call by call,
+    nor for `record-only` or `recorded-not-found`. A `call` entry with
+    the same reason in the same take beside it is two entries about
+    the same thing.
+
+  Each has `decision: accept`.
 - `all_of_class` is accepted only for "not this configuration's", only
   for resources whose class by the rules did not change, and only
   when `count` equals the number of such resources in that take. A
@@ -217,6 +253,18 @@ shared:
 - An entry that matches a resource a record names is a conflict: the
   resource is unclassified until a `place` decision settles it.
 - An entry that matches nothing is counted as stale.
+
+## `requests.jsonl`
+
+One line for each HTTP request the take sent to either cloud (data
+model, "Request"; the analysis's finding C5), written before its
+answer is read: `time`, `place`, `region`, `service`, `operation` (the
+AWS operation or the Google method id), `http_method`, `allow_list`
+(`catalogue`, `state-files` or `session-probe` for AWS, `get` for
+Google), `status` (the HTTP status code) and `page`. A line holds no
+part of an answer, no header and no credential. `proof` reads it
+(research R13); `proof`'s own requests, through the `audit-record`
+allow-list, are written in `proof.json` in the same form.
 
 ## `take.json`
 
@@ -260,8 +308,14 @@ foundation list.
 
 What awaits the operator after a run of the rules, in the shape of
 `decisions.yaml`: each unread call without a decision; each resource
-the rules could only propose, with the proposal and the evidence; each
+unread as `record-only` or `recorded-not-found` without a decision,
+as an `unread` entry by `resource:` (decision C1a); each resource the
+rules could only propose, with the proposal and the evidence; each
 changed resource to confirm, with what changed; each urgent finding.
+For each reason other than `would-bill`, `record-only` and
+`recorded-not-found`, it also gives the counted line of decision B1,
+with the take and the count filled in, for the operator to use in
+place of the single entries.
 Each entry has its `ref` filled in and its `why` empty. The operator
 copies an entry into `decisions.yaml` and completes it.
 

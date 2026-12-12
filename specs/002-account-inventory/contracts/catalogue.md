@@ -14,7 +14,7 @@ it" means in FR-008. A take records the digest of each one it used.
 | `aws-catalogue.json` | every AWS listing call, by rule | `catalogue build`, from the pinned botocore and AWS's public reference |
 | `gcp-catalogue.json` | every Google Cloud listing call, by rule | `catalogue build`, from the pinned API descriptions |
 | `aws-overrides.yaml`, `gcp-overrides.yaml` | answer kinds, scoping parameters, identities, global answers | by hand, each line with its reason |
-| `would-bill.yaml` | the calls that bill when made | by hand, each line with its price, page and date |
+| `would-bill.yaml` | the calls that bill when made, and the services that price no request | seeded by hand, the rest derived by rule from the clouds' public price lists (decision C3); each line with its price or its reason, its source and date |
 | `not-a-listing.yaml` | operations left out because they hand out credentials or make something up | by hand, each line with its reason |
 | `outcomes.yaml` | the closed table from an answer to an outcome | by hand, each line with its source |
 | `record-fields.yaml` | which fields of `meta-state/` name a cloud resource, and in which sense | by hand, tested against a synthetic `meta-state/` |
@@ -43,8 +43,10 @@ in the catalogue when its name starts with `List`, `Describe` or
 **Google Cloud** (research R3). A method of the pinned API
 descriptions, in every stable version of each API, is in the
 catalogue when it is named `list` or `aggregatedList`, its HTTP
-method is GET, and its path needs only the project and at most one
-location.
+method is GET, its path needs only the project and at most one
+location, and it has no required query parameter (no parameter whose
+`location` is `query` carries `required: true`; the analysis's
+finding C6).
 
 **Test**: `catalogue verify --offline` derives both again from the
 pinned packages and fails when a committed file differs. `catalogue
@@ -79,7 +81,7 @@ sensitive: false                 # true when the answer can hold a value marked 
 
 | Key | Meaning |
 | --- | --- |
-| `answer_kind` | `scoped`, `offerings`, `history`, `view` or `caller`; `resources` and `setting` are never written, they are the default and the rule |
+| `answer_kind` | `scoped`, `offerings`, `history`, `view`, `caller` or `tags`; `resources` and `setting` are never written, they are the default and the rule |
 | `parameters` | optional inputs: to limit the answer to this account, or to withhold secrets |
 | `identity` | the member that identifies an item, when the rule finds none |
 | `global` | the answer is the same from every region; the call is made once |
@@ -94,33 +96,68 @@ sensitive: false                 # true when the answer can hold a value marked 
   here gives it an answer kind or the operator accepts it.
 - `offerings`, `history`, `view` and `caller` calls are still made:
   the first page, to prove the call answers. They add no resource.
+- `tags` is the answer kind of `tag:GetResources` alone (the
+  operator's decision C4 at the analysis): every page is read, in each
+  region; each item is joined to the resources the other calls listed
+  by its ARN, to give their marks; no item is ever a resource itself,
+  and it plays no part in which call gives a resource its kind.
 
 ## An entry of `would-bill.yaml`
 
 ```yaml
-- call: "aws:ce:*"
-  price: "$0.01 for each request"
-  source: "<the service's pricing page>"
-  read_on: 2026-12-11
+bills:
+  - call: "aws:ce:*"
+    price: "$0.01 for each request"
+    source: "<the service's pricing page>"
+    read_on: 2026-12-11
+not_priced:
+  - service: "aws:<service>"
+    why: "not priced per request: <what the offer prices instead>"
+    source: "<the offer file or pricing page>"
+    read_on: 2026-12-12
 ```
 
-A call is here when the service's pricing page prices the request
-itself, whether or not a monthly allowance might cover it. The entry
-`state-files` stands for the S3 reads of the state files (research
-R6). Nothing on this list is sent unless `decisions.yaml` allows it by
-name.
+A call is under `bills` when the service's pricing page or its price
+list prices the request itself, whether or not a monthly allowance
+might cover it. The entry `state-files` stands for the S3 reads of the
+state files (research R6). Nothing under `bills` is sent unless
+`decisions.yaml` allows it by name.
+
+On the list for certain (the operator's decision C3 at the analysis):
+Cost Explorer (`aws:ce:*`); `s3:ListBuckets` and
+`s3:ListDirectoryBuckets`; the listing calls of KMS, Secrets Manager,
+SQS, SNS, CloudWatch (the metric and dashboard calls) and the Glue
+Data Catalog; Cloud Storage's bucket and HMAC key lists; and
+`state-files`. Each carries its page and date.
+
+The rest is derived by rule, once, by the implementer: from AWS's
+public Price List bulk offer files, which need no account, any
+catalogue service whose offer has a priced usage type for API
+requests (a product for requests whose price per unit is above zero)
+gets a `bills` entry, with the offer file as its `source`; the
+pricing pages of the Google services in the catalogue are read the
+same way. A catalogue service that prices no request gets a
+`not_priced` line with its reason, source and date.
+
+**Test**: offline, over the committed tables, a fast test fails when a
+service in `aws-catalogue.json` or `gcp-catalogue.json` has neither a
+`bills` entry nor a `not_priced` line. It reads no network.
 
 ## `outcomes.yaml`: the closed table
 
-Reasons are written in the store exactly as below.
+This section is the one source of the closed table (the analysis's
+finding A1): research R5 gives its reasoning and points here, and the
+table's task copies it from here. Reasons are written in the store
+exactly as below. Nothing is inferred from wording, except in the
+rows that name a service's own documented sentence.
 
 **Answered and empty** (FR-002):
 
 | Reason | The answer that means it |
 | --- | --- |
 | `region-not-switched-on` | the account lists the region as disabled; no call is sent |
-| `service-not-in-region` | AWS: the endpoint's name does not resolve while a control name in the region does. Google: the service does not list the location |
-| `operation-not-offered` | AWS: `UnsupportedOperation`, `UnsupportedOperationException`, `UnknownOperationException`, `InvalidAction` |
+| `service-not-in-region` | AWS: the endpoint's name does not resolve while a control name in the region does (so the network is up); botocore's partition data is kept beside it as a second witness when it lists the service. Google: the service's `locations.list` does not list the location, so no call is made there |
+| `operation-not-offered` | AWS: `UnsupportedOperation`, `UnsupportedOperationException`, `UnknownOperationException`, `InvalidAction`, on a call sent with no parameters. Google: none (a 404 is `unknown-answer`, below) |
 | `not-subscribed` | AWS: `OptInRequired`, `SubscriptionRequiredException` |
 | `service-not-enabled` | Google: HTTP 403 with `ErrorInfo.reason` `SERVICE_DISABLED`, `domain` `googleapis.com`, and `metadata.consumer` this project; or `accessNotConfigured` naming this project. AWS: only the answers listed by service, code and documented sentence |
 
@@ -130,7 +167,7 @@ Reasons are written in the store exactly as below.
 | --- | --- |
 | `would-bill` | on the would-bill list and not allowed |
 | `not-proven-read-only` | `send` is `not-proven` |
-| `access-refused` | `AccessDenied`, `AccessDeniedException`, `UnauthorizedOperation`; Google `PERMISSION_DENIED` for any reason but the one above |
+| `access-refused` | `AccessDenied`, `AccessDeniedException`, `UnauthorizedOperation`; Google `PERMISSION_DENIED` for any reason but the one above (`IAM_PERMISSION_DENIED`, `BILLING_DISABLED` among them) |
 | `credentials-refused-here` | a token refused in a region that is on, twice, while the session probe answers |
 | `quota-project` | `SERVICE_DISABLED` naming another consumer |
 | `throttled` | still throttled after its retries and one more try at the end |
@@ -139,7 +176,7 @@ Reasons are written in the store exactly as below.
 | `region-changing` | the account lists the region as enabling or disabling |
 | `unreachable-location` | a Google list names locations it could not reach |
 | `timed-out` | no answer within the time allowed, after retries |
-| `unknown-answer` | anything the table does not hold |
+| `unknown-answer` | anything the table does not hold. A Google HTTP 404 on a method's path at the API's own host is this, with `HTTP 404` as what the cloud said: Google gives no code that means only "not offered here", so it has no reason of its own |
 | `state-file-unread` | a state file refused or missing |
 | `record-only` | a record names it and no listing call lists its kind |
 | `recorded-not-found` | a record names it, its kind is listed, and it was not found |

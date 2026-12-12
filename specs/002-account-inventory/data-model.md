@@ -16,6 +16,7 @@ Place ──< Region ──< Listing-call outcome >── Listing call (catalogu
                               └──< Resource ──(belongs_to)──> Resource
                                        │
 Take ──< outcomes, resources, records, │ declarations
+  ├──< Request (one per request sent)  │
   │                                    │
   └── Classification ──< Class + Evidence (one per resource)
             ▲                  ▲
@@ -81,7 +82,7 @@ data: the catalogue is public and committed.
 | `id` | text | `aws:<service>:<Operation>` or `gcp:<api>.<version>:<method id>` |
 | `scope` | `global`, `regional`, `zonal`, `location` | where it is made |
 | `proof` | text | AWS: the IAM actions and their access level. Google: `GET` |
-| `answer_kind` | `resources`, `scoped`, `offerings`, `history`, `view`, `caller`, `setting` | research R2 |
+| `answer_kind` | `resources`, `scoped`, `offerings`, `history`, `view`, `caller`, `tags`, `setting` | research R2; `tags` is `tag:GetResources` alone (decision C4) |
 | `parameters` | map | only for `scoped`, and to withhold secrets; each with its reason |
 | `send` | `yes`, `would-bill`, `not-proven`, `excluded` | `excluded` names the not-a-listing reason |
 | `items_at` | text | where the list is in the answer |
@@ -115,7 +116,7 @@ What happened to one listing call in one region during one take.
 | Outcome | Meaning | Counts in |
 | --- | --- | --- |
 | `answered` | the cloud answered; what it listed is in the take | nothing |
-| `answered-empty` | the cloud said nothing of that kind can exist there; reason from research R5 | nothing; written to the record of empty answers |
+| `answered-empty` | the cloud said nothing of that kind can exist there; reason from the closed table ([contracts/catalogue.md](contracts/catalogue.md)) | nothing; written to the record of empty answers |
 | `unread` | refused, throttled past its retries, truncated, oversized, not proven read-only, region changing, unknown | **unread** |
 | `would-bill` | not sent; a kind of `unread` whose reason is "would bill" | **unread**, until the decisions file allows the call or accepts it unread |
 | `retried-after-expiry` | not a final outcome: a call held while the session was away; it ends as one of the others | nothing (FR-018) |
@@ -131,7 +132,40 @@ What happened to one listing call in one region during one take.
   (FR-018).
 - An `unread` outcome stops counting only by a decision in the
   decisions file (FR-004). A decision covers one call, one reason,
-  and the regions it names.
+  and the regions it names; or, by one line that states their count,
+  every unread outcome of the take with one reason (decision B1;
+  never for `would-bill`, which is decided call by call). See
+  Decision, below.
+
+## Request
+
+One HTTP request a take sent to either cloud, written as one line of
+`takes/<take-id>/requests.jsonl` (the analysis's finding C5). It is
+what the read-only proof reads (research R13).
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `time` | time | when it was sent |
+| `place` | Place id | |
+| `region` | Region name | `global` for a global endpoint |
+| `service` | text | the AWS service, or the Google API and version |
+| `operation` | text | the AWS operation, or the Google method id |
+| `http_method` | text | `GET` for every Google request |
+| `allow_list` | `catalogue`, `state-files`, `session-probe`, or `get` | the list it passed: the first three for AWS (research R2), `get` for Google |
+| `status` | number | the HTTP status code of the answer |
+| `page` | number | 1 for the first page of an answer, then 2, 3 … |
+
+**Rules**
+
+- Every request either cloud's sender lets through is written, before
+  its answer is read; a request the guards refuse is never sent and
+  never written.
+- A line holds no part of an answer, no header and no credential.
+- `proof`'s own requests (the `audit-record` allow-list) are made
+  after the take has ended, and are written in `proof.json` in this
+  same form, not in the take's file.
+- The clouds' sign-in libraries' own requests (credentials, token
+  refresh) are not the script's and are not written (research R13).
 
 ## Resource
 
@@ -144,9 +178,9 @@ names that no call lists.
 | `place`, `region` | | `region` is `global` when it has none |
 | `kind` | text | the call that listed it and the list it was in, for example `aws:ec2:DescribeVolumes:Volumes` |
 | `identifier` | text | the ARN when the item has one; else the member the catalogue names; else the item itself when it is text; else a digest of the item, flagged |
-| `seen_by` | list of Listing call ids, or `record only` | |
+| `seen_by` | list of Listing call ids, or `record only`, or `state-file read` | `state-file read` for a state file found by its read (decision C1b; research R6) |
 | `name` | text or none | compared |
-| `marks` | map, or `not readable` | tags or labels; compared |
+| `marks` | map, or `not readable` | tags or labels; compared. A complete Tagging API answer without its ARN gives an empty map, "no mark"; `not readable` sends the resource to rule 7 (decision C2) |
 | `belongs_to` | Resource key or none | its parent (FR-003); compared |
 | `creator` | text or `unknown` | what the item says of who made or owns it; compared |
 | `record_ref` | text or none | the record or state file that names it, and in which sense, `made` or `used` (research R6); compared |
@@ -163,13 +197,22 @@ names that no call lists.
   short list, is never written; its keyed digest is (research R2).
 - The same thing listed by two calls is one resource when both give
   its ARN; otherwise each listing is a resource of its own kind, and
-  the rules place both the same way.
+  the rules place both the same way. An item of a `tags` answer is
+  never a resource and lists nothing: it only gives marks, joined by
+  ARN (decision C4).
+- Each state file `state-locations.yaml` names, and the bootstrap
+  root's, is a resource when its read answers: kind
+  `aws:s3:GetObject:state-file`, its ARN as identifier, no region,
+  `seen_by: state-file read`, and a `record_ref` in the sense `made`
+  (decision C1b).
 - A resource that a record names and no call lists has `seen_by:
-  record only`; it counts as unread until the operator decides
-  (research R6).
+  record only`; it counts as unread, reason `record-only`, until an
+  `unread` decision names it by `resource:` (decision C1a; research
+  R6).
 - A resource a record names, of a kind that is listed, and that the
   take did not find, is written as a finding (FR-006, SC-003) and
-  counts the same way.
+  counts the same way, reason `recorded-not-found`, until an `unread`
+  decision names it by `resource:` (decision C1a).
 
 ## Class
 
@@ -218,7 +261,7 @@ it; it is never a guess.
 
 | Source | Pointer | Example of the line |
 | --- | --- | --- |
-| a record in `meta-state/` | file and field | `record: meta-state/lineage.yaml builds[<n>]` |
+| a record in `meta-state/`, or the bootstrap root's `backend` block (a state file's record of itself, decision C1b) | file and field | `record: meta-state/lineage.yaml builds[<n>]` |
 | a state file | workspace and address | `record: state <workspace> <address>` |
 | the foundation list | what makes it needed | `… ; needed: bootstrap.yaml sections.aws` |
 | a declaration | file and field | `the configuration: cfg/runtime-builders.yml networking.subnets[<n>]` |
@@ -227,7 +270,7 @@ it; it is never a guess.
 | a name | which name | `name: equals declared instance <name>` |
 | a parent | the parent's key and class | `part of <key>, which is <class>` |
 | the operator's decision | entry and date | `decision: decisions.yaml <ref> of <date>` |
-| nothing | what was looked for | `no record, mark, name, declaration or list entry; a kind this system never makes` |
+| nothing | what was looked for, and whether the marks were readable (decision C2) | `no record, mark, name, declaration or list entry; a kind this system never makes` |
 
 A creation date and a creator are kept as facts on the resource and
 shown to the operator beside a proposal. They never place a resource.
@@ -241,9 +284,9 @@ and never writes it.
 | Kind | About | Effect |
 | --- | --- | --- |
 | `allow` | a would-bill call, or the state-file reads | the call is sent from the next take on |
-| `unread` | one call, one reason, some regions | those outcomes stop counting in **unread** (FR-004) |
+| `unread` | one call, one reason, some regions; or, for the reasons `record-only` and `recorded-not-found` only, one resource (decision C1a); or every unread outcome of one take with one reason, by its count (decision B1) | those outcomes, or that resource, stop counting in **unread** (FR-004) |
 | `place` | one resource | gives its class; for "unrecorded", carries `teardown` (FR-005, FR-009) |
-| `confirm` | one changed resource in one take | the changed resource keeps the class the rules give it (FR-015) |
+| `confirm` | one changed resource in one take | the changed resource takes the class the rules now give it (FR-015) |
 | `urgent` | one finding | the finding stops counting in **urgent** (FR-010) |
 
 Every decision has a `ref` (unique in the file), `why` and `on` (a
@@ -258,6 +301,16 @@ date).
   resource out, to settle a conflict.
 - Two decisions about the same thing are a refusal that names both
   `ref`s.
+- An `unread` decision names `resource:` in place of `call:` and
+  `regions:` for the reasons `record-only` and `recorded-not-found`,
+  and only for them; those two reasons are decided only so, one
+  resource to a decision (decision C1a).
+- An `unread` decision with `all_with_reason` and `count` covers every
+  outcome of the take it names that is unread with that reason; it is
+  refused when `count` is not their number, and never accepted for
+  `would-bill`, which is decided call by call, nor for `record-only`
+  and `recorded-not-found`, which are decided resource by resource
+  (decision B1).
 
 ### The decisions file's settings
 

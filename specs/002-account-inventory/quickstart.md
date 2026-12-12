@@ -34,9 +34,9 @@ Three things to hold to for the whole walk:
    no push. A run of this repository's CI that starts during a take
    makes the take unsettled, and it must be taken again (FR-017).
 3. **Copy only the seven count lines into any public record**
-   (`tasks.md`, a commit message). Box 21 prints exactly those. The
-   `urgent:` line, and everything under `_private/`, stays on your
-   local machine (FR-012).
+   (`tasks.md`, a commit message). Box 21 prints exactly those, and
+   then the check's exit code. The `urgent:` line, and everything
+   under `_private/`, stays on your local machine (FR-012).
 
 Your sign-ins: for AWS, a read-only sign-in you already have, named
 in box 7 (decision D5), or else the profile the runtime declares; for
@@ -47,16 +47,21 @@ take, the take waits for it to come back and then goes on (FR-018).
 ## Before the first take
 
 ```sh
-# before the first take -- box 1 of 22 -- v1
+# before the first take -- box 1 of 22 -- v2
 cd "$(git rev-parse --show-toplevel)"
 git rev-parse --git-dir
 git status --short
 git rev-parse --abbrev-ref HEAD
+git diff --stat origin/main -- meta-state
 ```
 
 Check: the first line printed is `.git` (the main checkout, not a
-linked worktree), nothing is listed as changed, and the last line is
-`feature/002-inventory`. (**YOUR DECISION D8** in the plan: the walk
+linked worktree), nothing is listed as changed, the next line is
+`feature/002-inventory`, and the last command prints nothing: the
+branch holds the records CI last pushed to `main` (`git fetch` and the
+merge of `develop` into the branch were made when the branch was
+moved here; tasks.md, T074). If it prints anything, stop: the take
+would read stale records. (**YOUR DECISION D8** in the plan: the walk
 is made on the feature branch before the merge; the default is yes.)
 
 ```sh
@@ -104,6 +109,14 @@ Check: a session is shown for the AWS runtime and for the Google
 Cloud runtime. If one is missing, sign in the way you do every day,
 then run the box again.
 
+Note: `just preflight` probes the runtimes' own sign-ins. It does not
+probe the read-only AWS profile you name in box 7 (decision D5), nor
+your Google application-default sign-in. If either is missing or
+signed in to another account or project, the take's step 2 refuses
+with exit 7 (`refused: no session: …` or `refused: signed in to
+another account or project: …`) before anything is read; sign in and
+run the take again.
+
 ```sh
 # before the first take -- box 6 of 22 -- v1
 # time: I don't know how long this will take
@@ -121,19 +134,10 @@ disagree, and that is settled first, by the system's own means.
 call that bills unless you allow it by name. Two kinds matter before
 the first take:
 
-- *The state files* (FR-006). Each is one S3 read, about ten a take,
-  about $0.000004 a take in all. Without them nothing can be
-  "recorded". **Allowed** (decision D3). Box 7 writes that line.
-
-**YOUR DECISION: which AWS sign-in.** If your AWS sign-in portal gives
-you a read-only permission set, put its profile's name in box 7's
-`AWS_RO_PROFILE` (decision D5). **Default: leave it empty**, and the
-runtime's profile is used, with the script's guards as the protection.
-
-**YOUR DECISION: where the outside copy goes.** Box 7's `COPY_TO` is
-an absolute directory outside every repository that receives a copy
-of your hand-written files after each change (decision D7). **Default:
-`$HOME/.local/share/csis-account-inventory`.**
+- *The state files* (FR-006). Each is one S3 read and one re-check
+  at the end of the take, about twenty requests a take, about
+  $0.000008 a take in all. Without them nothing can be "recorded".
+  **Allowed** (decision D3). Box 7 writes that line.
 - *The bucket listings* (`aws:s3:ListBuckets`,
   `gcp:storage.v1:storage.buckets.list`): one priced request each a
   take. Without them no bucket is in the inventory. **Default: leave
@@ -144,8 +148,18 @@ of your hand-written files after each change (decision D7). **Default:
 
 Cost Explorer's calls ($0.01 each) are never recommended.
 
+**YOUR DECISION: which AWS sign-in.** If your AWS sign-in portal gives
+you a read-only permission set, put its profile's name in box 7's
+`AWS_RO_PROFILE` (decision D5). **Default: leave it empty**, and the
+runtime's profile is used, with the script's guards as the protection.
+
+**YOUR DECISION: where the outside copy goes.** Box 7's `COPY_TO` is
+an absolute directory outside every repository that receives a copy
+of your hand-written files after each change (decision D7). **Default:
+`$HOME/.local/share/csis-account-inventory`.**
+
 ```sh
-# your decisions before the first take -- box 7 of 22 -- v2
+# your decisions before the first take -- box 7 of 22 -- v3
 cd "$(git rev-parse --show-toplevel)"
 # YOUR DECISION D5: a read-only profile you already have; empty = the runtime's profile
 AWS_RO_PROFILE=""
@@ -163,7 +177,7 @@ $( [ -n "$AWS_RO_PROFILE" ] && printf '  aws_profile: "%s"\n' "$AWS_RO_PROFILE" 
 allow:
   - ref: a-0001
     call: state-files
-    why: "FR-006 needs the state files: about ten S3 reads a take"
+    why: "FR-006 needs the state files: about twenty S3 requests a take"
     on: $(date +%F)
 EOF
 fi
@@ -230,8 +244,10 @@ scripts/inventory proof
 ```
 
 Check: the last line is `proof: passed`. It means two things: every
-request in the take's own record was a catalogue call or a GET; and
-AWS's own audit record holds no write made by this take. (**YOUR
+AWS request in the take's own record (`requests.jsonl`) passed the
+one of the script's four allow-lists it names, and every Google
+request was a GET; and AWS's own audit record holds no write made by
+this take. (**YOUR
 DECISION D10** in the plan: whether the proof asks the audit record;
 the default is yes.)
 
@@ -297,9 +313,18 @@ path of a file. Open that file. It holds, ready to copy:
 - **each unread call** with its reason. **YOUR DECISION**, one call at
   a time: `decision: accept` with your reason (the kind stays unread
   and stops counting), or, for a `would-bill` call, an `allow` entry
-  (the next take makes it). **Default: accept** a refusal you cannot
-  lift and a kind that cannot hold anything of this configuration's;
-  **allow** the bucket listings; never allow Cost Explorer.
+  (the next take makes it). For any reason but `would-bill`, one
+  ready-made line may instead accept every call left unread with that
+  reason, by stating their count (decision B1); a wrong count is
+  refused. **Default: accept** a refusal you cannot lift and a kind
+  that cannot hold anything of this configuration's; **allow** the
+  bucket listings; never allow Cost Explorer. `would-bill` calls are
+  always decided one at a time.
+- **each resource a record names that no call lists or that was not
+  found** (reasons `record-only` and `recorded-not-found`), as an
+  `unread` entry naming the resource (decision C1a). **YOUR
+  DECISION**, one resource at a time: `decision: accept` with your
+  reason. There is no default: read each one.
 - **each resource the rules could only propose**, with the proposal
   and the evidence. **YOUR DECISION**, one resource at a time: its
   class, and for "this configuration's, unrecorded" whether
@@ -382,13 +407,15 @@ Check: `git status` lists nothing of the inventory, and the last line
 is `0`: no line of it is known to git (SC-006).
 
 ```sh
-# the acceptance -- box 21 of 22 -- v1
+# the acceptance -- box 21 of 22 -- v2
 cd "$(git rev-parse --show-toplevel)"
-scripts/inventory check 2>/dev/null
+scripts/inventory check 2>/dev/null; echo "check: exit $?"
 ```
 
-Check: exactly seven lines. These seven, and nothing else from this
-walk, are what a task's record may carry (FR-012).
+Check: exactly seven count lines, then `check: exit 0`. The seven
+count lines, and nothing else from this walk, are what a task's
+record may carry (FR-012); the exit line shows they are the counts
+of a check that passed.
 
 ## The list for specification 001
 

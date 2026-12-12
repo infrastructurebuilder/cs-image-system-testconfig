@@ -21,10 +21,10 @@ for Google Cloud), makes each one in every region that is switched
 on, and records for each whether it answered, answered that nothing
 can exist there, or was left unread. It reads the system's records
 (`meta-state/` and the OpenTofu state files, each by one S3 read that
-takes no lock), classifies every resource by seven ordered rules,
-compares each take with the classified one on the six fields the
-specification names, and changes the classified inventory only on the
-operator's word. Everything it finds stays in
+takes no lock, checked again at the end), classifies every resource
+by seven ordered rules, compares each take with the classified one on
+the six fields the specification names, and changes the classified
+inventory only on the operator's word. Everything it finds stays in
 `_private/account-inventory/`. Its terminal output is seven counts.
 Its `check` exits 0 only when nothing is unread, unclassified,
 different or urgent.
@@ -73,9 +73,11 @@ written to finish within a minute.
 
 **Constraints**: reads only, in both places (FR-001); switches
 nothing on; makes no call that bills unless the operator allows it by
-name (FR-002); prints only counts (FR-012, FR-013); writes only
-inside the store (FR-008); edits no file the release owns (Principle
-VI); the repository is public.
+name (FR-002); prints only counts (FR-012, FR-013); its own writes
+are only in the store and the outside copy (FR-008, D7), while the
+clouds' sign-in libraries keep their own credential caches on disk,
+which are theirs, not the script's (research R13); edits no file the
+release owns (Principle VI); the repository is public.
 
 **Scale/Scope**: about 39,100 AWS calls a take over the 17 regions
 that are on by default (2,692 operations in 383 services), about
@@ -96,7 +98,7 @@ to 1.0.1 by the operator's decision D9: the amendment is made before
 | Principle | Result | How |
 | --- | --- | --- |
 | **I. Purpose first** | passes | The specification names its users (operators; a plugin author and whoever releases the system) and its `GOALS.md` line ("Meta-workflow", its first step). |
-| **II. Acceptance is executable** | passes (under 1.0.1) | It ends in a command that passes or fails: `scripts/inventory check` (exit 0 or 1), and `just state-query --strict` before and after. A check that could not run does not pass: with no settled take the check prints dashes and exits 1. The amended list names "a check of such a tool" (D9). |
+| **II. Acceptance is executable** | passes (under 1.0.1) | It ends in a command that passes or fails: `scripts/inventory check` (exit 0 or 1), and `just state-query --strict` before and after. A check that could not run does not pass: with no settled take the check prints dashes and exits 1. The amended list names "the check of a tool of this repository's own (Additional Constraints)" (D9). |
 | **III. Nothing irreversible by default** | passes | Nothing is destroyed, changed, started or stopped; no real run is made. No Okta or OPA object is read or touched: the identity root's state files are read by one GET each and their objects are skipped unread. |
 | **IV. Records and emission are written by runs** | passes | `meta-state/` and `generated/` are read and never written. No record is dropped. The strict state query passes before and after. |
 | **V. Public by construction** | passes | Everything found stays in `_private/`, which git ignores and the public-safe gate refuses; the script proves both before it writes. What is committed is code and public tables. The hook is never bypassed. If `scripts/uv.lock` trips the gate's soft rule, the remedy is an allowance by decision in `cfg/_config.yml` with its reason (research R1). |
@@ -138,7 +140,7 @@ so `/speckit-tasks` waits for the amendment.
 | Declared groups | unchanged | the same |
 | What stands on AWS | what stands today | exactly the same: nothing created, changed, started, stopped or deleted |
 | What stands on Google Cloud | what stands today | exactly the same; nothing billable is created |
-| What a take costs | | nothing standing. For each take, only the reads that bill and that the operator allowed: about ten S3 reads of the state files (about $0.000004 in all), and one request for each bucket listing if allowed. Cost Explorer's calls ($0.01 each) are never made by default. CloudTrail's event history is free to read. |
+| What a take costs | | nothing standing. For each take, only the reads that bill and that the operator allowed: about twenty S3 requests for the state files, each file's read and its re-check at the end (about $0.000008 in all), and one request for each bucket listing if allowed. Cost Explorer's calls ($0.01 each) are never made by default. CloudTrail's event history is free to read. |
 | A full bake of the tree | what it takes today | unchanged: no declaration and no emission moves; `just config-drift` reads the same `generated/`. The copy of the tree that `config-drift` and `full-test` make grows by the script's source, some hundreds of kilobytes; its environment is kept outside the tree. |
 | Records | | none written, none dropped |
 
@@ -184,7 +186,7 @@ are answered.
 | ---: | --- | --- | --- |
 | **D1** | How the script's own fast tests are run, given that the release's `Justfile` cannot gain a target here | A justfile of the script's own, `scripts/Justfile`, with the five contract targets, run from the root as `just scripts/test`. `just test` at the root stays the tree's acceptance tests. (research R14) | (b) a `selftest` subcommand of the script, no second justfile; (c) wait for a target in the release's `Justfile`, taken with a release |
 | **D2** | What in an answer counts as a resource. A literal reading (every item of every answer) lists the clouds' catalogues and price histories and can never be the same twice. | The table of answer kinds: `resources` by default; an explicit, reasoned line for each call that lists offerings, history, a view or the caller; a size tripwire; the same-twice test. Calls of the other kinds are still made, first page only. Settings are kept and compared, not classified. (research R2) | (b) the literal reading, knowing SC-001 cannot pass |
-| **D3** | The reads that bill | Allow the state-file reads (FR-006 needs them: about ten S3 reads, about $0.000004 a take). Leave every would-bill listing call unread at the first take and decide each from the list; then allow the two bucket listings, and never Cost Explorer. (research R2, R6) | (b) allow nothing, and accept every state file as unread: nothing can then be "recorded"; (c) allow the bucket listings before the first take, to save a second take |
+| **D3** | The reads that bill | Allow the state-file reads (FR-006 needs them: about twenty S3 requests, each file's read and its re-check, about $0.000008 a take). Leave every would-bill listing call unread at the first take and decide each from the list; then allow the two bucket listings, and never Cost Explorer. (research R2, R6) | (b) allow nothing, and accept every state file as unread: nothing can then be "recorded"; (c) allow the bucket listings before the first take, to save a second take |
 | **D4** | The bootstrap root's state file, which `state-locations.yaml` does not name and which is the only record of the CI sign-in roles | Read it as a record: its place is in the committed emission. The roles are then "this configuration's foundation, kept". (research R6) | (b) do not read it: the roles are then "shared, kept" by the declarations. They are kept either way; the class and the public counts differ. |
 | **D5** | Which AWS sign-in the take uses | The profile the runtime declares, with the script's own allow-list as the guard | (b) a sign-in that IAM limits to reading, if the operator has one: the account then enforces what the script promises |
 | **D6** | Confirming changed resources on a re-take (FR-015) when the changes are other work's | One at a time, except for resources that are and stay "not this configuration's": those may be confirmed by one line that states their count, refused if the count is wrong | (b) every one singly; (c) one line with no count |
@@ -231,7 +233,9 @@ are answered.
   before the tasks are written (1.0.0 to 1.0.1, wording): the "single
   entry point" constraint gains that a tool of this repository's own,
   outside the release's files, keeps a `Justfile` of its own under its
-  directory; Principle II's list gains "a check of such a tool". Made
+  directory; Principle II's list gains a check of such a tool (in
+  1.0.1's words, "the check of a tool of this repository's own
+  (Additional Constraints)"). Made
   by `/speckit-constitution` on the operator's word, as its own commit;
   this plan's two deviations are then removed from Complexity Tracking.
 - **D10**: A (the default): `proof` also asks CloudTrail's event
@@ -243,6 +247,50 @@ Three answers differ from the defaults (D5, D7, D9). The research
 [files.md](contracts/files.md)), the data model and the quickstart
 were brought in line with them on 2026-12-11, and the two
 constitution deviations were taken out of Complexity Tracking.
+
+### The operator's answers to the analysis (2026-12-11)
+
+The independent analysis of the tasks (a reader and a refuter) left
+eight choices; the design files, spec and tasks follow these answers.
+
+- **C1a**: A: for the reasons `record-only` and `recorded-not-found`
+  only, an `unread:` decision may name `resource:` in place of `call:`
+  and `regions:`; one decision covers one resource.
+- **C1b, F3**: A: each state file `state-locations.yaml` names, and
+  the bootstrap root's, is a `made` record and is found when its read
+  answers, so the state files are "this configuration's foundation,
+  kept"; something a state file only reads as a data source (the
+  Google identity pool, its provider, the read account) is "shared,
+  kept", and FR-016 says so.
+- **C2**: A: a resource whose marks are not readable falls to rule 7,
+  "not this configuration's", its evidence noting that its marks were
+  not readable; a complete Tagging API answer without its ARN counts
+  as "no mark". T050's "marks not readable" case is dropped.
+- **C3**: A: KMS, Secrets Manager, SQS, SNS, CloudWatch and Glue go on
+  the would-bill list for certain; a new task derives the rest by rule
+  from AWS's public price-list files (any service with a priced usage
+  type for requests) and checks the Google services' pricing pages the
+  same way; a test fails when a catalogue service has neither an entry
+  nor a reasoned "not priced per request" line.
+- **B1**: A: one `unread:` line may accept every unread call with one
+  reason by stating their count (`all_with_reason`, `count`), refused
+  if the count is wrong; never for `would-bill`, which is decided call
+  by call.
+- **C4**: A: `tag:GetResources` gets an answer kind of its own,
+  `tags`: every page read, joined to resources by ARN, never a
+  resource itself, and no part of reading J.
+- **D2**: A: T074, on the operator's word, first fast-forwards
+  `develop` from `origin/main` and merges `develop` into the branch,
+  then moves the branch to the main checkout; box 1 ends with a check
+  that `git diff origin/main -- meta-state` prints nothing.
+- **F2**: A: FR-013 allows one status line with no count and no
+  resource: `check: passed`, or `check: failed:` and the reasons by
+  name.
+
+These answers are written into the plan here. The spec, the design
+files and the tasks were brought in line with them, and with the
+analysis's sixteen plain fixes, in a step of its own the same day:
+the new task is T089 (the would-bill list derived by rule, C3).
 
 ## Project Structure
 
@@ -274,11 +322,14 @@ scripts/                         # this repository's own; not the release's
 │   ├── cli.py                   # subcommands, the seven lines, exit codes
 │   ├── store.py                 # the only writer; the guards of research R10;
 │   │                            # the outside copy of the operator's files (D7)
-│   ├── places.py                # the two places; the sign-in (D5); the session probes
+│   ├── places.py                # the two places; the sign-in (D5); the session probes,
+│   │                            # sent through the guarded sender
 │   ├── catalogue.py             # derives and verifies the catalogue (R2, R3)
-│   ├── sender_aws.py            # sends catalogue operations only; paging; digests
-│   ├── sender_gcp.py            # sends GET only; paging; digests
-│   ├── outcomes.py              # the closed table of answers (R5)
+│   ├── sender_aws.py            # the guarded sender: four allow-lists, each request
+│   │                            # in requests.jsonl; paging; digests
+│   ├── sender_gcp.py            # sends GET only, each request in requests.jsonl;
+│   │                            # paging; digests
+│   ├── outcomes.py              # the closed table of answers (contracts/catalogue.md)
 │   ├── sweep.py                 # regions, workers, the session wait, throttling
 │   ├── ci_guard.py              # the workflow's runs, before and after (R8)
 │   ├── records.py               # meta-state, state files, declarations (R6)
@@ -332,7 +383,6 @@ before the walk calls either account.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 | --- | --- | --- |
-| A second justfile, `scripts/Justfile` (decision D1) | The rule that every check runs through a named `just` target, in a tree whose own `Justfile` cannot be edited | Running `pytest` by hand is what the rule exists to prevent |
 | Tables kept by hand beside a catalogue derived by rule: answer kinds, would-bill, outcomes, parents, billing, urgent rules | "Every listing call" cannot be read literally (research R2); FR-002 itself asks for the would-bill list and for a closed meaning of "empty" | With no tables the inventory holds price histories and public images, and no two takes agree (SC-001) |
 | The system's rule for the mark's value is written again in the script (Principle VIII) | The script must not import the system's code: the inventory needs no release | The released command has no subcommand that prints the value; `classify` refuses when no recorded resource carries what the script computed |
 

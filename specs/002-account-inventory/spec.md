@@ -8,8 +8,10 @@ branch name fails the `live` job at the Google Cloud sign-in, as
 
 **Created**: 2026-12-11
 
-**Status**: Planned, 2026-12-11 ([plan](plan.md)); clarified the same
-day (Clarifications; its two open questions answered at drafting, the
+**Status**: Tasks ready, 2026-12-11 ([tasks](tasks.md), 89, with
+the operator's answers to the analysis applied the same day);
+planned ([plan](plan.md)) and clarified the same day
+(Clarifications; its two open questions answered at drafting, the
 rest by three runs of `/speckit-clarify`)
 
 **Input**: User description: "an inventory of both accounts" (the
@@ -232,10 +234,10 @@ record or the operator's decision behind it.
    a resource the evidence cannot settle is the operator's to place,
    and until the operator places it, it counts as "not this
    configuration's".
-5. **Given** a resource the system's records or state name and that
-   the configuration needs to run at all (the CI sign-in roles and
-   identity pool its bootstrap declares, its state files), **When** it
-   is classified, **Then** it is "this configuration's foundation,
+5. **Given** a resource the system's records or state record as made
+   and that the configuration needs to run at all (the CI sign-in
+   roles its bootstrap root makes, its state files), **When** it is
+   classified, **Then** it is "this configuration's foundation,
    kept", its evidence names both the record and the need, and
    specification 001's reset keeps it.
 
@@ -309,8 +311,9 @@ When every one is classified and the operator accepts the re-take
   named unread as "would bill" (FR-002), and making it is the
   operator's decision. The AWS account is shared, so its bill is not
   only the operator's. The operator's decision D3 at planning allows
-  the reads of the state files (FR-006; about ten priced requests a
-  take, a small fraction of a cent) and, after the first take's list
+  the reads of the state files (FR-006; about twenty priced requests
+  a take, each state file's read and its re-check at the end, a small
+  fraction of a cent) and, after the first take's list
   is seen, the two bucket listings; AWS's cost-reporting service is
   never called.
 - **A long sweep.** Making every listing call in every region is many
@@ -407,14 +410,21 @@ When every one is classified and the operator accepts the re-take
   with), or the operator's list of shared things in `_private/`, for
   those the configuration does not name. The script reads both and
   guesses at neither. A resource the configuration needs to run at all
-  that this configuration's records or state also name is not "shared,
-  kept" but FR-016's class.
+  that this configuration's records or state also record as made is
+  not "shared, kept" but FR-016's class.
 - **FR-016**: A resource that this configuration's records or state
-  name (FR-006) and that the configuration needs to run at all (its CI
-  sign-in roles and identity pool, its state files, the other parts
-  its bootstrap declares) MUST be "this configuration's foundation,
+  record as made (FR-006) and that the configuration needs to run at
+  all (its CI sign-in roles, its state files, the other parts its
+  bootstrap root makes) MUST be "this configuration's foundation,
   kept": its evidence names both the record and the need, and
-  specification 001's reset keeps it.
+  specification 001's reset keeps it. Each OpenTofu state file
+  `meta-state/state-locations.yaml` names, and the bootstrap root's
+  state file, is a record of itself as made, and is found when its
+  read answers, so the state files are "this configuration's
+  foundation, kept"; something a state file only reads as a data
+  source (the Google identity pool and its provider, the read service
+  account, the AWS OIDC provider CI signs in through, when it is read
+  so) is "shared, kept" (the operator's decision C1b at the analysis).
 - **FR-006**: Every resource the system's records name MUST be found
   in the inventory; one that is not is reported as a finding. The
   system's records are `meta-state/`, every OpenTofu state file
@@ -452,20 +462,23 @@ When every one is classified and the operator accepts the re-take
   the operator's acceptance: one command of the script, run on the
   operator's word, and refused while any resource in the re-take is
   unclassified. On acceptance, an unchanged resource keeps its class
-  and evidence, a changed one keeps its class only when the operator
-  confirms it (one at a time, except that the changed resources that
-  were and stay "not this configuration's" may be confirmed together
-  by one line stating their count, refused if the count is wrong: the
-  operator's decision D6 at planning), and the classified inventory it replaces is kept in
-  `_private/` beside it, never overwritten. Nothing else resets the
-  differences.
+  and evidence, a changed one takes the class the rules now give it,
+  and only when the operator confirms it (aligned with the design by
+  the analysis's finding F4; one at a time, except that the changed
+  resources that were and stay "not this configuration's" may be
+  confirmed together by one line stating their count, refused if the
+  count is wrong: the operator's decision D6 at planning), and the
+  classified inventory it replaces is kept in `_private/` beside it,
+  never overwritten. Nothing else resets the differences.
 - **FR-013**: The script MUST have a check that passes (exit 0) only
   when the latest inventory has 0 unread, 0 unclassified and 0
   differences from the classified one, and fails otherwise; what it
   prints to the terminal is the FR-012 counts. This check is the
   specification's acceptance (constitution II). It also fails while
-  "urgent: N" (FR-010) is above 0, and "urgent: N" is the one line it
-  prints beyond the FR-012 counts.
+  "urgent: N" (FR-010) is above 0. Beyond the FR-012 counts it prints
+  only "urgent: N" and one status line with no count and no resource:
+  `check: passed`, or `check: failed:` and the reasons by name (the
+  operator's decision F2 at the analysis).
 - **FR-008**: No part of the inventory MUST be committed: the
   inventory, its classes, its evidence and its comparisons are kept in
   `_private/`, which this repository never commits (constitution V).
