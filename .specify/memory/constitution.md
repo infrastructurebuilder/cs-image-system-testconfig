@@ -1,6 +1,22 @@
 <!--
 Sync Impact Report (the amendments' record)
 
+Version change: 1.0.0 -> 1.0.1 (PATCH, wording), 2026-12-11, by the
+  operator's decision D9 at the planning of specification 002 ("B":
+  amend before the tasks are written).
+Modified: Principle II (its list of acceptance commands gains the check
+  of a tool of this repository's own); Additional Constraints (the
+  "single entry point" bullet says how such a tool keeps a `Justfile`
+  of its own). No principle added, removed or renamed; no section
+  added or removed.
+Why PATCH: both sentences already allowed "a command that passes or
+  fails"; the change names a case the wording left unclear, and no rule
+  is loosened for the configuration itself. (Read as a material
+  expansion it would be MINOR, 1.1.0; the operator's D9 answer took it
+  as wording.)
+Templates: unchanged; they read this file at run time.
+Deferred items: none new.
+
 Version change: none -> 1.0.0
 Ratified: 2026-12-06, by the operator ("setup cs-image-system-testconfig
   as a speckit enable repo like all these others").
@@ -63,7 +79,8 @@ at exercising the system for its own sake.
 
 Every specification MUST end in a command or CI job that passes or
 fails: `just test`, `just config-drift`, `just state-query --strict`,
-`just full-test`, a cycle recipe, or a job of this repository's
+`just full-test`, a cycle recipe, the check of a tool of this
+repository's own (Additional Constraints), or a job of this repository's
 workflow. A review, a reading or a document is not acceptance. A
 skipped check is a failed check: a green job is not proof that its
 steps ran, so its summary is read.
@@ -190,7 +207,12 @@ change opens a seam between them.
   (Principle VI): `init`, `build`, `test`, `full-test`, `release`.
   `just test` is the local acceptance tests (every rule of `validate`,
   and public-safe); `just full-test` runs before `just release
-  <runtime>`.
+  <runtime>`. A tool of this repository's own, kept outside the
+  release's files (Principle VI) and run on the operator's machine,
+  keeps a `Justfile` of its own under its directory with the same five
+  targets (`just <directory>/test`); the release's `Justfile` stays the
+  single entry point for the configuration, and `just test` at the
+  root still covers the tool's files for the public-safe gate.
 - The command is the release `.csis-version` pins, installed from the
   package index. A record committed here is written by that release,
   not by a development checkout. Until cs-image-system's 1.0 the release
@@ -269,4 +291,4 @@ amendment.
   before it is planned: it names its user and its requirement, and ends
   in an executable acceptance.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06
+**Version**: 1.0.1 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-11
