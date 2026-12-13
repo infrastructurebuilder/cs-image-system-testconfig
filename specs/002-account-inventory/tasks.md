@@ -259,6 +259,7 @@ copy's directory; never a `ref` or a `why` from the operator's files.
 | T100 | 2026-12-12: T024 and T049 closed from T066's and T070's runs, as T059 was; each record gains its last cell. T024: the catalogues were built at its record; `just scripts/test` has passed whole since T066 (660, then 676 at T070's second run, 0 failed, 0 skipped), `just scripts/full-test` passed with `catalogue: matches` against the public reference, and `just test` at the root passed over `scripts/account_inventory/data/` (T070's second run). T049: `just scripts/test` passed whole and `just test` at the root passed; its SC-001, SC-003 and SC-004 cases are those its record names, all passing. Both ticked |
 | T071 (condition met) | 2026-12-12: every task its first run appended, T090 to T101, is done and recorded; they changed code, so T070 was run again and recorded (its second run). The condition T071 names, "Appended tasks all done is the condition met", is met. Ticked |
 | T072 | 2026-12-12: `spec.md`'s status line: in progress, 85 of 101 tasks, the converge run and what remains. `specs/README.md` row 002: State `in progress (85 of 101 tasks) 2026-12-12`, linked to its history entry; Tasks 101; Converged ❌ (the run appended tasks); Last converge check 2026-12-12; the history entry gains the implementation and the converge run with what it appended. Counts of tasks only, nothing of an inventory. `just test` at the root: exit 0 (validate, and public-safe over 354 files) |
+| T073 | 2026-12-12: the operator's word, "commit the 002 branch": `30724f1` on `feature/002-inventory`, 87 files (Phases 2 to 6, Phase 7, `README.md`, `cfg/_config.yml`'s allowances, the records), the pre-commit public-safe gate passed over every staged file, not bypassed; nothing under `.specify/` or `.claude/` had changed; the message carries nothing of an inventory. Not pushed ("push the 002 branch" not given). This record is its own commit |
 
 ## Phase 1: Setup
 
@@ -1944,7 +1945,7 @@ account has been called.
   check) with its history entry (the run and what it appended). They
   hold counts of tasks only, and nothing of an inventory. Verify:
   `just test` at the root
-- [ ] T073 **The operator's word** (say "commit the 002 branch"):
+- [X] T073 **The operator's word** (say "commit the 002 branch"):
   commit the work on `feature/002-inventory`. A changed file under
   `.specify/` or `.claude/` is added by force (Principle VI). The
   pre-commit hook `.githooks/pre-commit` runs the public-safe gate
