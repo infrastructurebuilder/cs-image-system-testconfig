@@ -85,7 +85,7 @@ after the merge (the constitution, Development Workflow).
     skipped, `full-test` and `just test` at the root passed); not
     converged: the run appended tasks
   - in progress (85 of 101 tasks) 2026-12-12, then committed the same day
-    (`30724f1`, T073), not pushed
+    (`30724f1`, T073); the branch pushed 2026-12-13
 
 ### [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md)
 
