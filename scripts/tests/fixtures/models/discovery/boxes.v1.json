@@ -1,0 +1,101 @@
+{
+  "kind": "discovery#restDescription",
+  "discoveryVersion": "v1",
+  "id": "boxes:v1",
+  "name": "boxes",
+  "version": "v1",
+  "title": "Example Boxes API",
+  "description": "A synthetic API description for the account inventory's fast tests: the project as a required query parameter (the operator's decision A of 2026-12-12).",
+  "rootUrl": "https://boxes.googleapis.com/",
+  "servicePath": "boxes/v1/",
+  "batchPath": "batch/boxes/v1",
+  "protocol": "rest",
+  "resources": {
+    "buckets": {
+      "methods": {
+        "list": {
+          "id": "boxes.buckets.list",
+          "httpMethod": "GET",
+          "path": "b",
+          "flatPath": "b",
+          "parameters": {
+            "project": {
+              "location": "query",
+              "type": "string",
+              "description": "The project to list.",
+              "required": true
+            },
+            "pageToken": {
+              "location": "query",
+              "type": "string",
+              "description": "A page token."
+            }
+          },
+          "parameterOrder": [
+            "project"
+          ],
+          "response": {
+            "$ref": "Buckets"
+          }
+        }
+      }
+    },
+    "objects": {
+      "methods": {
+        "list": {
+          "id": "boxes.objects.list",
+          "httpMethod": "GET",
+          "path": "o",
+          "flatPath": "o",
+          "parameters": {
+            "project": {
+              "location": "query",
+              "type": "string",
+              "description": "The project.",
+              "required": true
+            },
+            "bucket": {
+              "location": "query",
+              "type": "string",
+              "description": "The bucket: input the inventory does not have.",
+              "required": true
+            }
+          },
+          "parameterOrder": [
+            "project",
+            "bucket"
+          ],
+          "response": {
+            "$ref": "Buckets"
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "Buckets": {
+      "id": "Buckets",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "Bucket"
+          }
+        },
+        "nextPageToken": {
+          "type": "string"
+        }
+      }
+    },
+    "Bucket": {
+      "id": "Bucket",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

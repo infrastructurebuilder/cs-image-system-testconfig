@@ -1,0 +1,57 @@
+# Which kinds bill (task T038; contracts/catalogue.md "An entry of `billing.yaml`";
+# research R9; FR-003). A kind with no entry is `unknown`, never `no`. This table does
+# not look at power state, and writes no amount: the plan delivers whether a kind
+# bills, not what it costs. A stopped instance still bills for its volumes, which
+# have lines of their own.
+- kind: "aws:ec2:DescribeInstances:Instances"
+  bills: "yes"
+  source: "https://aws.amazon.com/ec2/pricing/on-demand/"
+  read_on: 2026-12-12
+- kind: "aws:ec2:DescribeVolumes:Volumes"
+  bills: "yes"
+  source: "https://aws.amazon.com/ebs/pricing/"
+  read_on: 2026-12-12
+- kind: "aws:ec2:DescribeSnapshots:Snapshots"
+  bills: "yes"
+  source: "https://aws.amazon.com/ebs/pricing/"   # EBS snapshots are charged by the GB-month stored
+  read_on: 2026-12-12
+- kind: "aws:ec2:DescribeImages:Images"
+  bills: "no"
+  source: "https://aws.amazon.com/ec2/pricing/on-demand/"   # an AMI itself has no charge; its snapshots do
+  read_on: 2026-12-12
+- kind: "aws:efs:DescribeFileSystems:FileSystems"
+  bills: "yes"
+  source: "https://aws.amazon.com/efs/pricing/"
+  read_on: 2026-12-12
+- kind: "aws:s3:ListBuckets:Buckets"
+  bills: "yes"
+  source: "https://aws.amazon.com/s3/pricing/"
+  read_on: 2026-12-12
+- kind: "aws:s3:GetObject:state-file"
+  bills: "yes"
+  source: "https://aws.amazon.com/s3/pricing/"   # an object stored is charged by the GB-month
+  read_on: 2026-12-12
+- kind: "gcp:compute.v1:compute.instances.aggregatedList:instances"
+  bills: "yes"
+  source: "https://cloud.google.com/compute/vm-instance-pricing"
+  read_on: 2026-12-12
+- kind: "gcp:compute.v1:compute.disks.aggregatedList:disks"
+  bills: "yes"
+  source: "https://cloud.google.com/compute/disks-image-pricing"
+  read_on: 2026-12-12
+- kind: "gcp:compute.v1:compute.images.list:items"
+  bills: "yes"
+  source: "https://cloud.google.com/compute/disks-image-pricing"   # custom images are charged by the GB-month stored
+  read_on: 2026-12-12
+- kind: "gcp:compute.v1:compute.snapshots.list:items"
+  bills: "yes"
+  source: "https://cloud.google.com/compute/disks-image-pricing"
+  read_on: 2026-12-12
+- kind: "gcp:storage.v1:storage.buckets.list:items"
+  bills: "yes"
+  source: "https://cloud.google.com/storage/pricing"
+  read_on: 2026-12-12
+- kind: "gcp:file.v1:file.projects.locations.instances.list:instances"
+  bills: "yes"
+  source: "https://cloud.google.com/filestore/pricing"
+  read_on: 2026-12-12

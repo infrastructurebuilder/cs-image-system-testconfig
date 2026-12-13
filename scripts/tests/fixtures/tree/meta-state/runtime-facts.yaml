@@ -1,0 +1,14 @@
+runtimes:
+  aws-example:
+    checked_at: '2026-12-01T00:00:00+00:00'
+    network: vpc-0123456789abcdef0
+    security_groups:
+    - sg-0123456789abcdef0
+    subnets:
+    - subnet-0123456789abcdef0
+    - subnet-0123456789abcdef1
+  gcloud-example:
+    checked_at: '2026-12-01T00:00:00+00:00'
+    network: default
+    subnets:
+    - projects/example-project/regions/us-east1/subnetworks/default

@@ -1,6 +1,8 @@
 # cs-image-system-testconfig: the reference configuration
 
-This repository is a configuration, not a program. It is the tree that
+This repository is a configuration, not a program, with one exception: a
+command of its own under `scripts/`, described below, which is not the
+release's and never runs in CI. It is the tree that
 [cs-image-system](https://github.com/infrastructurebuilder/cs-image-system-3)
 reads to build and run a cloud compute environment: the declarations under
 `cfg/`, `groups/`, `images/`, `instances/` and `storages/`, the provisioning
@@ -24,7 +26,8 @@ live proofs run against, and the first repository ever written by
 This repository stands alone (stage 64 of the system, 2026-09-26). The
 parts a configuration repository needs beyond its YAML came from the
 release through `cs-image-system init-config`, and are the release's byte
-for byte:
+for byte, all but the last row of the table, which is this repository's
+own:
 
 | Part | What it is |
 | --- | --- |
@@ -34,8 +37,9 @@ for byte:
 | `.github/workflows/opa-workload-probe.yml` | dispatch only: this repository's OIDC token presented to the team's workload connection |
 | `.githooks/pre-commit` | the public-safe gate on every commit; `just init` installs it |
 | `tfmodules/` | the terraform modules the emitted roots call, at `module_source_base: tfmodules` |
-| `.gitignore` | the shell's exports, every credential file, the private mirror, tool residue; `generated/` and `meta-state/` ARE committed |
+| `.gitignore` | the shell's exports, every credential file, `_private/` (the private mirror, and the account inventory beside it), tool residue; `generated/` and `meta-state/` ARE committed |
 | `.csis-version` | the release that wrote these parts, which CI installs; move it when a new release is taken, then `cs-image-system init-config . --force` refreshes the parts |
+| `scripts/` | **this repository's own, not the release's**: `scripts/inventory`, the account inventory of [specification 002](specs/002-account-inventory/spec.md), which lists what the AWS account and the Google Cloud project hold and says, for each thing, whether it is this configuration's; it has its own `scripts/Justfile` with the five contract targets (`just scripts/init`, `just scripts/test`, ...), runs only on the operator's local machine, and is never run by CI or by the release's `Justfile` |
 
 The command comes from a release (`uv tool install cs-image-system`, or a
 `pyproject.toml` depending on it with `CSIS="uv run cs-image-system"`).
@@ -68,6 +72,32 @@ just cloud-perform aws-east2-runtime
 
 `just` alone lists every recipe, the contract first.
 
+### The account inventory (`scripts/`)
+
+Before the reference configuration is torn down and rebuilt
+(specification 001), the operator takes an inventory of both accounts
+with `scripts/inventory`. It only reads: every AWS request passes an
+allow-list of list, describe and get operations, the state files' reads
+and the sign-in checks, or, for `scripts/inventory proof` alone, the
+audit record's event lookup (`cloudtrail:LookupEvents`); and every Google
+request is a GET. It sorts each thing it finds into one of five classes (this
+configuration's and recorded, its foundation, this configuration's but
+unrecorded, shared and kept, and not this configuration's) and gives,
+for each, the one line of evidence that placed it. What it finds is kept
+under `_private/account-inventory/` on the operator's local machine and
+is never committed; a public record carries only the seven count lines
+the command prints. How to take one, step by step, is the specification's
+[quickstart](specs/002-account-inventory/quickstart.md).
+
+```sh
+just scripts/init                  # its own environment, once
+just scripts/test                  # its lint, type check and fast tests, with no account
+scripts/inventory take             # read both accounts (the operator's sign-ins)
+scripts/inventory check            # passes once a settled take is accepted and nothing is unread, unclassified, changed or urgent
+```
+
+This page says how the inventory is taken, never what one found.
+
 ## What a run writes here
 
 Every run writes `meta-state/` (read-models, lineage, pins, launch
@@ -77,7 +107,18 @@ including one self-contained `run-<lifecycle>.sh` per lifecycle. With
 commits exactly those two trees into this repository, generated IaC
 included, by design, and pushes nothing; pushing is the operator's act,
 or CI's on `main`. `.gitignore` keeps only tool residue out of that commit
-(`.terraform/`, plans, state files, the private mirror).
+(`.terraform/`, plans, state files, and `_private/`: the private mirror
+and the account inventory beside it).
+
+`just mirror-clean` removes all of `_private/`, the account inventory
+with the mirror. The mirror is written again by the next run; the
+inventory is not. Its takes can be taken again, but the operator's two
+hand-written files, `decisions.yaml` and `shared.yaml`, cannot: the
+inventory copies them, with the pointer to the accepted take, to a
+directory outside every repository that the operator names in
+`decisions.yaml` (`settings.copy_to`), and the operator copies them back
+by hand after a `mirror-clean`. The recipe is the release's and is not
+changed here.
 
 ## What stands
 
@@ -135,8 +176,10 @@ system's [operating manual](https://github.com/infrastructurebuilder/cs-image-sy
 The user and group rosters under `groups/` are encrypted entry by entry
 (`ENC[age:...]`) to the recipients listed in `cfg/_config.yml`; the system
 decrypts them at load and the emitted IaC carries only the ciphertext,
-which an execution materialises into the private mirror `_private/`
-(never committed).
+which an execution materialises into the private mirror under
+`_private/` (never committed). `_private/` also holds the account
+inventory (`_private/account-inventory/`), and `just mirror-clean`
+removes both; see "What a run writes here".
 
 ## No overlays
 

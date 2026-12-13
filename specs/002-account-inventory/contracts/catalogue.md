@@ -46,7 +46,12 @@ catalogue when it is named `list` or `aggregatedList`, its HTTP
 method is GET, its path needs only the project and at most one
 location, and it has no required query parameter (no parameter whose
 `location` is `query` carries `required: true`; the analysis's
-finding C6).
+finding C6) other than the project itself: a required query
+parameter named `project` or `projectId` is the project, filled with
+the configuration's project id when the call is sent (the operator's
+decision A of 2026-12-12, so that `storage.buckets.list`, on the
+would-bill list by decision C3, is in the catalogue; in the pinned
+descriptions it is the only method this lets in).
 
 **Test**: `catalogue verify --offline` derives both again from the
 pinned packages and fails when a committed file differs. `catalogue

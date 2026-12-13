@@ -1,0 +1,431 @@
+{
+  "Name": "widgets",
+  "Actions": [
+    {
+      "Name": "ListWidgets",
+      "Annotations": {
+        "Properties": {
+          "IsList": true,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "DescribeGadgets",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "GetWidget",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "GetWidgetSettings",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "ListWidgetSecrets",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "CreateWidgetToken",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": true
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "ListWidgetGrants",
+      "Annotations": {
+        "Properties": {
+          "IsList": true,
+          "IsPermissionManagement": true,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "TagWidget",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": true,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "GetWidgetRegistrationCode",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "ListPricedWidgets",
+      "Annotations": {
+        "Properties": {
+          "IsList": true,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "DescribeWidgetHistory",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "ListWidgetsByOwner",
+      "Annotations": {
+        "Properties": {
+          "IsList": true,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "ReadWidgetDetails",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": false
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "UpdateWidget",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": true
+        }
+      },
+      "Resources": []
+    },
+    {
+      "Name": "CreateWidget",
+      "Annotations": {
+        "Properties": {
+          "IsList": false,
+          "IsPermissionManagement": false,
+          "IsTaggingOnly": false,
+          "IsWrite": true
+        }
+      },
+      "Resources": []
+    }
+  ],
+  "Operations": [
+    {
+      "Name": "ListWidgets",
+      "AuthorizedActions": [
+        {
+          "Name": "ListWidgets",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "list_widgets",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "DescribeGadgets",
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "describe_gadgets",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "GetWidget",
+      "AuthorizedActions": [
+        {
+          "Name": "GetWidget",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "get_widget",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "GetWidgetSettings",
+      "AuthorizedActions": [
+        {
+          "Name": "GetWidgetSettings",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "get_widget_settings",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "ListWidgetSecrets",
+      "AuthorizedActions": [
+        {
+          "Name": "ListWidgetSecrets",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "list_widget_secrets",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "GetWidgetToken",
+      "AuthorizedActions": [
+        {
+          "Name": "CreateWidgetToken",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "get_widget_token",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "ListWidgetGrants",
+      "AuthorizedActions": [
+        {
+          "Name": "ListWidgetGrants",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "list_widget_grants",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "ListWidgetTags",
+      "AuthorizedActions": [
+        {
+          "Name": "TagWidget",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "list_widget_tags",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "GetWidgetRegistrationCode",
+      "AuthorizedActions": [
+        {
+          "Name": "GetWidgetRegistrationCode",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "get_widget_registration_code",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "ListPricedWidgets",
+      "AuthorizedActions": [
+        {
+          "Name": "ListPricedWidgets",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "list_priced_widgets",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "DescribeWidgetHistory",
+      "AuthorizedActions": [
+        {
+          "Name": "DescribeWidgetHistory",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "describe_widget_history",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "ListWidgetsByOwner",
+      "AuthorizedActions": [
+        {
+          "Name": "ListWidgetsByOwner",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "list_widgets_by_owner",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "ListWidgetsMulti",
+      "AuthorizedActions": [
+        {
+          "Name": "ListWidgets",
+          "Service": "widgets"
+        },
+        {
+          "Name": "ReadWidgetDetails",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "list_widgets_multi",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "ListWidgetsMixed",
+      "AuthorizedActions": [
+        {
+          "Name": "ReadWidgetDetails",
+          "Service": "widgets"
+        },
+        {
+          "Name": "UpdateWidget",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "list_widgets_mixed",
+          "Package": "Boto3"
+        }
+      ]
+    },
+    {
+      "Name": "CreateWidget",
+      "AuthorizedActions": [
+        {
+          "Name": "CreateWidget",
+          "Service": "widgets"
+        }
+      ],
+      "SDK": [
+        {
+          "Name": "widgets",
+          "Method": "create_widget",
+          "Package": "Boto3"
+        }
+      ]
+    }
+  ],
+  "Resources": [],
+  "Version": "v1.0"
+}

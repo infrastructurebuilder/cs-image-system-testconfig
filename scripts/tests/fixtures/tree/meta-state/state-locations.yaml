@@ -1,0 +1,23 @@
+workspaces:
+  aws-ebs:
+    backend: s3-example
+    bucket: example-state-bucket
+    encrypt: true
+    key: statefiles/example/aws_ebs.tfstate
+    location: s3://example-state-bucket/statefiles/example/aws_ebs.tfstate
+    profile: example-profile
+    region: us-east-2
+    run: 2026_12_01t00_00_00_000001
+    type: s3
+    use_lockfile: true
+  gcp-pd:
+    backend: s3-example
+    bucket: example-state-bucket
+    encrypt: true
+    key: statefiles/example/gcp_pd.tfstate
+    location: s3://example-state-bucket/statefiles/example/gcp_pd.tfstate
+    profile: example-profile
+    region: us-east-2
+    run: 2026_12_01t00_00_00_000001
+    type: s3
+    use_lockfile: true

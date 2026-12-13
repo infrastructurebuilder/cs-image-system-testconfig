@@ -1,0 +1,41 @@
+storages:
+  example-bucket:
+    facts:
+      bucket_name: example-project-example-bucket
+      builder: gcp-gcs
+      type: gcs
+    generation: 1
+    history:
+    - from: null
+      generation: 1
+      run: 2026_12_01t00_00_00_000001
+      to: active
+    state: active
+  example-volume:
+    facts:
+      builder: aws-ebs
+      type: ebs
+    generation: 1
+    history:
+    - from: null
+      generation: 1
+      run: 2026_12_01t00_00_00_000001
+      to: active
+    state: active
+  old-scratch:
+    facts:
+      builder: aws-ebs
+      type: ebs
+      archive: example-old-scratch-archive
+    generation: 1
+    history:
+    - from: null
+      generation: 1
+      run: 2026_11_01t00_00_00_000004
+      to: active
+    - action: undeclared
+      from: active
+      generation: 1
+      run: 2026_11_02t00_00_00_000005
+      to: destroyed
+    state: destroyed

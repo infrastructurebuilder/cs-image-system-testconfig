@@ -1,0 +1,90 @@
+{
+  "version": 4,
+  "terraform_version": "1.8.0",
+  "serial": 1,
+  "lineage": "00000000-0000-4000-8000-000000000002",
+  "outputs": {},
+  "resources": [
+    {
+      "module": "module.storage",
+      "mode": "managed",
+      "type": "google_compute_disk",
+      "name": "storage",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/google\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "projects/example-project/zones/us-east1-b/disks/example-disk",
+            "name": "example-disk",
+            "zone": "us-east1-b",
+            "size": 10,
+            "type": "pd-standard",
+            "self_link": "https://www.googleapis.com/compute/v1/projects/example-project/zones/us-east1-b/disks/example-disk",
+            "labels": {
+              "csis_config": "example-config-tree"
+            }
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "data",
+      "type": "google_iam_workload_identity_pool",
+      "name": "ci",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/google\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "projects/example-project/locations/global/workloadIdentityPools/example-pool",
+            "name": "projects/example-project/locations/global/workloadIdentityPools/example-pool",
+            "workload_identity_pool_id": "example-pool"
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "data",
+      "type": "google_iam_workload_identity_pool_provider",
+      "name": "ci",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/google\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "projects/example-project/locations/global/workloadIdentityPools/example-pool/providers/example-provider",
+            "name": "projects/example-project/locations/global/workloadIdentityPools/example-pool/providers/example-provider",
+            "workload_identity_pool_provider_id": "example-provider"
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "data",
+      "type": "google_service_account",
+      "name": "read",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/google\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "projects/example-project/serviceAccounts/example-ci-read@example-project.iam.gserviceaccount.com",
+            "name": "projects/example-project/serviceAccounts/example-ci-read@example-project.iam.gserviceaccount.com",
+            "account_id": "example-ci-read",
+            "email": "example-ci-read@example-project.iam.gserviceaccount.com"
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

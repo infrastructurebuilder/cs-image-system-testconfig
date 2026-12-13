@@ -1,0 +1,1472 @@
+# The Google Cloud table of answer kinds (decision D2; research R2, R3;
+# contracts/catalogue.md "An entry of the overrides").
+#
+# A method with no line here lists resources. The candidates were the list
+# methods of gcp-catalogue.json whose collection is named for what Google
+# offers (types, versions, locations, regions, zones, tiers, shapes and the
+# like), for a history (operations, jobs, builds, runs, findings and the like),
+# or for a report on things another method lists (T023 records the names and
+# the count). Each line was confirmed against the method's own description in
+# the pinned google-api-python-client's discovery documents (the operations and
+# locations methods with no description by their answer's shape,
+# ListOperationsResponse and ListLocationsResponse); `source` is the API's
+# documentation link from the same document. A candidate whose description did
+# not confirm it got no line.
+#
+# Every line has `why`, `source` and `read_on`.
+- call: "gcp:advisorynotifications.v1:advisorynotifications.projects.locations.notifications.list"
+  answer_kind: "history"
+  why: "it lists notifications Google sent about the project"
+  source: "https://cloud.google.com/advisory-notifications"
+  read_on: 2026-12-12
+- call: "gcp:agentidentity.v1:agentidentity.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/iam/docs/"
+  read_on: 2026-12-12
+- call: "gcp:agentregistry.v1:agentregistry.projects.locations.findings.list"
+  answer_kind: "history"
+  why: "it lists findings"
+  source: "https://docs.cloud.google.com/agent-registry/overview"
+  read_on: 2026-12-12
+- call: "gcp:agentregistry.v1:agentregistry.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://docs.cloud.google.com/agent-registry/overview"
+  read_on: 2026-12-12
+- call: "gcp:agentregistry.v1:agentregistry.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://docs.cloud.google.com/agent-registry/overview"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.batchPredictionJobs.list"
+  answer_kind: "history"
+  why: "it lists batch prediction jobs, run and finished"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.customJobs.list"
+  answer_kind: "history"
+  why: "it lists custom training jobs, run and finished"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.dataLabelingJobs.list"
+  answer_kind: "history"
+  why: "it lists data labeling jobs, run and finished"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.evaluationRuns.list"
+  answer_kind: "history"
+  why: "it lists evaluation runs"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.hyperparameterTuningJobs.list"
+  answer_kind: "history"
+  why: "it lists tuning jobs, run and finished"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.nasJobs.list"
+  answer_kind: "history"
+  why: "it lists NAS jobs, run and finished"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.notebookExecutionJobs.list"
+  answer_kind: "history"
+  why: "it lists notebook execution jobs, run and finished"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.pipelineJobs.list"
+  answer_kind: "history"
+  why: "it lists pipeline runs"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:aiplatform.v1:aiplatform.projects.locations.tuningJobs.list"
+  answer_kind: "history"
+  why: "it lists tuning jobs, run and finished"
+  source: "https://cloud.google.com/vertex-ai/"
+  read_on: 2026-12-12
+- call: "gcp:alloydb.v1:alloydb.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/alloydb/"
+  read_on: 2026-12-12
+- call: "gcp:alloydb.v1:alloydb.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/alloydb/"
+  read_on: 2026-12-12
+- call: "gcp:alloydb.v1:alloydb.projects.locations.supportedDatabaseFlags.list"
+  answer_kind: "offerings"
+  why: "it lists the database flags the service supports"
+  source: "https://cloud.google.com/alloydb/"
+  read_on: 2026-12-12
+- call: "gcp:apigateway.v1:apigateway.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/api-gateway/docs"
+  read_on: 2026-12-12
+- call: "gcp:apigateway.v1:apigateway.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/api-gateway/docs"
+  read_on: 2026-12-12
+- call: "gcp:apigeeregistry.v1:apigeeregistry.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/apigee/docs/api-hub/what-is-api-hub"
+  read_on: 2026-12-12
+- call: "gcp:apigeeregistry.v1:apigeeregistry.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/apigee/docs/api-hub/what-is-api-hub"
+  read_on: 2026-12-12
+- call: "gcp:apihub.v1:apihub.projects.locations.discoveredApiObservations.list"
+  answer_kind: "history"
+  why: "it lists API observations the service discovered from traffic"
+  source: "https://cloud.google.com/apigee/docs/api-hub/what-is-api-hub"
+  read_on: 2026-12-12
+- call: "gcp:apihub.v1:apihub.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/apigee/docs/api-hub/what-is-api-hub"
+  read_on: 2026-12-12
+- call: "gcp:apihub.v1:apihub.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/apigee/docs/api-hub/what-is-api-hub"
+  read_on: 2026-12-12
+- call: "gcp:apim.v1alpha:apim.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/apigee/"
+  read_on: 2026-12-12
+- call: "gcp:apim.v1alpha:apim.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/apigee/"
+  read_on: 2026-12-12
+- call: "gcp:apphub.v1:apphub.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/app-hub/docs/"
+  read_on: 2026-12-12
+- call: "gcp:apphub.v1:apphub.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/app-hub/docs/"
+  read_on: 2026-12-12
+- call: "gcp:artifactregistry.v1:artifactregistry.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/artifacts/docs/"
+  read_on: 2026-12-12
+- call: "gcp:auditmanager.v1:auditmanager.projects.locations.auditReports.list"
+  answer_kind: "history"
+  why: "it lists audit reports the service produced"
+  source: "https://cloud.google.com/assured-workloads/docs/audit-manager"
+  read_on: 2026-12-12
+- call: "gcp:auditmanager.v1:auditmanager.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/assured-workloads/docs/audit-manager"
+  read_on: 2026-12-12
+- call: "gcp:auditmanager.v1:auditmanager.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/assured-workloads/docs/audit-manager"
+  read_on: 2026-12-12
+- call: "gcp:backupdr.v1:backupdr.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/backup-disaster-recovery"
+  read_on: 2026-12-12
+- call: "gcp:backupdr.v1:backupdr.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/backup-disaster-recovery"
+  read_on: 2026-12-12
+- call: "gcp:baremetalsolution.v2:baremetalsolution.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/bare-metal"
+  read_on: 2026-12-12
+- call: "gcp:baremetalsolution.v2:baremetalsolution.projects.locations.osImages.list"
+  answer_kind: "offerings"
+  why: "it lists the OS images Google currently approves"
+  source: "https://cloud.google.com/bare-metal"
+  read_on: 2026-12-12
+- call: "gcp:baremetalsolution.v2:baremetalsolution.projects.locations.provisioningQuotas.list"
+  answer_kind: "offerings"
+  why: "it lists the provisioning budget Google sets on the project, not resources"
+  source: "https://cloud.google.com/bare-metal"
+  read_on: 2026-12-12
+- call: "gcp:batch.v1:batch.projects.locations.jobs.list"
+  answer_kind: "history"
+  why: "it lists batch jobs, run and finished"
+  source: "https://cloud.google.com/batch/"
+  read_on: 2026-12-12
+- call: "gcp:batch.v1:batch.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/batch/"
+  read_on: 2026-12-12
+- call: "gcp:batch.v1:batch.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/batch/"
+  read_on: 2026-12-12
+- call: "gcp:beyondcorp.v1:beyondcorp.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/"
+  read_on: 2026-12-12
+- call: "gcp:beyondcorp.v1:beyondcorp.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/"
+  read_on: 2026-12-12
+- call: "gcp:bigquery.v2:bigquery.jobs.list"
+  answer_kind: "history"
+  why: "it lists the jobs started in the project over six months"
+  source: "https://cloud.google.com/bigquery/"
+  read_on: 2026-12-12
+- call: "gcp:bigquerydatatransfer.v1:bigquerydatatransfer.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/bigquery-transfer/"
+  read_on: 2026-12-12
+- call: "gcp:bigtableadmin.v2:bigtableadmin.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/bigtable/"
+  read_on: 2026-12-12
+- call: "gcp:blockchainnodeengine.v1:blockchainnodeengine.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/blockchain-node-engine"
+  read_on: 2026-12-12
+- call: "gcp:blockchainnodeengine.v1:blockchainnodeengine.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/blockchain-node-engine"
+  read_on: 2026-12-12
+- call: "gcp:certificatemanager.v1:certificatemanager.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://docs.cloud.google.com/certificate-manager/docs/overview"
+  read_on: 2026-12-12
+- call: "gcp:certificatemanager.v1:certificatemanager.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://docs.cloud.google.com/certificate-manager/docs/overview"
+  read_on: 2026-12-12
+- call: "gcp:ces.v1:ces.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://docs.cloud.google.com/customer-engagement-ai/conversational-agents/ps"
+  read_on: 2026-12-12
+- call: "gcp:ces.v1:ces.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://docs.cloud.google.com/customer-engagement-ai/conversational-agents/ps"
+  read_on: 2026-12-12
+- call: "gcp:cloudbuild.v1:cloudbuild.projects.builds.list"
+  answer_kind: "history"
+  why: "it lists previously requested builds"
+  source: "https://cloud.google.com/cloud-build/docs/"
+  read_on: 2026-12-12
+- call: "gcp:cloudbuild.v1:cloudbuild.projects.locations.builds.list"
+  answer_kind: "history"
+  why: "it lists previously requested builds"
+  source: "https://cloud.google.com/cloud-build/docs/"
+  read_on: 2026-12-12
+- call: "gcp:cloudbuild.v2:cloudbuild.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/cloud-build/docs/"
+  read_on: 2026-12-12
+- call: "gcp:clouddeploy.v1:clouddeploy.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/deploy/"
+  read_on: 2026-12-12
+- call: "gcp:clouddeploy.v1:clouddeploy.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/deploy/"
+  read_on: 2026-12-12
+- call: "gcp:cloudfunctions.v1:cloudfunctions.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/functions"
+  read_on: 2026-12-12
+- call: "gcp:cloudfunctions.v2:cloudfunctions.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/functions"
+  read_on: 2026-12-12
+- call: "gcp:cloudfunctions.v2:cloudfunctions.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/functions"
+  read_on: 2026-12-12
+- call: "gcp:cloudkms.v1:cloudkms.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/kms/"
+  read_on: 2026-12-12
+- call: "gcp:cloudkms.v1:cloudkms.projects.locations.retiredResources.list"
+  answer_kind: "history"
+  why: "it lists the records of deleted keys"
+  source: "https://cloud.google.com/kms/"
+  read_on: 2026-12-12
+- call: "gcp:cloudlocationfinder.v1:cloudlocationfinder.projects.locations.cloudLocations.list"
+  answer_kind: "offerings"
+  why: "it lists the cloud locations Google describes"
+  source: "https://cloud.google.com/location-finder/docs"
+  read_on: 2026-12-12
+- call: "gcp:cloudlocationfinder.v1:cloudlocationfinder.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/location-finder/docs"
+  read_on: 2026-12-12
+- call: "gcp:cloudnumberregistry.v1alpha:cloudnumberregistry.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://docs.cloud.google.com/number-registry/reference/rest"
+  read_on: 2026-12-12
+- call: "gcp:cloudnumberregistry.v1alpha:cloudnumberregistry.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://docs.cloud.google.com/number-registry/reference/rest"
+  read_on: 2026-12-12
+- call: "gcp:cloudscheduler.v1:cloudscheduler.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/scheduler/"
+  read_on: 2026-12-12
+- call: "gcp:cloudscheduler.v1:cloudscheduler.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/scheduler/"
+  read_on: 2026-12-12
+- call: "gcp:cloudtasks.v2:cloudtasks.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/tasks/"
+  read_on: 2026-12-12
+- call: "gcp:cloudtrace.v1:cloudtrace.projects.traces.list"
+  answer_kind: "history"
+  why: "it lists traces"
+  source: "https://cloud.google.com/trace/"
+  read_on: 2026-12-12
+- call: "gcp:composer.v1:composer.projects.locations.imageVersions.list"
+  answer_kind: "offerings"
+  why: "it lists the image versions the service offers"
+  source: "https://cloud.google.com/composer/"
+  read_on: 2026-12-12
+- call: "gcp:composer.v1:composer.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/composer/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.acceleratorTypes.aggregatedList"
+  answer_kind: "offerings"
+  why: "it lists the accelerator types Google offers in each zone"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.diskTypes.aggregatedList"
+  answer_kind: "offerings"
+  why: "it lists the disk types Google offers in each zone"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.globalOperations.aggregatedList"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.interconnectLocations.list"
+  answer_kind: "offerings"
+  why: "it lists the interconnect locations Google offers"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.interconnectRemoteLocations.list"
+  answer_kind: "offerings"
+  why: "it lists the interconnect remote locations Google offers"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.machineTypes.aggregatedList"
+  answer_kind: "offerings"
+  why: "it lists the machine types Google offers in each zone"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.managedRulesets.list"
+  answer_kind: "offerings"
+  why: "it lists the managed rulesets Google makes available"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.nodeTypes.aggregatedList"
+  answer_kind: "offerings"
+  why: "it lists the sole-tenant node types Google offers in each zone"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.previewFeatures.list"
+  answer_kind: "offerings"
+  why: "it lists the preview features Google offers"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.regionDiskTypes.list"
+  answer_kind: "offerings"
+  why: "it lists the regional disk types Google offers"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.regionOperations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.regionZones.list"
+  answer_kind: "offerings"
+  why: "it lists the zones of a region Google offers"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.regions.list"
+  answer_kind: "offerings"
+  why: "it lists the regions Google offers"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.reliabilityRisks.list"
+  answer_kind: "history"
+  why: "it lists reliability risks found in the project, like findings"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.storagePoolTypes.aggregatedList"
+  answer_kind: "offerings"
+  why: "it lists the storage pool types Google offers in each zone"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.zoneOperations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:compute.v1:compute.zones.list"
+  answer_kind: "offerings"
+  why: "it lists the zones Google offers"
+  source: "https://cloud.google.com/compute/"
+  read_on: 2026-12-12
+- call: "gcp:config.v1:config.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/infrastructure-manager/docs"
+  read_on: 2026-12-12
+- call: "gcp:config.v1:config.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/infrastructure-manager/docs"
+  read_on: 2026-12-12
+- call: "gcp:config.v1:config.projects.locations.previews.list"
+  answer_kind: "history"
+  why: "it lists the previews Infrastructure Manager ran"
+  source: "https://cloud.google.com/infrastructure-manager/docs"
+  read_on: 2026-12-12
+- call: "gcp:config.v1:config.projects.locations.terraformVersions.list"
+  answer_kind: "offerings"
+  why: "it lists the Terraform versions the service supports"
+  source: "https://cloud.google.com/infrastructure-manager/docs"
+  read_on: 2026-12-12
+- call: "gcp:connectors.v1:connectors.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/apigee/docs/api-platform/connectors/about-connectors"
+  read_on: 2026-12-12
+- call: "gcp:connectors.v1:connectors.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/apigee/docs/api-platform/connectors/about-connectors"
+  read_on: 2026-12-12
+- call: "gcp:contactcenteraiplatform.v1alpha1:contactcenteraiplatform.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/solutions/contact-center-ai-platform"
+  read_on: 2026-12-12
+- call: "gcp:contactcenteraiplatform.v1alpha1:contactcenteraiplatform.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/solutions/contact-center-ai-platform"
+  read_on: 2026-12-12
+- call: "gcp:contactcenterinsights.v1:contactcenterinsights.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/contact-center/insights/docs"
+  read_on: 2026-12-12
+- call: "gcp:container.v1:container.projects.aggregated.usableSubnetworks.list"
+  answer_kind: "view"
+  lists_what: "gcp:compute.v1:compute.subnetworks.aggregatedList"
+  why: "it reports which of the subnetworks another call lists can hold clusters"
+  source: "https://cloud.google.com/kubernetes-engine/docs/"
+  read_on: 2026-12-12
+- call: "gcp:container.v1:container.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/kubernetes-engine/docs/"
+  read_on: 2026-12-12
+- call: "gcp:container.v1:container.projects.zones.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/kubernetes-engine/docs/"
+  read_on: 2026-12-12
+- call: "gcp:containeranalysis.v1:containeranalysis.projects.locations.occurrences.list"
+  answer_kind: "history"
+  why: "it lists occurrences: findings on the project's artifacts"
+  source: "https://cloud.google.com/container-analysis/api/reference/rest/"
+  read_on: 2026-12-12
+- call: "gcp:containeranalysis.v1:containeranalysis.projects.occurrences.list"
+  answer_kind: "history"
+  why: "it lists occurrences: findings on the project's artifacts"
+  source: "https://cloud.google.com/container-analysis/api/reference/rest/"
+  read_on: 2026-12-12
+- call: "gcp:datacatalog.v1:datacatalog.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/data-catalog/docs/"
+  read_on: 2026-12-12
+- call: "gcp:dataflow.v1b3:dataflow.projects.jobs.list"
+  answer_kind: "history"
+  why: "it lists Dataflow jobs, run and finished"
+  source: "https://cloud.google.com/dataflow"
+  read_on: 2026-12-12
+- call: "gcp:dataform.v1:dataform.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/dataform/docs"
+  read_on: 2026-12-12
+- call: "gcp:dataform.v1:dataform.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/dataform/docs"
+  read_on: 2026-12-12
+- call: "gcp:datafusion.v1:datafusion.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/data-fusion/docs"
+  read_on: 2026-12-12
+- call: "gcp:datafusion.v1:datafusion.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/data-fusion/docs"
+  read_on: 2026-12-12
+- call: "gcp:datafusion.v1:datafusion.projects.locations.versions.list"
+  answer_kind: "offerings"
+  why: "it lists the versions the service offers"
+  source: "https://cloud.google.com/data-fusion/docs"
+  read_on: 2026-12-12
+- call: "gcp:datalabeling.v1beta1:datalabeling.projects.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/data-labeling/docs/"
+  read_on: 2026-12-12
+- call: "gcp:datalineage.v1:datalineage.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/data-catalog"
+  read_on: 2026-12-12
+- call: "gcp:datamigration.v1:datamigration.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/database-migration/"
+  read_on: 2026-12-12
+- call: "gcp:datamigration.v1:datamigration.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/database-migration/"
+  read_on: 2026-12-12
+- call: "gcp:dataplex.v1:dataplex.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/dataplex/docs"
+  read_on: 2026-12-12
+- call: "gcp:dataplex.v1:dataplex.projects.locations.metadataJobs.list"
+  answer_kind: "history"
+  why: "it lists metadata jobs, run and finished"
+  source: "https://cloud.google.com/dataplex/docs"
+  read_on: 2026-12-12
+- call: "gcp:dataplex.v1:dataplex.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/dataplex/docs"
+  read_on: 2026-12-12
+- call: "gcp:dataproc.v1:dataproc.projects.locations.batches.list"
+  answer_kind: "history"
+  why: "it lists batch workloads, run and finished"
+  source: "https://cloud.google.com/dataproc/"
+  read_on: 2026-12-12
+- call: "gcp:dataproc.v1:dataproc.projects.regions.jobs.list"
+  answer_kind: "history"
+  why: "it lists Dataproc jobs, run and finished"
+  source: "https://cloud.google.com/dataproc/"
+  read_on: 2026-12-12
+- call: "gcp:datastore.v1:datastore.projects.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/datastore/"
+  read_on: 2026-12-12
+- call: "gcp:datastream.v1:datastream.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/datastream/"
+  read_on: 2026-12-12
+- call: "gcp:datastream.v1:datastream.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/datastream/"
+  read_on: 2026-12-12
+- call: "gcp:deploymentmanager.v2:deploymentmanager.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/deployment-manager"
+  read_on: 2026-12-12
+- call: "gcp:deploymentmanager.v2:deploymentmanager.types.list"
+  answer_kind: "offerings"
+  why: "it lists the resource types Deployment Manager supports"
+  source: "https://cloud.google.com/deployment-manager"
+  read_on: 2026-12-12
+- call: "gcp:developerconnect.v1:developerconnect.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "http://cloud.google.com/developer-connect/docs/overview"
+  read_on: 2026-12-12
+- call: "gcp:developerconnect.v1:developerconnect.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "http://cloud.google.com/developer-connect/docs/overview"
+  read_on: 2026-12-12
+- call: "gcp:devicerun.v1:devicerun.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://docs.cloud.google.com/developer-device-platform/device-run"
+  read_on: 2026-12-12
+- call: "gcp:devicerun.v1:devicerun.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://docs.cloud.google.com/developer-device-platform/device-run"
+  read_on: 2026-12-12
+- call: "gcp:devicerun.v1:devicerun.projects.locations.softwareVersions.list"
+  answer_kind: "offerings"
+  why: "it lists the software versions the service offers"
+  source: "https://docs.cloud.google.com/developer-device-platform/device-run"
+  read_on: 2026-12-12
+- call: "gcp:dialogflow.v2:dialogflow.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/dialogflow/"
+  read_on: 2026-12-12
+- call: "gcp:dialogflow.v2:dialogflow.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/dialogflow/"
+  read_on: 2026-12-12
+- call: "gcp:dialogflow.v2:dialogflow.projects.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/dialogflow/"
+  read_on: 2026-12-12
+- call: "gcp:dialogflow.v3:dialogflow.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/dialogflow/"
+  read_on: 2026-12-12
+- call: "gcp:dialogflow.v3:dialogflow.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/dialogflow/"
+  read_on: 2026-12-12
+- call: "gcp:dialogflow.v3:dialogflow.projects.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/dialogflow/"
+  read_on: 2026-12-12
+- call: "gcp:discoveryengine.v1:discoveryengine.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/generative-ai-app-builder/docs/"
+  read_on: 2026-12-12
+- call: "gcp:discoveryengine.v1:discoveryengine.projects.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/generative-ai-app-builder/docs/"
+  read_on: 2026-12-12
+- call: "gcp:dlp.v2:dlp.projects.dlpJobs.list"
+  answer_kind: "history"
+  why: "it lists inspection and risk jobs, run and finished"
+  source: "https://cloud.google.com/sensitive-data-protection/docs/"
+  read_on: 2026-12-12
+- call: "gcp:dlp.v2:dlp.projects.locations.dlpJobs.list"
+  answer_kind: "history"
+  why: "it lists inspection and risk jobs, run and finished"
+  source: "https://cloud.google.com/sensitive-data-protection/docs/"
+  read_on: 2026-12-12
+- call: "gcp:dlp.v2:dlp.projects.locations.infoTypes.list"
+  answer_kind: "offerings"
+  why: "it lists the information types the DLP API supports"
+  source: "https://cloud.google.com/sensitive-data-protection/docs/"
+  read_on: 2026-12-12
+- call: "gcp:dns.v1:dns.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/dns/docs"
+  read_on: 2026-12-12
+- call: "gcp:dns.v1:dns.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/dns/docs"
+  read_on: 2026-12-12
+- call: "gcp:documentai.v1:documentai.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/document-ai/docs/"
+  read_on: 2026-12-12
+- call: "gcp:documentai.v1:documentai.projects.locations.processorTypes.list"
+  answer_kind: "offerings"
+  why: "it lists the processor types that exist"
+  source: "https://cloud.google.com/document-ai/docs/"
+  read_on: 2026-12-12
+- call: "gcp:domains.v1:domains.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/domains/"
+  read_on: 2026-12-12
+- call: "gcp:domains.v1:domains.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/domains/"
+  read_on: 2026-12-12
+- call: "gcp:eventarc.v1:eventarc.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/eventarc"
+  read_on: 2026-12-12
+- call: "gcp:eventarc.v1:eventarc.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/eventarc"
+  read_on: 2026-12-12
+- call: "gcp:file.v1:file.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/filestore/"
+  read_on: 2026-12-12
+- call: "gcp:file.v1:file.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/filestore/"
+  read_on: 2026-12-12
+- call: "gcp:firebase.v1beta1:firebase.projects.availableLocations.list"
+  answer_kind: "offerings"
+  why: "it listed the locations Firebase offered; the reference marks it decommissioned and answering 404"
+  source: "https://firebase.google.com"
+  read_on: 2026-12-12
+- call: "gcp:firebaseapphosting.v1:firebaseapphosting.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://firebase.google.com/docs/app-hosting"
+  read_on: 2026-12-12
+- call: "gcp:firebaseapphosting.v1:firebaseapphosting.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://firebase.google.com/docs/app-hosting"
+  read_on: 2026-12-12
+- call: "gcp:firebasedataconnect.v1:firebasedataconnect.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://firebase.google.com/docs/data-connect"
+  read_on: 2026-12-12
+- call: "gcp:firebasedataconnect.v1:firebasedataconnect.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://firebase.google.com/docs/data-connect"
+  read_on: 2026-12-12
+- call: "gcp:firestore.v1:firestore.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/firestore"
+  read_on: 2026-12-12
+- call: "gcp:ftp.v1:ftp.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://docs.cloud.google.com/cloud-ftp"
+  read_on: 2026-12-12
+- call: "gcp:ftp.v1:ftp.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://docs.cloud.google.com/cloud-ftp"
+  read_on: 2026-12-12
+- call: "gcp:gameservices.v1:gameservices.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/solutions/gaming/"
+  read_on: 2026-12-12
+- call: "gcp:gameservices.v1:gameservices.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/solutions/gaming/"
+  read_on: 2026-12-12
+- call: "gcp:gkebackup.v1:gkebackup.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/kubernetes-engine/docs/add-on/backup-for-gke"
+  read_on: 2026-12-12
+- call: "gcp:gkebackup.v1:gkebackup.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/kubernetes-engine/docs/add-on/backup-for-gke"
+  read_on: 2026-12-12
+- call: "gcp:gkehub.v1:gkehub.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/anthos/multicluster-management/connect/registering-a-cluster"
+  read_on: 2026-12-12
+- call: "gcp:gkehub.v1:gkehub.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/anthos/multicluster-management/connect/registering-a-cluster"
+  read_on: 2026-12-12
+- call: "gcp:gkehub.v2:gkehub.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/anthos/multicluster-management/connect/registering-a-cluster"
+  read_on: 2026-12-12
+- call: "gcp:gkehub.v2:gkehub.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/anthos/multicluster-management/connect/registering-a-cluster"
+  read_on: 2026-12-12
+- call: "gcp:gkeonprem.v1:gkeonprem.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/anthos/clusters/docs/on-prem/"
+  read_on: 2026-12-12
+- call: "gcp:gkeonprem.v1:gkeonprem.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/anthos/clusters/docs/on-prem/"
+  read_on: 2026-12-12
+- call: "gcp:healthcare.v1:healthcare.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/healthcare"
+  read_on: 2026-12-12
+- call: "gcp:hypercomputecluster.v1:hypercomputecluster.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://docs.cloud.google.com/cluster-director/docs"
+  read_on: 2026-12-12
+- call: "gcp:hypercomputecluster.v1:hypercomputecluster.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://docs.cloud.google.com/cluster-director/docs"
+  read_on: 2026-12-12
+- call: "gcp:ids.v1:ids.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/"
+  read_on: 2026-12-12
+- call: "gcp:ids.v1:ids.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/"
+  read_on: 2026-12-12
+- call: "gcp:lifesciences.v2beta:lifesciences.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/life-sciences"
+  read_on: 2026-12-12
+- call: "gcp:lifesciences.v2beta:lifesciences.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/life-sciences"
+  read_on: 2026-12-12
+- call: "gcp:logging.v2:logging.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/logging/docs/"
+  read_on: 2026-12-12
+- call: "gcp:logging.v2:logging.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/logging/docs/"
+  read_on: 2026-12-12
+- call: "gcp:logging.v2:logging.projects.locations.recentQueries.list"
+  answer_kind: "history"
+  why: "it lists the recent queries of the caller"
+  source: "https://cloud.google.com/logging/docs/"
+  read_on: 2026-12-12
+- call: "gcp:looker.v1:looker.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/looker/docs/reference/rest/"
+  read_on: 2026-12-12
+- call: "gcp:looker.v1:looker.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/looker/docs/reference/rest/"
+  read_on: 2026-12-12
+- call: "gcp:managedidentities.v1:managedidentities.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/managed-microsoft-ad/"
+  read_on: 2026-12-12
+- call: "gcp:managedkafka.v1:managedkafka.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/managed-service-for-apache-kafka/docs"
+  read_on: 2026-12-12
+- call: "gcp:managedkafka.v1:managedkafka.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/managed-service-for-apache-kafka/docs"
+  read_on: 2026-12-12
+- call: "gcp:memcache.v1:memcache.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/memorystore/"
+  read_on: 2026-12-12
+- call: "gcp:memcache.v1:memcache.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/memorystore/"
+  read_on: 2026-12-12
+- call: "gcp:metastore.v1:metastore.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/dataproc-metastore/docs"
+  read_on: 2026-12-12
+- call: "gcp:metastore.v1:metastore.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/dataproc-metastore/docs"
+  read_on: 2026-12-12
+- call: "gcp:migrationcenter.v1:migrationcenter.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/migration-center"
+  read_on: 2026-12-12
+- call: "gcp:migrationcenter.v1:migrationcenter.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/migration-center"
+  read_on: 2026-12-12
+- call: "gcp:ml.v1:ml.projects.jobs.list"
+  answer_kind: "history"
+  why: "it lists training and prediction jobs, run and finished"
+  source: "https://cloud.google.com/ml/"
+  read_on: 2026-12-12
+- call: "gcp:ml.v1:ml.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/ml/"
+  read_on: 2026-12-12
+- call: "gcp:ml.v1:ml.projects.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/ml/"
+  read_on: 2026-12-12
+- call: "gcp:monitoring.v3:monitoring.projects.alerts.list"
+  answer_kind: "history"
+  why: "it lists alerts that opened"
+  source: "https://cloud.google.com/monitoring/api/"
+  read_on: 2026-12-12
+- call: "gcp:monitoring.v3:monitoring.projects.metricDescriptors.list"
+  answer_kind: "offerings"
+  why: "it lists metric descriptors, Google's thousands among them"
+  source: "https://cloud.google.com/monitoring/api/"
+  read_on: 2026-12-12
+- call: "gcp:monitoring.v3:monitoring.projects.monitoredResourceDescriptors.list"
+  answer_kind: "offerings"
+  why: "it lists the monitored resource types Google defines"
+  source: "https://cloud.google.com/monitoring/api/"
+  read_on: 2026-12-12
+- call: "gcp:monitoring.v3:monitoring.projects.notificationChannelDescriptors.list"
+  answer_kind: "offerings"
+  why: "it lists the notification channel types Google supports"
+  source: "https://cloud.google.com/monitoring/api/"
+  read_on: 2026-12-12
+- call: "gcp:netapp.v1:netapp.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/netapp/"
+  read_on: 2026-12-12
+- call: "gcp:netapp.v1:netapp.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/netapp/"
+  read_on: 2026-12-12
+- call: "gcp:networkconnectivity.v1:networkconnectivity.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest"
+  read_on: 2026-12-12
+- call: "gcp:networkconnectivity.v1:networkconnectivity.projects.locations.multicloudDataTransferSupportedServices.list"
+  answer_kind: "offerings"
+  why: "it lists the services Google supports for Data Transfer Essentials"
+  source: "https://cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest"
+  read_on: 2026-12-12
+- call: "gcp:networkconnectivity.v1:networkconnectivity.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/network-connectivity/docs/reference/networkconnectivity/rest"
+  read_on: 2026-12-12
+- call: "gcp:networkmanagement.v1:networkmanagement.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/"
+  read_on: 2026-12-12
+- call: "gcp:networksecurity.v1:networksecurity.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/networking"
+  read_on: 2026-12-12
+- call: "gcp:networksecurity.v1:networksecurity.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/networking"
+  read_on: 2026-12-12
+- call: "gcp:networkservices.v1:networkservices.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/networking"
+  read_on: 2026-12-12
+- call: "gcp:networkservices.v1:networkservices.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/networking"
+  read_on: 2026-12-12
+- call: "gcp:notebooks.v1:notebooks.projects.locations.executions.list"
+  answer_kind: "history"
+  why: "it lists notebook executions"
+  source: "https://cloud.google.com/notebooks/docs/"
+  read_on: 2026-12-12
+- call: "gcp:notebooks.v1:notebooks.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/notebooks/docs/"
+  read_on: 2026-12-12
+- call: "gcp:notebooks.v1:notebooks.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/notebooks/docs/"
+  read_on: 2026-12-12
+- call: "gcp:notebooks.v2:notebooks.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/notebooks/docs/"
+  read_on: 2026-12-12
+- call: "gcp:notebooks.v2:notebooks.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/notebooks/docs/"
+  read_on: 2026-12-12
+- call: "gcp:observability.v1:observability.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/stackdriver/docs/"
+  read_on: 2026-12-12
+- call: "gcp:observability.v1:observability.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/stackdriver/docs/"
+  read_on: 2026-12-12
+- call: "gcp:ondemandscanning.v1:ondemandscanning.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/container-analysis/docs/on-demand-scanning/"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.autonomousDatabaseCharacterSets.list"
+  answer_kind: "offerings"
+  why: "it lists the character sets the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.autonomousDbVersions.list"
+  answer_kind: "offerings"
+  why: "it lists the Autonomous Database versions the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.databaseCharacterSets.list"
+  answer_kind: "offerings"
+  why: "it lists the character sets the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.dbSystemComputePerformances.list"
+  answer_kind: "offerings"
+  why: "it lists the compute performances the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.dbSystemInitialStorageSizes.list"
+  answer_kind: "offerings"
+  why: "it lists the initial storage sizes the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.dbSystemShapes.list"
+  answer_kind: "offerings"
+  why: "it lists the database system shapes the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.dbVersions.list"
+  answer_kind: "offerings"
+  why: "it lists the database versions the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.giVersions.list"
+  answer_kind: "offerings"
+  why: "it lists the Grid Infrastructure versions the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.goldengateConnectionTypes.list"
+  answer_kind: "offerings"
+  why: "it lists the GoldenGate connection types the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.goldengateDeploymentTypes.list"
+  answer_kind: "offerings"
+  why: "it lists the GoldenGate deployment types the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.goldengateDeploymentVersions.list"
+  answer_kind: "offerings"
+  why: "it lists the GoldenGate versions the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:oracledatabase.v1:oracledatabase.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/oracle/database/docs"
+  read_on: 2026-12-12
+- call: "gcp:orgpolicy.v2:orgpolicy.projects.constraints.list"
+  answer_kind: "offerings"
+  why: "it lists the constraints that could be applied, not policies set"
+  source: "https://cloud.google.com/orgpolicy/docs/reference/rest/index.html"
+  read_on: 2026-12-12
+- call: "gcp:osconfig.v1:osconfig.projects.patchJobs.list"
+  answer_kind: "history"
+  why: "it lists patch jobs, run and finished"
+  source: "https://cloud.google.com/compute/docs/osconfig/rest"
+  read_on: 2026-12-12
+- call: "gcp:osconfig.v2:osconfig.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/compute/docs/osconfig/rest"
+  read_on: 2026-12-12
+- call: "gcp:parallelstore.v1:parallelstore.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/parallelstore"
+  read_on: 2026-12-12
+- call: "gcp:parallelstore.v1:parallelstore.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/parallelstore"
+  read_on: 2026-12-12
+- call: "gcp:parametermanager.v1:parametermanager.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/secret-manager/parameter-manager/docs/overview"
+  read_on: 2026-12-12
+- call: "gcp:privateca.v1:privateca.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/"
+  read_on: 2026-12-12
+- call: "gcp:privateca.v1:privateca.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/"
+  read_on: 2026-12-12
+- call: "gcp:pubsublite.v1:pubsublite.admin.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/pubsub/lite/docs"
+  read_on: 2026-12-12
+- call: "gcp:rapidmigrationassessment.v1:rapidmigrationassessment.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/migration-center"
+  read_on: 2026-12-12
+- call: "gcp:rapidmigrationassessment.v1:rapidmigrationassessment.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/migration-center"
+  read_on: 2026-12-12
+- call: "gcp:redis.v1:redis.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/memorystore/docs/redis/"
+  read_on: 2026-12-12
+- call: "gcp:redis.v1:redis.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/memorystore/docs/redis/"
+  read_on: 2026-12-12
+- call: "gcp:resourcesettings.v1:resourcesettings.projects.settings.list"
+  answer_kind: "offerings"
+  why: "it lists the settings available on the project"
+  source: "https://cloud.google.com/resource-manager/docs/resource-settings/overview"
+  read_on: 2026-12-12
+- call: "gcp:retail.v2:retail.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/recommendations"
+  read_on: 2026-12-12
+- call: "gcp:retail.v2:retail.projects.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/recommendations"
+  read_on: 2026-12-12
+- call: "gcp:run.v1:run.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/run/"
+  read_on: 2026-12-12
+- call: "gcp:run.v1:run.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/run/"
+  read_on: 2026-12-12
+- call: "gcp:run.v2:run.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/run/"
+  read_on: 2026-12-12
+- call: "gcp:saasservicemgmt.v1:saasservicemgmt.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://docs.cloud.google.com/app-lifecycle-manager"
+  read_on: 2026-12-12
+- call: "gcp:saasservicemgmt.v1:saasservicemgmt.projects.locations.unitOperations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://docs.cloud.google.com/app-lifecycle-manager"
+  read_on: 2026-12-12
+- call: "gcp:secretmanager.v1:secretmanager.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/secret-manager/"
+  read_on: 2026-12-12
+- call: "gcp:securesourcemanager.v1:securesourcemanager.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/secure-source-manager"
+  read_on: 2026-12-12
+- call: "gcp:securesourcemanager.v1:securesourcemanager.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/secure-source-manager"
+  read_on: 2026-12-12
+- call: "gcp:servicedirectory.v1:servicedirectory.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/service-directory"
+  read_on: 2026-12-12
+- call: "gcp:spanner.v1:spanner.projects.instanceConfigOperations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/spanner/"
+  read_on: 2026-12-12
+- call: "gcp:sqladmin.v1:sql.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/sql/docs"
+  read_on: 2026-12-12
+- call: "gcp:sqladmin.v1:sql.tiers.list"
+  answer_kind: "offerings"
+  why: "it lists the machine types (tiers) Cloud SQL offers"
+  source: "https://cloud.google.com/sql/docs"
+  read_on: 2026-12-12
+- call: "gcp:storagebatchoperations.v1:storagebatchoperations.projects.locations.jobs.list"
+  answer_kind: "history"
+  why: "it lists batch operation jobs, run and finished"
+  source: "https://cloud.google.com/storage/docs/batch-operations/overview"
+  read_on: 2026-12-12
+- call: "gcp:storagebatchoperations.v1:storagebatchoperations.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/storage/docs/batch-operations/overview"
+  read_on: 2026-12-12
+- call: "gcp:storagebatchoperations.v1:storagebatchoperations.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/storage/docs/batch-operations/overview"
+  read_on: 2026-12-12
+- call: "gcp:testing.v1:testing.projects.deviceSessions.list"
+  answer_kind: "history"
+  why: "it lists device sessions"
+  source: "https://firebase.google.com/docs/test-lab/"
+  read_on: 2026-12-12
+- call: "gcp:texttospeech.v1:texttospeech.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/text-to-speech/"
+  read_on: 2026-12-12
+- call: "gcp:threatintelligence.v1beta:threatintelligence.projects.alerts.list"
+  answer_kind: "history"
+  why: "it lists alerts"
+  source: "https://docs.cloud.google.com/threatintelligence/"
+  read_on: 2026-12-12
+- call: "gcp:threatintelligence.v1beta:threatintelligence.projects.findings.list"
+  answer_kind: "history"
+  why: "it lists findings"
+  source: "https://docs.cloud.google.com/threatintelligence/"
+  read_on: 2026-12-12
+- call: "gcp:toolresults.v1beta3:toolresults.projects.histories.list"
+  answer_kind: "history"
+  why: "it lists test histories"
+  source: "https://firebase.google.com/docs/test-lab/"
+  read_on: 2026-12-12
+- call: "gcp:tpu.v1:tpu.projects.locations.acceleratorTypes.list"
+  answer_kind: "offerings"
+  why: "it lists the accelerator types the API supports"
+  source: "https://cloud.google.com/tpu/"
+  read_on: 2026-12-12
+- call: "gcp:tpu.v1:tpu.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/tpu/"
+  read_on: 2026-12-12
+- call: "gcp:tpu.v1:tpu.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/tpu/"
+  read_on: 2026-12-12
+- call: "gcp:tpu.v1:tpu.projects.locations.tensorflowVersions.list"
+  answer_kind: "offerings"
+  why: "it lists the TensorFlow versions the API supports"
+  source: "https://cloud.google.com/tpu/"
+  read_on: 2026-12-12
+- call: "gcp:tpu.v2:tpu.projects.locations.acceleratorTypes.list"
+  answer_kind: "offerings"
+  why: "it lists the accelerator types the API supports"
+  source: "https://cloud.google.com/tpu/"
+  read_on: 2026-12-12
+- call: "gcp:tpu.v2:tpu.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/tpu/"
+  read_on: 2026-12-12
+- call: "gcp:tpu.v2:tpu.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/tpu/"
+  read_on: 2026-12-12
+- call: "gcp:tpu.v2:tpu.projects.locations.runtimeVersions.list"
+  answer_kind: "offerings"
+  why: "it lists the runtime versions the API supports"
+  source: "https://cloud.google.com/tpu/"
+  read_on: 2026-12-12
+- call: "gcp:transcoder.v1:transcoder.projects.locations.jobs.list"
+  answer_kind: "history"
+  why: "it lists transcoding jobs, run and finished"
+  source: "https://cloud.google.com/transcoder/docs/"
+  read_on: 2026-12-12
+- call: "gcp:translate.v3:translate.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/translate/docs/quickstarts"
+  read_on: 2026-12-12
+- call: "gcp:translate.v3:translate.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/translate/docs/quickstarts"
+  read_on: 2026-12-12
+- call: "gcp:videointelligence.v1:videointelligence.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/video-intelligence/docs/"
+  read_on: 2026-12-12
+- call: "gcp:vmmigration.v1:vmmigration.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/migrate/virtual-machines"
+  read_on: 2026-12-12
+- call: "gcp:vmmigration.v1:vmmigration.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/migrate/virtual-machines"
+  read_on: 2026-12-12
+- call: "gcp:vmwareengine.v1:vmwareengine.projects.locations.announcements.list"
+  answer_kind: "history"
+  why: "it lists announcements Google made"
+  source: "https://cloud.google.com/solutions/vmware-as-a-service"
+  read_on: 2026-12-12
+- call: "gcp:vmwareengine.v1:vmwareengine.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/solutions/vmware-as-a-service"
+  read_on: 2026-12-12
+- call: "gcp:vmwareengine.v1:vmwareengine.projects.locations.nodeTypes.list"
+  answer_kind: "offerings"
+  why: "it lists the node types the service offers"
+  source: "https://cloud.google.com/solutions/vmware-as-a-service"
+  read_on: 2026-12-12
+- call: "gcp:vmwareengine.v1:vmwareengine.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/solutions/vmware-as-a-service"
+  read_on: 2026-12-12
+- call: "gcp:vpcaccess.v1:vpcaccess.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/vpc/docs/configure-serverless-vpc-access"
+  read_on: 2026-12-12
+- call: "gcp:vpcaccess.v1:vpcaccess.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/vpc/docs/configure-serverless-vpc-access"
+  read_on: 2026-12-12
+- call: "gcp:webrisk.v1:webrisk.projects.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/web-risk/"
+  read_on: 2026-12-12
+- call: "gcp:workflows.v1:workflows.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/workflows"
+  read_on: 2026-12-12
+- call: "gcp:workflows.v1:workflows.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/workflows"
+  read_on: 2026-12-12
+- call: "gcp:workloadmanager.v1:workloadmanager.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/workload-manager/docs"
+  read_on: 2026-12-12
+- call: "gcp:workloadmanager.v1:workloadmanager.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/workload-manager/docs"
+  read_on: 2026-12-12
+- call: "gcp:workstations.v1:workstations.projects.locations.list"
+  answer_kind: "offerings"
+  why: "it lists the locations the service offers"
+  source: "https://cloud.google.com/workstations"
+  read_on: 2026-12-12
+- call: "gcp:workstations.v1:workstations.projects.locations.operations.list"
+  answer_kind: "history"
+  why: "it lists long-running operations, run and finished"
+  source: "https://cloud.google.com/workstations"
+  read_on: 2026-12-12

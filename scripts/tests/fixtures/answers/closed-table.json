@@ -1,0 +1,895 @@
+{
+  "about": "One canned answer for each row of the closed table in contracts/catalogue.md (its one source), with the outcome and reason that table gives it; then the answers it holds and the answers it retries. Synthetic: nothing here came from an account.",
+  "rows": [
+    {
+      "reason": "region-not-switched-on",
+      "outcome": "answered-empty",
+      "cloud": "aws",
+      "answer": {
+        "type": "region-status",
+        "region": "af-south-1",
+        "list_regions": "DISABLED",
+        "describe_regions": "not-opted-in"
+      }
+    },
+    {
+      "reason": "service-not-in-region",
+      "outcome": "answered-empty",
+      "cloud": "aws",
+      "answer": {
+        "type": "endpoint-unresolved",
+        "region": "us-east-2",
+        "host": "widgets.us-east-2.amazonaws.com",
+        "control_host": "sts.us-east-2.amazonaws.com",
+        "control_resolves": true
+      }
+    },
+    {
+      "reason": "service-not-in-region",
+      "outcome": "answered-empty",
+      "cloud": "gcp",
+      "answer": {
+        "type": "location-not-listed",
+        "location": "asia-south2",
+        "locations_list": "filestore-locations"
+      }
+    },
+    {
+      "reason": "operation-not-offered",
+      "outcome": "answered-empty",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "UnsupportedOperation",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "operation-not-offered",
+      "outcome": "answered-empty",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "UnsupportedOperationException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "operation-not-offered",
+      "outcome": "answered-empty",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "UnknownOperationException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "operation-not-offered",
+      "outcome": "answered-empty",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "InvalidAction",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "not-subscribed",
+      "outcome": "answered-empty",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "OptInRequired",
+        "http_status": 403,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "not-subscribed",
+      "outcome": "answered-empty",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "SubscriptionRequiredException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "service-not-enabled",
+      "outcome": "answered-empty",
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 403,
+        "body": {
+          "error": {
+            "code": 403,
+            "message": "Compute Engine API has not been used in project 111111111111 before or it is disabled.",
+            "status": "PERMISSION_DENIED",
+            "details": [
+              {
+                "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                "reason": "SERVICE_DISABLED",
+                "domain": "googleapis.com",
+                "metadata": {
+                  "service": "compute.googleapis.com",
+                  "consumer": "projects/111111111111"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "reason": "service-not-enabled",
+      "outcome": "answered-empty",
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 403,
+        "body": {
+          "error": {
+            "code": 403,
+            "message": "Access Not Configured. Compute Engine API has not been used in project 111111111111 before or it is disabled.",
+            "status": "PERMISSION_DENIED",
+            "errors": [
+              {
+                "domain": "usageLimits",
+                "reason": "accessNotConfigured",
+                "message": "Access Not Configured. Compute Engine API has not been used in project 111111111111 before or it is disabled."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "reason": "would-bill",
+      "outcome": "would-bill",
+      "cloud": "aws",
+      "answer": {
+        "type": "not-sent",
+        "send": "would-bill",
+        "call": "aws:s3:ListBuckets"
+      }
+    },
+    {
+      "reason": "would-bill",
+      "outcome": "would-bill",
+      "cloud": "gcp",
+      "answer": {
+        "type": "not-sent",
+        "send": "would-bill",
+        "call": "gcp:storage.v1:storage.buckets.list"
+      }
+    },
+    {
+      "reason": "not-proven-read-only",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "not-sent",
+        "send": "not-proven"
+      }
+    },
+    {
+      "reason": "access-refused",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "AccessDenied",
+        "http_status": 403,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "access-refused",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "AccessDeniedException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "access-refused",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "UnauthorizedOperation",
+        "http_status": 403,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "access-refused",
+      "outcome": "unread",
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 403,
+        "body": {
+          "error": {
+            "code": 403,
+            "message": "Required 'compute.disks.list' permission",
+            "status": "PERMISSION_DENIED",
+            "details": [
+              {
+                "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                "reason": "IAM_PERMISSION_DENIED",
+                "domain": "googleapis.com",
+                "metadata": {
+                  "service": "compute.googleapis.com"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "reason": "access-refused",
+      "outcome": "unread",
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 403,
+        "body": {
+          "error": {
+            "code": 403,
+            "message": "This API method requires billing to be enabled.",
+            "status": "PERMISSION_DENIED",
+            "details": [
+              {
+                "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                "reason": "BILLING_DISABLED",
+                "domain": "googleapis.com",
+                "metadata": {
+                  "service": "compute.googleapis.com",
+                  "consumer": "projects/111111111111"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "reason": "access-refused",
+      "outcome": "unread",
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 403,
+        "body": {
+          "error": {
+            "code": 403,
+            "message": "The caller does not have permission",
+            "status": "PERMISSION_DENIED"
+          }
+        }
+      }
+    },
+    {
+      "reason": "credentials-refused-here",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "region": "us-east-2",
+        "code": "UnrecognizedClientException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "credentials-refused-here",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "region": "us-east-2",
+        "code": "InvalidClientTokenId",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "credentials-refused-here",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "region": "us-east-2",
+        "code": "AuthFailure",
+        "http_status": 401,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "quota-project",
+      "outcome": "unread",
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 403,
+        "body": {
+          "error": {
+            "code": 403,
+            "message": "Compute Engine API has not been used in project 222222222222 before or it is disabled.",
+            "status": "PERMISSION_DENIED",
+            "details": [
+              {
+                "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                "reason": "SERVICE_DISABLED",
+                "domain": "googleapis.com",
+                "metadata": {
+                  "service": "compute.googleapis.com",
+                  "consumer": "projects/222222222222"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "reason": "throttled",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "list",
+        "ref": "aws/lists.json#describe-volumes-throttled"
+      }
+    },
+    {
+      "reason": "throttled",
+      "outcome": "unread",
+      "cloud": "gcp",
+      "answer": {
+        "type": "list",
+        "ref": "gcp/lists.json#disks-throttled"
+      }
+    },
+    {
+      "reason": "truncated",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "list",
+        "ref": "aws/lists.json#list-roles-truncated"
+      }
+    },
+    {
+      "reason": "truncated",
+      "outcome": "unread",
+      "cloud": "gcp",
+      "answer": {
+        "type": "list",
+        "ref": "gcp/lists.json#images-truncated"
+      }
+    },
+    {
+      "reason": "oversized",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "generated-list",
+        "items": 10001,
+        "call": "aws:ec2:DescribeVolumes"
+      },
+      "note": "built when the test runs: 10,001 items from a resources call in one region"
+    },
+    {
+      "reason": "region-changing",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "region-status",
+        "region": "ap-east-1",
+        "list_regions": "ENABLING",
+        "describe_regions": "not-opted-in"
+      }
+    },
+    {
+      "reason": "region-changing",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "region-status",
+        "region": "eu-south-2",
+        "list_regions": "DISABLING",
+        "describe_regions": "opted-in"
+      }
+    },
+    {
+      "reason": "unreachable-location",
+      "outcome": "unread",
+      "cloud": "gcp",
+      "answer": {
+        "type": "list",
+        "ref": "gcp/lists.json#filestore-unreachable"
+      }
+    },
+    {
+      "reason": "timed-out",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "timeout",
+        "exception": "ReadTimeoutError"
+      }
+    },
+    {
+      "reason": "timed-out",
+      "outcome": "unread",
+      "cloud": "gcp",
+      "answer": {
+        "type": "timeout",
+        "exception": "Timeout"
+      }
+    },
+    {
+      "reason": "unknown-answer",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "SomethingNobodyListed",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "reason": "unknown-answer",
+      "outcome": "unread",
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "cloud_said": "HTTP 404",
+        "status": 404,
+        "body": {
+          "error": {
+            "code": 404,
+            "message": "The requested URL was not found on this server.",
+            "status": "NOT_FOUND"
+          }
+        }
+      },
+      "note": "a Google HTTP 404 on a method's path at the API's own host (finding A1)"
+    },
+    {
+      "reason": "state-file-unread",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "list",
+        "ref": "aws/state-files.json#get-object-refused"
+      }
+    },
+    {
+      "reason": "state-file-unread",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "list",
+        "ref": "aws/state-files.json#get-object-missing"
+      }
+    },
+    {
+      "reason": "record-only",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "record",
+        "kind_listed": false,
+        "found": false
+      }
+    },
+    {
+      "reason": "recorded-not-found",
+      "outcome": "unread",
+      "cloud": "aws",
+      "answer": {
+        "type": "record",
+        "kind_listed": true,
+        "found": false
+      }
+    }
+  ],
+  "held": [
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "ExpiredToken",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "ExpiredTokenException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "RequestExpired",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "exception",
+        "name": "UnauthorizedSSOTokenError"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "exception",
+        "name": "SSOTokenLoadError"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "exception",
+        "name": "TokenRetrievalError"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "exception",
+        "name": "NoCredentialsError"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "exception",
+        "name": "CredentialRetrievalError"
+      }
+    },
+    {
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 401,
+        "body": {
+          "error": {
+            "code": 401,
+            "message": "Request had invalid authentication credentials.",
+            "status": "UNAUTHENTICATED"
+          }
+        }
+      }
+    },
+    {
+      "cloud": "gcp",
+      "answer": {
+        "type": "exception",
+        "name": "RefreshError"
+      }
+    }
+  ],
+  "held_while_probed": [
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "UnrecognizedClientException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "InvalidClientTokenId",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "AuthFailure",
+        "http_status": 401,
+        "message": "synthetic message"
+      }
+    }
+  ],
+  "retried": [
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "Throttling",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "ThrottlingException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "ThrottledException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "RequestThrottledException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "TooManyRequestsException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "ProvisionedThroughputExceededException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "TransactionInProgressException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "RequestLimitExceeded",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "BandwidthLimitExceeded",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "LimitExceededException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "RequestThrottled",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "SlowDown",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "PriorRequestNotComplete",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "EC2ThrottledException",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "http",
+        "status": 429,
+        "body": ""
+      }
+    },
+    {
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 429,
+        "body": {
+          "error": {
+            "code": 429,
+            "message": "Too Many Requests",
+            "status": "RESOURCE_EXHAUSTED"
+          }
+        }
+      }
+    },
+    {
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 403,
+        "body": {
+          "error": {
+            "code": 403,
+            "message": "Rate Limit Exceeded",
+            "status": "PERMISSION_DENIED",
+            "errors": [
+              {
+                "domain": "usageLimits",
+                "reason": "rateLimitExceeded",
+                "message": "Rate Limit Exceeded"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 403,
+        "body": {
+          "error": {
+            "code": 403,
+            "message": "User Rate Limit Exceeded",
+            "status": "PERMISSION_DENIED",
+            "errors": [
+              {
+                "domain": "usageLimits",
+                "reason": "userRateLimitExceeded",
+                "message": "User Rate Limit Exceeded"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 429,
+        "body": {
+          "error": {
+            "code": 429,
+            "message": "Quota exceeded",
+            "status": "RESOURCE_EXHAUSTED",
+            "details": [
+              {
+                "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                "reason": "RATE_LIMIT_EXCEEDED",
+                "domain": "googleapis.com",
+                "metadata": {
+                  "service": "compute.googleapis.com",
+                  "consumer": "projects/111111111111"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 500,
+        "body": {
+          "error": {
+            "code": 500,
+            "message": "Internal error encountered.",
+            "status": "INTERNAL"
+          }
+        }
+      }
+    },
+    {
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 503,
+        "body": {
+          "error": {
+            "code": 503,
+            "message": "The service is currently unavailable.",
+            "status": "UNAVAILABLE"
+          }
+        }
+      }
+    }
+  ],
+  "not_in_the_table": [
+    {
+      "cloud": "aws",
+      "answer": {
+        "type": "error",
+        "code": "NothingLikeThisExists",
+        "http_status": 400,
+        "message": "synthetic message"
+      }
+    },
+    {
+      "cloud": "gcp",
+      "answer": {
+        "type": "http",
+        "status": 409,
+        "body": {
+          "error": {
+            "code": 409,
+            "message": "Conflict",
+            "status": "ABORTED"
+          }
+        }
+      }
+    }
+  ]
+}

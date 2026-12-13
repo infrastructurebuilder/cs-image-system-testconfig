@@ -1,0 +1,1793 @@
+# The AWS table of answer kinds (decision D2; research R2 "What an answer's
+# items are"; contracts/catalogue.md "An entry of the overrides").
+#
+# A call with no line here lists resources: "a call nobody has looked at lists
+# resources." The candidates were the operations of aws-catalogue.json whose
+# names hold one of the words that usually mark offerings, histories and views,
+# and those with an optional owner or scope parameter (T022 records the words
+# and the counts). Each line was confirmed against the operation's own text in
+# its API reference, as the pinned botocore (1.44.23) carries it; `source` is
+# the operation's page. A candidate whose text did not confirm it got no line.
+#
+# Every line has `why`, `source` and `read_on`. `resources` and `setting` are
+# never written: the first is the default, the second the rule.
+- call: "aws:abuse-signal:ListAbuseReportStatuses"
+  answer_kind: "history"
+  why: "it lists the statuses of abuse reports by submission time: records of past reports, not resources"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/abuse-signal-2026-01-12/ListAbuseReportStatuses"
+  read_on: 2026-12-12
+- call: "aws:account:ListRegions"
+  answer_kind: "offerings"
+  why: "it lists the Regions AWS offers and their opt-in status"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/account-2021-02-01/ListRegions"
+  read_on: 2026-12-12
+- call: "aws:amplifygen3:ListIntegrationTypes"
+  answer_kind: "offerings"
+  why: "it lists the integrations AWS makes available"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/amplifygen3-2025-09-18/ListIntegrationTypes"
+  read_on: 2026-12-12
+- call: "aws:apigateway:GetDomainNameAccessAssociations"
+  answer_kind: "scoped"
+  parameters: {"resourceOwner": "SELF"}
+  why: "OTHER_ACCOUNTS would list associations other accounts own; SELF gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/apigateway-2015-07-09/GetDomainNameAccessAssociations"
+  read_on: 2026-12-12
+- call: "aws:apigateway:GetDomainNames"
+  answer_kind: "scoped"
+  parameters: {"resourceOwner": "SELF"}
+  why: "OTHER_ACCOUNTS would list private domain names other accounts own; SELF gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/apigateway-2015-07-09/GetDomainNames"
+  read_on: 2026-12-12
+- call: "aws:apigateway:GetSdkTypes"
+  answer_kind: "offerings"
+  why: "it lists the SDK types API Gateway offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/apigateway-2015-07-09/GetSdkTypes"
+  read_on: 2026-12-12
+- call: "aws:apiportal:ListProducts"
+  answer_kind: "scoped"
+  parameters: {"resourceOwner": "SELF"}
+  why: "the default ALL includes products shared from other accounts"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/apiportal-2026-04-30/ListProducts"
+  read_on: 2026-12-12
+- call: "aws:application-insights:ListConfigurationHistory"
+  answer_kind: "history"
+  why: "it lists the events of past configuration updates"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/application-insights-2018-11-25/ListConfigurationHistory"
+  read_on: 2026-12-12
+- call: "aws:appsync:ListGraphqlApis"
+  answer_kind: "scoped"
+  parameters: {"owner": "CURRENT_ACCOUNT"}
+  why: "the reference names no default; OTHER_ACCOUNTS would list APIs other accounts own"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/appsync-2017-07-25/ListGraphqlApis"
+  read_on: 2026-12-12
+- call: "aws:arc-region-switch:ListServiceQuotaWarnings"
+  answer_kind: "view"
+  lists_what: "aws:arc-region-switch:ListPlans"
+  why: "it reports quota warnings on the plans another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/arc-region-switch-2022-07-26/ListServiceQuotaWarnings"
+  read_on: 2026-12-12
+- call: "aws:artifact:ListReports"
+  answer_kind: "offerings"
+  why: "it lists the compliance reports AWS makes available"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/artifact-2018-05-10/ListReports"
+  read_on: 2026-12-12
+- call: "aws:athena:ListEngineVersions"
+  answer_kind: "offerings"
+  why: "it lists the engine versions Athena offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/athena-2017-05-18/ListEngineVersions"
+  read_on: 2026-12-12
+- call: "aws:athena:ListQueryExecutions"
+  answer_kind: "history"
+  why: "it lists past query executions (a 45-day history)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/athena-2017-05-18/ListQueryExecutions"
+  read_on: 2026-12-12
+- call: "aws:auditmanager:ListControlDomainInsights"
+  answer_kind: "view"
+  lists_what: "aws:auditmanager:ListAssessments"
+  why: "it reports analytics on the assessments another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/auditmanager-2017-07-25/ListControlDomainInsights"
+  read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeAdjustmentTypes"
+  answer_kind: "offerings"
+  why: "it lists the adjustment types Auto Scaling supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeAdjustmentTypes"
+  read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeAutoScalingNotificationTypes"
+  answer_kind: "offerings"
+  why: "it lists the notification types Auto Scaling supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeAutoScalingNotificationTypes"
+  read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeLifecycleHookTypes"
+  answer_kind: "offerings"
+  why: "it lists the lifecycle hook types Auto Scaling supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeLifecycleHookTypes"
+  read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeMetricCollectionTypes"
+  answer_kind: "offerings"
+  why: "it lists the metrics Auto Scaling makes available"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeMetricCollectionTypes"
+  read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeScalingActivities"
+  answer_kind: "history"
+  why: "it lists past scaling activities"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeScalingActivities"
+  read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeScalingProcessTypes"
+  answer_kind: "offerings"
+  why: "it lists the scaling process types Auto Scaling supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeScalingProcessTypes"
+  read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeTerminationPolicyTypes"
+  answer_kind: "offerings"
+  why: "it lists the termination policies Auto Scaling supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeTerminationPolicyTypes"
+  read_on: 2026-12-12
+- call: "aws:backup:GetSupportedResourceTypes"
+  answer_kind: "offerings"
+  why: "it lists the resource types Backup supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/GetSupportedResourceTypes"
+  read_on: 2026-12-12
+- call: "aws:backup:ListBackupJobs"
+  answer_kind: "history"
+  why: "it lists backup jobs of the last 30 days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListBackupJobs"
+  read_on: 2026-12-12
+- call: "aws:backup:ListBackupPlanTemplates"
+  answer_kind: "offerings"
+  why: "it lists the backup plan templates AWS provides"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListBackupPlanTemplates"
+  read_on: 2026-12-12
+- call: "aws:backup:ListCopyJobs"
+  answer_kind: "history"
+  why: "it lists past copy jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListCopyJobs"
+  read_on: 2026-12-12
+- call: "aws:backup:ListReportJobs"
+  answer_kind: "history"
+  why: "it lists past report jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListReportJobs"
+  read_on: 2026-12-12
+- call: "aws:backup:ListRestoreJobs"
+  answer_kind: "history"
+  why: "it lists past restore jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListRestoreJobs"
+  read_on: 2026-12-12
+- call: "aws:backup:ListScanJobs"
+  answer_kind: "history"
+  why: "it lists scan jobs of the last 30 days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListScanJobs"
+  read_on: 2026-12-12
+- call: "aws:backupsearch:ListSearchJobs"
+  answer_kind: "history"
+  why: "it lists past search jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backupsearch-2018-05-10/ListSearchJobs"
+  read_on: 2026-12-12
+- call: "aws:backupsearch:ListSearchResultExportJobs"
+  answer_kind: "history"
+  why: "it lists past export jobs of search results"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backupsearch-2018-05-10/ListSearchResultExportJobs"
+  read_on: 2026-12-12
+- call: "aws:batch:ListJobs"
+  answer_kind: "history"
+  why: "it lists jobs run in a queue: runs, not standing resources"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/batch-2016-08-10/ListJobs"
+  read_on: 2026-12-12
+- call: "aws:batch:ListServiceJobs"
+  answer_kind: "history"
+  why: "it lists service jobs run in a queue"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/batch-2016-08-10/ListServiceJobs"
+  read_on: 2026-12-12
+- call: "aws:bedrock-agentcore:ListAgentInsights"
+  answer_kind: "history"
+  why: "it lists insight summaries drawn from past sessions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-agentcore-2024-02-28/ListAgentInsights"
+  read_on: 2026-12-12
+- call: "aws:bedrock-agentcore:ListRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-agentcore-2024-02-28/ListRecommendations"
+  read_on: 2026-12-12
+- call: "aws:bedrock-data-automation:ListBlueprints"
+  answer_kind: "scoped"
+  parameters: {"resourceOwner": "ACCOUNT"}
+  why: "SERVICE blueprints are what AWS provides; ACCOUNT gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-data-automation-2023-07-26/ListBlueprints"
+  read_on: 2026-12-12
+- call: "aws:bedrock-data-automation:ListDataAutomationProjects"
+  answer_kind: "scoped"
+  parameters: {"resourceOwner": "ACCOUNT"}
+  why: "SERVICE projects are what AWS provides; ACCOUNT gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-data-automation-2023-07-26/ListDataAutomationProjects"
+  read_on: 2026-12-12
+- call: "aws:bedrock:ListAdvancedPromptOptimizationJobs"
+  answer_kind: "history"
+  why: "it lists past optimization jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListAdvancedPromptOptimizationJobs"
+  read_on: 2026-12-12
+- call: "aws:bedrock:ListEvaluationJobs"
+  answer_kind: "history"
+  why: "it lists past evaluation jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListEvaluationJobs"
+  read_on: 2026-12-12
+- call: "aws:bedrock:ListModelCopyJobs"
+  answer_kind: "history"
+  why: "it lists past model copy jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListModelCopyJobs"
+  read_on: 2026-12-12
+- call: "aws:bedrock:ListModelCustomizationJobs"
+  answer_kind: "history"
+  why: "it lists past customization jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListModelCustomizationJobs"
+  read_on: 2026-12-12
+- call: "aws:bedrock:ListModelImportJobs"
+  answer_kind: "history"
+  why: "it lists past import jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListModelImportJobs"
+  read_on: 2026-12-12
+- call: "aws:bedrock:ListModelInvocationJobs"
+  answer_kind: "history"
+  why: "it lists past batch inference jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListModelInvocationJobs"
+  read_on: 2026-12-12
+- call: "aws:billing:ListBusinessSupportSubscriptionHistory"
+  answer_kind: "history"
+  why: "it lists the history of support subscription contracts"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/billing-2023-09-07/ListBusinessSupportSubscriptionHistory"
+  read_on: 2026-12-12
+- call: "aws:billingconductor:ListBillingGroupCostReports"
+  answer_kind: "history"
+  why: "it lists reports of charges for a billing period"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/billingconductor-2021-07-30/ListBillingGroupCostReports"
+  read_on: 2026-12-12
+- call: "aws:ce:ListCostAllocationTagBackfillHistory"
+  answer_kind: "history"
+  why: "it lists past backfill requests"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ce-2017-10-25/ListCostAllocationTagBackfillHistory"
+  read_on: 2026-12-12
+- call: "aws:chime-sdk-voice:ListAvailableVoiceConnectorRegions"
+  answer_kind: "offerings"
+  why: "it lists the Regions where the service is offered"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/chime-sdk-voice-2022-08-03/ListAvailableVoiceConnectorRegions"
+  read_on: 2026-12-12
+- call: "aws:cleanroomsml:ListAudienceExportJobs"
+  answer_kind: "history"
+  why: "it lists past export jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cleanroomsml-2023-09-06/ListAudienceExportJobs"
+  read_on: 2026-12-12
+- call: "aws:cleanroomsml:ListAudienceGenerationJobs"
+  answer_kind: "history"
+  why: "it lists past generation jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cleanroomsml-2023-09-06/ListAudienceGenerationJobs"
+  read_on: 2026-12-12
+- call: "aws:cloudformation:DescribeAccountLimits"
+  answer_kind: "offerings"
+  why: "it lists the limits AWS sets on the account, not resources"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cloudformation-2010-05-15/DescribeAccountLimits"
+  read_on: 2026-12-12
+- call: "aws:cloudformation:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists past stack events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cloudformation-2010-05-15/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:cloudhsm:ListAvailableZones"
+  answer_kind: "offerings"
+  why: "it lists the zones where the service is offered"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cloudhsm-2014-05-30/ListAvailableZones"
+  read_on: 2026-12-12
+- call: "aws:cloudwatch:DescribeAlarmHistory"
+  answer_kind: "history"
+  why: "it lists the history of alarms"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/monitoring-2010-08-01/DescribeAlarmHistory"
+  read_on: 2026-12-12
+- call: "aws:codebuild:ListReports"
+  answer_kind: "history"
+  why: "it lists test and coverage reports of past builds"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/codebuild-2016-10-06/ListReports"
+  read_on: 2026-12-12
+- call: "aws:codeguruprofiler:GetFindingsReportAccountSummary"
+  answer_kind: "history"
+  why: "it lists summaries of analysis findings"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/codeguruprofiler-2019-07-18/GetFindingsReportAccountSummary"
+  read_on: 2026-12-12
+- call: "aws:codepipeline:ListRuleTypes"
+  answer_kind: "offerings"
+  why: "it lists the rule types CodePipeline offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/codepipeline-2015-07-09/ListRuleTypes"
+  read_on: 2026-12-12
+- call: "aws:codestar-notifications:ListEventTypes"
+  answer_kind: "offerings"
+  why: "it lists the event types the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/codestar-notifications-2019-10-15/ListEventTypes"
+  read_on: 2026-12-12
+- call: "aws:comprehend:ListDocumentClassificationJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehend-2017-11-27/ListDocumentClassificationJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehend:ListDominantLanguageDetectionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehend-2017-11-27/ListDominantLanguageDetectionJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehend:ListEntitiesDetectionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehend-2017-11-27/ListEntitiesDetectionJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehend:ListEventsDetectionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehend-2017-11-27/ListEventsDetectionJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehend:ListKeyPhrasesDetectionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehend-2017-11-27/ListKeyPhrasesDetectionJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehend:ListPiiEntitiesDetectionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehend-2017-11-27/ListPiiEntitiesDetectionJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehend:ListSentimentDetectionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehend-2017-11-27/ListSentimentDetectionJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehend:ListTargetedSentimentDetectionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehend-2017-11-27/ListTargetedSentimentDetectionJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehend:ListTopicsDetectionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehend-2017-11-27/ListTopicsDetectionJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehendmedical:ListEntitiesDetectionV2Jobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehendmedical-2018-10-30/ListEntitiesDetectionV2Jobs"
+  read_on: 2026-12-12
+- call: "aws:comprehendmedical:ListICD10CMInferenceJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehendmedical-2018-10-30/ListICD10CMInferenceJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehendmedical:ListPHIDetectionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehendmedical-2018-10-30/ListPHIDetectionJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehendmedical:ListRxNormInferenceJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehendmedical-2018-10-30/ListRxNormInferenceJobs"
+  read_on: 2026-12-12
+- call: "aws:comprehendmedical:ListSNOMEDCTInferenceJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/comprehendmedical-2018-10-30/ListSNOMEDCTInferenceJobs"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer-automation:ListAutomationEventSummaries"
+  answer_kind: "history"
+  why: "it summarises past automation events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-automation-2025-09-22/ListAutomationEventSummaries"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer-automation:ListAutomationEvents"
+  answer_kind: "history"
+  why: "it lists past automation events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-automation-2025-09-22/ListAutomationEvents"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer:DescribeRecommendationExportJobs"
+  answer_kind: "history"
+  why: "it lists export jobs of the last seven days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/DescribeRecommendationExportJobs"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer:GetAutoScalingGroupRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/GetAutoScalingGroupRecommendations"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer:GetEBSVolumeRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/GetEBSVolumeRecommendations"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer:GetEC2InstanceRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/GetEC2InstanceRecommendations"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer:GetECSServiceRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/GetECSServiceRecommendations"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer:GetIdleRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/GetIdleRecommendations"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer:GetLambdaFunctionRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/GetLambdaFunctionRecommendations"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer:GetLicenseRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/GetLicenseRecommendations"
+  read_on: 2026-12-12
+- call: "aws:compute-optimizer:GetRDSDatabaseRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/GetRDSDatabaseRecommendations"
+  read_on: 2026-12-12
+- call: "aws:config:DescribeConfigRuleEvaluationStatus"
+  answer_kind: "view"
+  lists_what: "aws:config:DescribeConfigRules"
+  why: "it reports the status of the rules another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/DescribeConfigRuleEvaluationStatus"
+  read_on: 2026-12-12
+- call: "aws:config:DescribeConfigurationRecorderStatus"
+  answer_kind: "view"
+  lists_what: "aws:config:DescribeConfigurationRecorders"
+  why: "it reports the status of the recorders another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/DescribeConfigurationRecorderStatus"
+  read_on: 2026-12-12
+- call: "aws:config:DescribeConformancePackStatus"
+  answer_kind: "view"
+  lists_what: "aws:config:DescribeConformancePacks"
+  why: "it reports the status of the packs another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/DescribeConformancePackStatus"
+  read_on: 2026-12-12
+- call: "aws:config:DescribeDeliveryChannelStatus"
+  answer_kind: "view"
+  lists_what: "aws:config:DescribeDeliveryChannels"
+  why: "it reports the status of the channels another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/DescribeDeliveryChannelStatus"
+  read_on: 2026-12-12
+- call: "aws:config:DescribeOrganizationConfigRuleStatuses"
+  answer_kind: "view"
+  lists_what: "aws:config:DescribeOrganizationConfigRules"
+  why: "it reports the status of the rules another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/DescribeOrganizationConfigRuleStatuses"
+  read_on: 2026-12-12
+- call: "aws:config:DescribeOrganizationConformancePackStatuses"
+  answer_kind: "view"
+  lists_what: "aws:config:DescribeOrganizationConformancePacks"
+  why: "it reports the status of the packs another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/DescribeOrganizationConformancePackStatuses"
+  read_on: 2026-12-12
+- call: "aws:cost-optimization-hub:ListRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cost-optimization-hub-2022-07-26/ListRecommendations"
+  read_on: 2026-12-12
+- call: "aws:customer-profiles:ListIntentTypes"
+  answer_kind: "offerings"
+  why: "it lists the intent types the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/customer-profiles-2020-08-15/ListIntentTypes"
+  read_on: 2026-12-12
+- call: "aws:customer-profiles:ListProfileObjectTypeTemplates"
+  answer_kind: "offerings"
+  why: "it lists the templates the service provides"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/customer-profiles-2020-08-15/ListProfileObjectTypeTemplates"
+  read_on: 2026-12-12
+- call: "aws:dataexchange:ListJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dataexchange-2017-07-25/ListJobs"
+  read_on: 2026-12-12
+- call: "aws:datasync:ListTaskExecutions"
+  answer_kind: "history"
+  why: "it lists past executions of transfer tasks"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/datasync-2018-11-09/ListTaskExecutions"
+  read_on: 2026-12-12
+- call: "aws:dax:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists past events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dax-2017-04-19/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:deadline:ListAvailableMeteredProducts"
+  answer_kind: "offerings"
+  why: "it lists the metered products AWS makes available"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/deadline-2023-10-12/ListAvailableMeteredProducts"
+  read_on: 2026-12-12
+- call: "aws:devicefarm:ListOfferingPromotions"
+  answer_kind: "offerings"
+  why: "it lists the promotions AWS offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/devicefarm-2015-06-23/ListOfferingPromotions"
+  read_on: 2026-12-12
+- call: "aws:devicefarm:ListOfferingTransactions"
+  answer_kind: "history"
+  why: "it lists past purchase and renewal transactions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/devicefarm-2015-06-23/ListOfferingTransactions"
+  read_on: 2026-12-12
+- call: "aws:devicefarm:ListOfferings"
+  answer_kind: "offerings"
+  why: "it lists the offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/devicefarm-2015-06-23/ListOfferings"
+  read_on: 2026-12-12
+- call: "aws:devops-agent:ListAssetTypes"
+  answer_kind: "offerings"
+  why: "it lists the asset types the service supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/devops-agent-2026-01-01/ListAssetTypes"
+  read_on: 2026-12-12
+- call: "aws:directconnect:DescribeLocations"
+  answer_kind: "offerings"
+  why: "it lists the Direct Connect locations AWS offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/directconnect-2012-10-25/DescribeLocations"
+  read_on: 2026-12-12
+- call: "aws:directconnect:ListVirtualInterfaceTestHistory"
+  answer_kind: "history"
+  why: "it lists past failover tests"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/directconnect-2012-10-25/ListVirtualInterfaceTestHistory"
+  read_on: 2026-12-12
+- call: "aws:dms:DescribeEndpointTypes"
+  answer_kind: "offerings"
+  why: "it lists the endpoint types the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dms-2016-01-01/DescribeEndpointTypes"
+  read_on: 2026-12-12
+- call: "aws:dms:DescribeEngineVersions"
+  answer_kind: "offerings"
+  why: "it lists the engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dms-2016-01-01/DescribeEngineVersions"
+  read_on: 2026-12-12
+- call: "aws:dms:DescribeEventCategories"
+  answer_kind: "offerings"
+  why: "it lists the event categories the service defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dms-2016-01-01/DescribeEventCategories"
+  read_on: 2026-12-12
+- call: "aws:dms:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists past events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dms-2016-01-01/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:dms:DescribeRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations the service makes"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dms-2016-01-01/DescribeRecommendations"
+  read_on: 2026-12-12
+- call: "aws:dms:DescribeReplicationTaskAssessmentRuns"
+  answer_kind: "history"
+  why: "it lists past assessment runs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dms-2016-01-01/DescribeReplicationTaskAssessmentRuns"
+  read_on: 2026-12-12
+- call: "aws:docdb:DescribeDBEngineVersions"
+  answer_kind: "offerings"
+  why: "it lists the engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/docdb-2014-10-31/DescribeDBEngineVersions"
+  read_on: 2026-12-12
+- call: "aws:docdb:DescribeEventCategories"
+  answer_kind: "offerings"
+  why: "it lists the event categories the service defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/docdb-2014-10-31/DescribeEventCategories"
+  read_on: 2026-12-12
+- call: "aws:docdb:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists events of the past 14 days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/docdb-2014-10-31/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:docdb:DescribeServerlessV2PlatformVersions"
+  answer_kind: "offerings"
+  why: "it lists the platform versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/docdb-2014-10-31/DescribeServerlessV2PlatformVersions"
+  read_on: 2026-12-12
+- call: "aws:drs:DescribeJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/drs-2020-02-26/DescribeJobs"
+  read_on: 2026-12-12
+- call: "aws:drs:ListRecoveryPlanExecutions"
+  answer_kind: "history"
+  why: "it lists past executions of recovery plans"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/drs-2020-02-26/ListRecoveryPlanExecutions"
+  read_on: 2026-12-12
+- call: "aws:dynamodb:ListContributorInsights"
+  answer_kind: "view"
+  lists_what: "aws:dynamodb:ListTables"
+  why: "it reports on the tables another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dynamodb-2012-08-10/ListContributorInsights"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeAvailabilityZones"
+  answer_kind: "offerings"
+  why: "it lists the zones AWS offers in the Region"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeAvailabilityZones"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeCapacityBlockExtensionHistory"
+  answer_kind: "history"
+  why: "it lists past extension events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeCapacityBlockExtensionHistory"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeDeclarativePoliciesReports"
+  answer_kind: "history"
+  why: "it lists past account status reports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeDeclarativePoliciesReports"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeFpgaImages"
+  answer_kind: "scoped"
+  parameters: {"Owners": ["self"]}
+  why: "with no owner it lists public and shared FPGA images too"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeFpgaImages"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeHostReservationOfferings"
+  answer_kind: "offerings"
+  why: "it lists the reservations AWS offers for sale"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeHostReservationOfferings"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeImageUsageReportEntries"
+  answer_kind: "history"
+  why: "it lists entries of past image usage reports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeImageUsageReportEntries"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeImageUsageReports"
+  answer_kind: "history"
+  why: "it lists past image usage reports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeImageUsageReports"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeImages"
+  answer_kind: "scoped"
+  parameters: {"Owners": ["self"]}
+  why: "with no owner it lists every image the account may launch, public ones included"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeImages"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeInstanceSqlHaHistoryStates"
+  answer_kind: "history"
+  why: "it lists historical states"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeInstanceSqlHaHistoryStates"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeInstanceStatus"
+  answer_kind: "view"
+  lists_what: "aws:ec2:DescribeInstances"
+  why: "it reports the status of the instances another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeInstanceStatus"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeInstanceTypeOfferings"
+  answer_kind: "offerings"
+  why: "it lists the instance types AWS offers in a location"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeInstanceTypeOfferings"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeInstanceTypes"
+  answer_kind: "offerings"
+  why: "it lists the instance types AWS offers in the Region"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeInstanceTypes"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeRegions"
+  answer_kind: "offerings"
+  parameters: {"AllRegions": true}
+  why: "it lists the Regions AWS offers; with AllRegions it names the disabled ones too, the second reading of research R4"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeRegions"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeReservedInstancesOfferings"
+  answer_kind: "offerings"
+  why: "it lists the Reserved Instance offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeReservedInstancesOfferings"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeSnapshotTierStatus"
+  answer_kind: "view"
+  lists_what: "aws:ec2:DescribeSnapshots"
+  why: "it reports the storage tier of the snapshots another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeSnapshotTierStatus"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeSnapshots"
+  answer_kind: "scoped"
+  parameters: {"OwnerIds": ["self"]}
+  why: "with no owner it lists every snapshot the account may restore, public ones included"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeSnapshots"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeSpotPriceHistory"
+  answer_kind: "history"
+  why: "it lists ninety days of Spot prices"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeSpotPriceHistory"
+  read_on: 2026-12-12
+- call: "aws:ec2:DescribeVolumeStatus"
+  answer_kind: "view"
+  lists_what: "aws:ec2:DescribeVolumes"
+  why: "it reports the status checks of the volumes another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeVolumeStatus"
+  read_on: 2026-12-12
+- call: "aws:ec2:GetVpnConnectionDeviceTypes"
+  answer_kind: "offerings"
+  why: "it lists the customer gateway devices AWS has sample configurations for"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/GetVpnConnectionDeviceTypes"
+  read_on: 2026-12-12
+- call: "aws:ecr-public:ListPublisherReports"
+  answer_kind: "history"
+  why: "it lists reports of the last 365 days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ecr-public-2020-10-30/ListPublisherReports"
+  read_on: 2026-12-12
+- call: "aws:eks:DescribeClusterVersions"
+  answer_kind: "offerings"
+  why: "it lists the Kubernetes versions EKS offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/eks-2017-11-01/DescribeClusterVersions"
+  read_on: 2026-12-12
+- call: "aws:elasticache:DescribeCacheEngineVersions"
+  answer_kind: "offerings"
+  why: "it lists the engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticache-2015-02-02/DescribeCacheEngineVersions"
+  read_on: 2026-12-12
+- call: "aws:elasticache:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists past events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticache-2015-02-02/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:elasticache:DescribeReservedCacheNodesOfferings"
+  answer_kind: "offerings"
+  why: "it lists the reserved node offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticache-2015-02-02/DescribeReservedCacheNodesOfferings"
+  read_on: 2026-12-12
+- call: "aws:elasticbeanstalk:DescribeConfigurationOptions"
+  answer_kind: "offerings"
+  why: "it lists the configuration options a platform defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticbeanstalk-2010-12-01/DescribeConfigurationOptions"
+  read_on: 2026-12-12
+- call: "aws:elasticbeanstalk:DescribeEnvironmentManagedActionHistory"
+  answer_kind: "history"
+  why: "it lists completed and failed managed actions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticbeanstalk-2010-12-01/DescribeEnvironmentManagedActionHistory"
+  read_on: 2026-12-12
+- call: "aws:elasticbeanstalk:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists events of the last six weeks"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticbeanstalk-2010-12-01/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:elasticbeanstalk:ListAvailableSolutionStacks"
+  answer_kind: "offerings"
+  why: "it lists the solution stacks AWS offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticbeanstalk-2010-12-01/ListAvailableSolutionStacks"
+  read_on: 2026-12-12
+- call: "aws:elasticbeanstalk:ListPlatformVersions"
+  answer_kind: "offerings"
+  why: "it lists the platform versions available in the Region"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticbeanstalk-2010-12-01/ListPlatformVersions"
+  read_on: 2026-12-12
+- call: "aws:elb:DescribeAccountLimits"
+  answer_kind: "offerings"
+  why: "it lists the limits AWS sets on the account, not resources"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticloadbalancing-2012-06-01/DescribeAccountLimits"
+  read_on: 2026-12-12
+- call: "aws:elb:DescribeLoadBalancerPolicyTypes"
+  answer_kind: "offerings"
+  why: "it lists the policy types the service defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticloadbalancing-2012-06-01/DescribeLoadBalancerPolicyTypes"
+  read_on: 2026-12-12
+- call: "aws:elbv2:DescribeAccountLimits"
+  answer_kind: "offerings"
+  why: "it lists the limits AWS sets on the account, not resources"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticloadbalancingv2-2015-12-01/DescribeAccountLimits"
+  read_on: 2026-12-12
+- call: "aws:emr:ListNotebookExecutions"
+  answer_kind: "history"
+  why: "it lists past notebook executions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticmapreduce-2009-03-31/ListNotebookExecutions"
+  read_on: 2026-12-12
+- call: "aws:endusermessaging:ListJobs"
+  answer_kind: "history"
+  why: "it lists asynchronous jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/endusermessaging-2026-09-21/ListJobs"
+  read_on: 2026-12-12
+- call: "aws:es:DescribeReservedElasticsearchInstanceOfferings"
+  answer_kind: "offerings"
+  why: "it lists the reserved instance offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/es-2015-01-01/DescribeReservedElasticsearchInstanceOfferings"
+  read_on: 2026-12-12
+- call: "aws:es:GetCompatibleElasticsearchVersions"
+  answer_kind: "offerings"
+  why: "it lists the versions the service offers for upgrade"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/es-2015-01-01/GetCompatibleElasticsearchVersions"
+  read_on: 2026-12-12
+- call: "aws:es:ListElasticsearchVersions"
+  answer_kind: "offerings"
+  why: "it lists the versions the service supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/es-2015-01-01/ListElasticsearchVersions"
+  read_on: 2026-12-12
+- call: "aws:evs:GetVersions"
+  answer_kind: "offerings"
+  why: "it lists the versions and instance types the service provides"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/evs-2023-07-27/GetVersions"
+  read_on: 2026-12-12
+- call: "aws:fis:ListTargetResourceTypes"
+  answer_kind: "offerings"
+  why: "it lists the target resource types the service supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/fis-2020-12-01/ListTargetResourceTypes"
+  read_on: 2026-12-12
+- call: "aws:forecast:ListDatasetImportJobs"
+  answer_kind: "history"
+  why: "it lists past import jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/forecast-2018-06-26/ListDatasetImportJobs"
+  read_on: 2026-12-12
+- call: "aws:forecast:ListForecastExportJobs"
+  answer_kind: "history"
+  why: "it lists past export jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/forecast-2018-06-26/ListForecastExportJobs"
+  read_on: 2026-12-12
+- call: "aws:forecast:ListPredictorBacktestExportJobs"
+  answer_kind: "history"
+  why: "it lists past export jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/forecast-2018-06-26/ListPredictorBacktestExportJobs"
+  read_on: 2026-12-12
+- call: "aws:frauddetector:GetBatchImportJobs"
+  answer_kind: "history"
+  why: "it lists past batch import jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/frauddetector-2019-11-15/GetBatchImportJobs"
+  read_on: 2026-12-12
+- call: "aws:frauddetector:GetBatchPredictionJobs"
+  answer_kind: "history"
+  why: "it lists past batch prediction jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/frauddetector-2019-11-15/GetBatchPredictionJobs"
+  read_on: 2026-12-12
+- call: "aws:frauddetector:ListEventPredictions"
+  answer_kind: "history"
+  why: "it lists past predictions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/frauddetector-2019-11-15/ListEventPredictions"
+  read_on: 2026-12-12
+- call: "aws:freetier:GetFreeTierUsage"
+  answer_kind: "history"
+  why: "it lists usage against the Free Tier, which changes by the hour"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/freetier-2023-09-07/GetFreeTierUsage"
+  read_on: 2026-12-12
+- call: "aws:freetier:ListAccountActivities"
+  answer_kind: "offerings"
+  why: "it lists the activities AWS offers the account"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/freetier-2023-09-07/ListAccountActivities"
+  read_on: 2026-12-12
+- call: "aws:gamelift:DescribeEC2InstanceLimits"
+  answer_kind: "offerings"
+  why: "it lists instance limits and utilisation, not resources"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/gamelift-2015-10-01/DescribeEC2InstanceLimits"
+  read_on: 2026-12-12
+- call: "aws:glue:GetConnections"
+  parameters: {"HidePassword": true}
+  why: "with HidePassword the answer leaves out the connections' passwords"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/glue-2017-03-31/GetConnections"
+  read_on: 2026-12-12
+- call: "aws:glue:ListColumnStatisticsTaskRuns"
+  answer_kind: "history"
+  why: "it lists past task runs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/glue-2017-03-31/ListColumnStatisticsTaskRuns"
+  read_on: 2026-12-12
+- call: "aws:glue:ListDataQualityRuleRecommendationRuns"
+  answer_kind: "history"
+  why: "it lists past recommendation runs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/glue-2017-03-31/ListDataQualityRuleRecommendationRuns"
+  read_on: 2026-12-12
+- call: "aws:glue:ListDataQualityRulesetEvaluationRuns"
+  answer_kind: "history"
+  why: "it lists past evaluation runs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/glue-2017-03-31/ListDataQualityRulesetEvaluationRuns"
+  read_on: 2026-12-12
+- call: "aws:glue:ListDataQualityStatistics"
+  answer_kind: "history"
+  why: "it lists statistics drawn from past runs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/glue-2017-03-31/ListDataQualityStatistics"
+  read_on: 2026-12-12
+- call: "aws:grafana:ListVersions"
+  answer_kind: "offerings"
+  why: "it lists the Grafana versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/grafana-2020-08-18/ListVersions"
+  read_on: 2026-12-12
+- call: "aws:health:DescribeEventTypes"
+  answer_kind: "offerings"
+  why: "it lists the event types the service defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/health-2016-08-04/DescribeEventTypes"
+  read_on: 2026-12-12
+- call: "aws:health:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists Health events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/health-2016-08-04/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:health:DescribeEventsForOrganization"
+  answer_kind: "history"
+  why: "it lists Health events across the organisation"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/health-2016-08-04/DescribeEventsForOrganization"
+  read_on: 2026-12-12
+- call: "aws:healthlake:ListDataTransformationJobs"
+  answer_kind: "history"
+  why: "it lists past transformation jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/healthlake-2017-07-01/ListDataTransformationJobs"
+  read_on: 2026-12-12
+- call: "aws:iam:GetUser"
+  answer_kind: "caller"
+  why: "with no user name it describes the user whose key signed the request: the caller, not a resource"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iam-2010-05-08/GetUser"
+  read_on: 2026-12-12
+- call: "aws:iam:ListPolicies"
+  answer_kind: "scoped"
+  parameters: {"Scope": "Local"}
+  why: "with no scope it lists every AWS managed policy too; Local gives the customer managed ones"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iam-2010-05-08/ListPolicies"
+  read_on: 2026-12-12
+- call: "aws:imagebuilder:ListImageScanFindings"
+  answer_kind: "history"
+  why: "it lists scan findings"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/imagebuilder-2019-12-02/ListImageScanFindings"
+  read_on: 2026-12-12
+- call: "aws:importexport:ListJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/importexport-2010-06-01/ListJobs"
+  read_on: 2026-12-12
+- call: "aws:inspector2:ListCoverageStatistics"
+  answer_kind: "history"
+  why: "it lists coverage statistics"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/inspector2-2020-06-08/ListCoverageStatistics"
+  read_on: 2026-12-12
+- call: "aws:inspector2:ListFindings"
+  answer_kind: "history"
+  why: "it lists findings"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/inspector2-2020-06-08/ListFindings"
+  read_on: 2026-12-12
+- call: "aws:inspector2:ListUsageTotals"
+  answer_kind: "history"
+  why: "it lists usage totals of the last 30 days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/inspector2-2020-06-08/ListUsageTotals"
+  read_on: 2026-12-12
+- call: "aws:inspector:ListAssessmentRuns"
+  answer_kind: "history"
+  why: "it lists past assessment runs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/inspector-2016-02-16/ListAssessmentRuns"
+  read_on: 2026-12-12
+- call: "aws:inspector:ListFindings"
+  answer_kind: "history"
+  why: "it lists findings of past runs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/inspector-2016-02-16/ListFindings"
+  read_on: 2026-12-12
+- call: "aws:internetmonitor:ListInternetEvents"
+  answer_kind: "history"
+  why: "it lists internet events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/internetmonitor-2021-06-03/ListInternetEvents"
+  read_on: 2026-12-12
+- call: "aws:iot:ListAuditFindings"
+  answer_kind: "history"
+  why: "it lists audit findings, kept for 90 days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iot-2015-05-28/ListAuditFindings"
+  read_on: 2026-12-12
+- call: "aws:iot:ListCommandExecutions"
+  answer_kind: "history"
+  why: "it lists command executions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iot-2015-05-28/ListCommandExecutions"
+  read_on: 2026-12-12
+- call: "aws:iot:ListDetectMitigationActionsExecutions"
+  answer_kind: "history"
+  why: "it lists past executions of mitigation actions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iot-2015-05-28/ListDetectMitigationActionsExecutions"
+  read_on: 2026-12-12
+- call: "aws:iot:ListManagedJobTemplates"
+  answer_kind: "offerings"
+  why: "it lists the managed job templates AWS provides"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iot-2015-05-28/ListManagedJobTemplates"
+  read_on: 2026-12-12
+- call: "aws:iotdeviceadvisor:ListSuiteRuns"
+  answer_kind: "history"
+  why: "it lists past test suite runs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iotdeviceadvisor-2020-09-18/ListSuiteRuns"
+  read_on: 2026-12-12
+- call: "aws:iotsitewise:GetAssetPropertyValueHistory"
+  answer_kind: "history"
+  why: "it lists the history of a property's values"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iotsitewise-2019-12-02/GetAssetPropertyValueHistory"
+  read_on: 2026-12-12
+- call: "aws:iotsitewise:ListBulkImportJobs"
+  answer_kind: "history"
+  why: "it lists past bulk import jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iotsitewise-2019-12-02/ListBulkImportJobs"
+  read_on: 2026-12-12
+- call: "aws:iotwireless:GetMetrics"
+  answer_kind: "history"
+  why: "it lists summary metrics"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iotwireless-2020-11-22/GetMetrics"
+  read_on: 2026-12-12
+- call: "aws:kafka:GetCompatibleKafkaVersions"
+  answer_kind: "offerings"
+  why: "it lists the versions the service offers for update"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/kafka-2018-11-14/GetCompatibleKafkaVersions"
+  read_on: 2026-12-12
+- call: "aws:kafka:ListKafkaVersions"
+  answer_kind: "offerings"
+  why: "it lists the versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/kafka-2018-11-14/ListKafkaVersions"
+  read_on: 2026-12-12
+- call: "aws:lex-models:GetBuiltinSlotTypes"
+  answer_kind: "offerings"
+  why: "it lists the built-in slot types the service provides"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/lex-models-2017-04-19/GetBuiltinSlotTypes"
+  read_on: 2026-12-12
+- call: "aws:lexv2-models:ListTestExecutions"
+  answer_kind: "history"
+  why: "it lists past test executions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/models.lex.v2-2020-08-07/ListTestExecutions"
+  read_on: 2026-12-12
+- call: "aws:lightsail:GetBlueprints"
+  answer_kind: "offerings"
+  why: "it lists the instance images Lightsail offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/lightsail-2016-11-28/GetBlueprints"
+  read_on: 2026-12-12
+- call: "aws:lightsail:GetRegions"
+  answer_kind: "offerings"
+  why: "it lists the Regions Lightsail offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/lightsail-2016-11-28/GetRegions"
+  read_on: 2026-12-12
+- call: "aws:lightsail:GetRelationalDatabaseBlueprints"
+  answer_kind: "offerings"
+  why: "it lists the database blueprints Lightsail offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/lightsail-2016-11-28/GetRelationalDatabaseBlueprints"
+  read_on: 2026-12-12
+- call: "aws:location:ListJobs"
+  answer_kind: "history"
+  why: "it lists jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/location-2020-11-19/ListJobs"
+  read_on: 2026-12-12
+- call: "aws:logs:DescribeConfigurationTemplates"
+  answer_kind: "offerings"
+  why: "it lists the valid and default values the service defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/logs-2014-03-28/DescribeConfigurationTemplates"
+  read_on: 2026-12-12
+- call: "aws:lookoutequipment:ListDataIngestionJobs"
+  answer_kind: "history"
+  why: "it lists past ingestion jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/lookoutequipment-2020-12-15/ListDataIngestionJobs"
+  read_on: 2026-12-12
+- call: "aws:m2:ListEngineVersions"
+  answer_kind: "offerings"
+  why: "it lists the engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/m2-2021-04-28/ListEngineVersions"
+  read_on: 2026-12-12
+- call: "aws:macie2:GetUsageStatistics"
+  answer_kind: "history"
+  why: "it lists quotas and usage data"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/macie2-2020-01-01/GetUsageStatistics"
+  read_on: 2026-12-12
+- call: "aws:macie2:GetUsageTotals"
+  answer_kind: "history"
+  why: "it lists usage data"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/macie2-2020-01-01/GetUsageTotals"
+  read_on: 2026-12-12
+- call: "aws:macie2:ListFindings"
+  answer_kind: "history"
+  why: "it lists findings"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/macie2-2020-01-01/ListFindings"
+  read_on: 2026-12-12
+- call: "aws:marketplace-discovery:ListPurchaseOptions"
+  answer_kind: "offerings"
+  why: "it lists the purchase options sellers offer"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/marketplace-discovery-2026-02-05/ListPurchaseOptions"
+  read_on: 2026-12-12
+- call: "aws:mediaconnect:ListOfferings"
+  answer_kind: "offerings"
+  why: "it lists the offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/mediaconnect-2018-11-14/ListOfferings"
+  read_on: 2026-12-12
+- call: "aws:mediaconvert:ListJobs"
+  answer_kind: "history"
+  why: "it lists recently created jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/mediaconvert-2017-08-29/ListJobs"
+  read_on: 2026-12-12
+- call: "aws:mediaconvert:ListVersions"
+  answer_kind: "offerings"
+  why: "it lists the job engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/mediaconvert-2017-08-29/ListVersions"
+  read_on: 2026-12-12
+- call: "aws:medialive:ListOfferings"
+  answer_kind: "offerings"
+  why: "it lists the offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/medialive-2017-10-14/ListOfferings"
+  read_on: 2026-12-12
+- call: "aws:medialive:ListVersions"
+  answer_kind: "offerings"
+  why: "it lists the encoder engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/medialive-2017-10-14/ListVersions"
+  read_on: 2026-12-12
+- call: "aws:mediapackage:ListHarvestJobs"
+  answer_kind: "history"
+  why: "it lists harvest jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/mediapackage-2017-10-12/ListHarvestJobs"
+  read_on: 2026-12-12
+- call: "aws:memorydb:DescribeEngineVersions"
+  answer_kind: "offerings"
+  why: "it lists the engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/memorydb-2021-01-01/DescribeEngineVersions"
+  read_on: 2026-12-12
+- call: "aws:memorydb:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists past events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/memorydb-2021-01-01/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:memorydb:DescribeReservedNodesOfferings"
+  answer_kind: "offerings"
+  why: "it lists the reserved node offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/memorydb-2021-01-01/DescribeReservedNodesOfferings"
+  read_on: 2026-12-12
+- call: "aws:mgn:DescribeJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/mgn-2020-02-26/DescribeJobs"
+  read_on: 2026-12-12
+- call: "aws:mgn:ListRemoteSourceActionJobs"
+  answer_kind: "history"
+  why: "it lists past source action jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/mgn-2020-02-26/ListRemoteSourceActionJobs"
+  read_on: 2026-12-12
+- call: "aws:migrationhuborchestrator:ListTemplates"
+  answer_kind: "offerings"
+  why: "it lists the templates the service provides"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/migrationhuborchestrator-2021-08-28/ListTemplates"
+  read_on: 2026-12-12
+- call: "aws:mq:DescribeBrokerEngineTypes"
+  answer_kind: "offerings"
+  why: "it lists the engine types the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/mq-2017-11-27/DescribeBrokerEngineTypes"
+  read_on: 2026-12-12
+- call: "aws:mq:DescribeBrokerInstanceOptions"
+  answer_kind: "offerings"
+  why: "it lists the instance options the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/mq-2017-11-27/DescribeBrokerInstanceOptions"
+  read_on: 2026-12-12
+- call: "aws:neptune:DescribeDBEngineVersions"
+  answer_kind: "offerings"
+  why: "it lists the engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/neptune-2014-10-31/DescribeDBEngineVersions"
+  read_on: 2026-12-12
+- call: "aws:neptune:DescribeEventCategories"
+  answer_kind: "offerings"
+  why: "it lists the event categories the service defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/neptune-2014-10-31/DescribeEventCategories"
+  read_on: 2026-12-12
+- call: "aws:neptune:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists events of the past 14 days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/neptune-2014-10-31/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:neptune:DescribeServerlessV2PlatformVersions"
+  answer_kind: "offerings"
+  why: "it lists the platform versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/neptune-2014-10-31/DescribeServerlessV2PlatformVersions"
+  read_on: 2026-12-12
+- call: "aws:neptunedata:ListMLDataProcessingJobs"
+  answer_kind: "history"
+  why: "it lists processing jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/neptunedata-2023-08-01/ListMLDataProcessingJobs"
+  read_on: 2026-12-12
+- call: "aws:neptunedata:ListMLModelTrainingJobs"
+  answer_kind: "history"
+  why: "it lists training jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/neptunedata-2023-08-01/ListMLModelTrainingJobs"
+  read_on: 2026-12-12
+- call: "aws:neptunedata:ListMLModelTransformJobs"
+  answer_kind: "history"
+  why: "it lists transform jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/neptunedata-2023-08-01/ListMLModelTransformJobs"
+  read_on: 2026-12-12
+- call: "aws:network-firewall:ListAnalysisReports"
+  answer_kind: "history"
+  why: "it lists traffic analysis reports of the last 30 days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/network-firewall-2020-11-12/ListAnalysisReports"
+  read_on: 2026-12-12
+- call: "aws:network-security-manager:ListAggregateResourceSynchronizationStatuses"
+  answer_kind: "view"
+  lists_what: "aws:network-security-manager:ListDeployments"
+  why: "it reports the synchronisation status of resources across the deployments another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/network-security-manager-2025-10-30/ListAggregateResourceSynchronizationStatuses"
+  read_on: 2026-12-12
+- call: "aws:notifications:ListManagedNotificationEvents"
+  answer_kind: "history"
+  why: "it lists past notification events, newest first"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/notifications-2018-05-10/ListManagedNotificationEvents"
+  read_on: 2026-12-12
+- call: "aws:notifications:ListNotificationEvents"
+  answer_kind: "history"
+  why: "it lists past notification events, newest first"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/notifications-2018-05-10/ListNotificationEvents"
+  read_on: 2026-12-12
+- call: "aws:odb:ListAutonomousDatabaseVersions"
+  answer_kind: "offerings"
+  why: "it lists the Oracle Database versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/odb-2024-08-20/ListAutonomousDatabaseVersions"
+  read_on: 2026-12-12
+- call: "aws:odb:ListGiVersions"
+  answer_kind: "offerings"
+  why: "it lists the Grid Infrastructure versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/odb-2024-08-20/ListGiVersions"
+  read_on: 2026-12-12
+- call: "aws:omics:ListAnnotationImportJobs"
+  answer_kind: "history"
+  why: "it lists past import jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/omics-2022-11-28/ListAnnotationImportJobs"
+  read_on: 2026-12-12
+- call: "aws:omics:ListRuns"
+  answer_kind: "history"
+  why: "it lists past workflow runs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/omics-2022-11-28/ListRuns"
+  read_on: 2026-12-12
+- call: "aws:omics:ListVariantImportJobs"
+  answer_kind: "history"
+  why: "it lists past import jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/omics-2022-11-28/ListVariantImportJobs"
+  read_on: 2026-12-12
+- call: "aws:opensearch:DescribeReservedInstanceOfferings"
+  answer_kind: "offerings"
+  why: "it lists the reserved instance offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/opensearch-2021-01-01/DescribeReservedInstanceOfferings"
+  read_on: 2026-12-12
+- call: "aws:opensearch:GetCompatibleVersions"
+  answer_kind: "offerings"
+  why: "it lists the versions the service offers for upgrade"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/opensearch-2021-01-01/GetCompatibleVersions"
+  read_on: 2026-12-12
+- call: "aws:opensearch:ListVersions"
+  answer_kind: "offerings"
+  why: "it lists the versions the service supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/opensearch-2021-01-01/ListVersions"
+  read_on: 2026-12-12
+- call: "aws:organizations:ListCreateAccountStatus"
+  answer_kind: "history"
+  why: "it lists account creation requests"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/organizations-2016-11-28/ListCreateAccountStatus"
+  read_on: 2026-12-12
+- call: "aws:osis:ListPipelineBlueprints"
+  answer_kind: "offerings"
+  why: "it lists the blueprints the service provides"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/osis-2022-01-01/ListPipelineBlueprints"
+  read_on: 2026-12-12
+- call: "aws:outposts:ListCatalogItems"
+  answer_kind: "offerings"
+  why: "it lists the items AWS sells in the Outposts catalog"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/outposts-2019-12-03/ListCatalogItems"
+  read_on: 2026-12-12
+- call: "aws:outposts:ListOrderableInstanceTypes"
+  answer_kind: "offerings"
+  why: "it lists the instance types that can be ordered"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/outposts-2019-12-03/ListOrderableInstanceTypes"
+  read_on: 2026-12-12
+- call: "aws:personalize:ListBatchInferenceJobs"
+  answer_kind: "history"
+  why: "it lists past batch inference jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/personalize-2018-05-22/ListBatchInferenceJobs"
+  read_on: 2026-12-12
+- call: "aws:personalize:ListBatchSegmentJobs"
+  answer_kind: "history"
+  why: "it lists past batch segment jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/personalize-2018-05-22/ListBatchSegmentJobs"
+  read_on: 2026-12-12
+- call: "aws:personalize:ListDataDeletionJobs"
+  answer_kind: "history"
+  why: "it lists past data deletion jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/personalize-2018-05-22/ListDataDeletionJobs"
+  read_on: 2026-12-12
+- call: "aws:personalize:ListDatasetExportJobs"
+  answer_kind: "history"
+  why: "it lists past export jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/personalize-2018-05-22/ListDatasetExportJobs"
+  read_on: 2026-12-12
+- call: "aws:personalize:ListDatasetImportJobs"
+  answer_kind: "history"
+  why: "it lists past import jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/personalize-2018-05-22/ListDatasetImportJobs"
+  read_on: 2026-12-12
+- call: "aws:pinpoint-email:ListDeliverabilityTestReports"
+  answer_kind: "history"
+  why: "it lists past placement tests"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/pinpoint-email-2018-07-26/ListDeliverabilityTestReports"
+  read_on: 2026-12-12
+- call: "aws:pinpoint-sms-voice-v2:DescribeAccountLimits"
+  answer_kind: "offerings"
+  why: "it lists the quotas AWS sets on the account, not resources"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/pinpoint-sms-voice-v2-2022-03-31/DescribeAccountLimits"
+  read_on: 2026-12-12
+- call: "aws:pinpoint-sms-voice-v2:DescribeOptOutLists"
+  answer_kind: "scoped"
+  parameters: {"Owner": "SELF"}
+  why: "SHARED lists ones other accounts share; SELF gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/pinpoint-sms-voice-v2-2022-03-31/DescribeOptOutLists"
+  read_on: 2026-12-12
+- call: "aws:pinpoint-sms-voice-v2:DescribePhoneNumbers"
+  answer_kind: "scoped"
+  parameters: {"Owner": "SELF"}
+  why: "SHARED lists ones other accounts share; SELF gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/pinpoint-sms-voice-v2-2022-03-31/DescribePhoneNumbers"
+  read_on: 2026-12-12
+- call: "aws:pinpoint-sms-voice-v2:DescribePools"
+  answer_kind: "scoped"
+  parameters: {"Owner": "SELF"}
+  why: "SHARED lists ones other accounts share; SELF gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/pinpoint-sms-voice-v2-2022-03-31/DescribePools"
+  read_on: 2026-12-12
+- call: "aws:pinpoint-sms-voice-v2:DescribeRcsAgents"
+  answer_kind: "scoped"
+  parameters: {"Owner": "SELF"}
+  why: "SHARED lists ones other accounts share; SELF gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/pinpoint-sms-voice-v2-2022-03-31/DescribeRcsAgents"
+  read_on: 2026-12-12
+- call: "aws:pinpoint-sms-voice-v2:DescribeSenderIds"
+  answer_kind: "scoped"
+  parameters: {"Owner": "SELF"}
+  why: "SHARED lists ones other accounts share; SELF gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/pinpoint-sms-voice-v2-2022-03-31/DescribeSenderIds"
+  read_on: 2026-12-12
+- call: "aws:pinpoint-sms-voice-v2:DescribeSpendLimits"
+  answer_kind: "offerings"
+  why: "it lists the spend limits set on the account, not resources"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/pinpoint-sms-voice-v2-2022-03-31/DescribeSpendLimits"
+  read_on: 2026-12-12
+- call: "aws:ram:ListPermissionAssociations"
+  answer_kind: "scoped"
+  parameters: {"resourceOwner": "SELF"}
+  why: "OTHER-ACCOUNTS lists associations with shares other accounts own; SELF gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ram-2018-01-04/ListPermissionAssociations"
+  read_on: 2026-12-12
+- call: "aws:ram:ListPermissions"
+  answer_kind: "scoped"
+  parameters: {"resourceOwner": "SELF"}
+  why: "with no owner it lists the permissions AWS manages and those shared too; SELF gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ram-2018-01-04/ListPermissions"
+  read_on: 2026-12-12
+- call: "aws:ram:ListResourceTypes"
+  answer_kind: "offerings"
+  why: "it lists the resource types RAM can share"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ram-2018-01-04/ListResourceTypes"
+  read_on: 2026-12-12
+- call: "aws:rds:DescribeDBEngineVersions"
+  answer_kind: "offerings"
+  why: "it lists the engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rds-2014-10-31/DescribeDBEngineVersions"
+  read_on: 2026-12-12
+- call: "aws:rds:DescribeDBMajorEngineVersions"
+  answer_kind: "offerings"
+  why: "it lists the major engine versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rds-2014-10-31/DescribeDBMajorEngineVersions"
+  read_on: 2026-12-12
+- call: "aws:rds:DescribeDBRecommendations"
+  answer_kind: "view"
+  lists_what: "aws:rds:DescribeDBInstances"
+  why: "it reports recommendations on the instances another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rds-2014-10-31/DescribeDBRecommendations"
+  read_on: 2026-12-12
+- call: "aws:rds:DescribeEventCategories"
+  answer_kind: "offerings"
+  why: "it lists the event categories the service defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rds-2014-10-31/DescribeEventCategories"
+  read_on: 2026-12-12
+- call: "aws:rds:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists past events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rds-2014-10-31/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:rds:DescribeReservedDBInstancesOfferings"
+  answer_kind: "offerings"
+  why: "it lists the reserved instance offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rds-2014-10-31/DescribeReservedDBInstancesOfferings"
+  read_on: 2026-12-12
+- call: "aws:rds:DescribeServerlessV2PlatformVersions"
+  answer_kind: "offerings"
+  why: "it lists the platform versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rds-2014-10-31/DescribeServerlessV2PlatformVersions"
+  read_on: 2026-12-12
+- call: "aws:rds:DescribeSourceRegions"
+  answer_kind: "offerings"
+  why: "it lists the Regions a replica or copy can come from"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rds-2014-10-31/DescribeSourceRegions"
+  read_on: 2026-12-12
+- call: "aws:redshift-serverless:ListReservationOfferings"
+  answer_kind: "offerings"
+  why: "it lists the reservation offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-serverless-2021-04-21/ListReservationOfferings"
+  read_on: 2026-12-12
+- call: "aws:redshift-serverless:ListTableRestoreStatus"
+  answer_kind: "history"
+  why: "it lists the status of past table restores"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-serverless-2021-04-21/ListTableRestoreStatus"
+  read_on: 2026-12-12
+- call: "aws:redshift:DescribeClusterVersions"
+  answer_kind: "offerings"
+  why: "it lists the cluster versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-2012-12-01/DescribeClusterVersions"
+  read_on: 2026-12-12
+- call: "aws:redshift:DescribeEventCategories"
+  answer_kind: "offerings"
+  why: "it lists the event categories the service defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-2012-12-01/DescribeEventCategories"
+  read_on: 2026-12-12
+- call: "aws:redshift:DescribeEvents"
+  answer_kind: "history"
+  why: "it lists events of the past 14 days"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-2012-12-01/DescribeEvents"
+  read_on: 2026-12-12
+- call: "aws:redshift:DescribeOrderableClusterOptions"
+  answer_kind: "offerings"
+  why: "it lists the cluster options AWS offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-2012-12-01/DescribeOrderableClusterOptions"
+  read_on: 2026-12-12
+- call: "aws:redshift:DescribeReservedNodeExchangeStatus"
+  answer_kind: "history"
+  why: "it lists the status of past reserved node exchanges"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-2012-12-01/DescribeReservedNodeExchangeStatus"
+  read_on: 2026-12-12
+- call: "aws:redshift:DescribeReservedNodeOfferings"
+  answer_kind: "offerings"
+  why: "it lists the reserved node offerings AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-2012-12-01/DescribeReservedNodeOfferings"
+  read_on: 2026-12-12
+- call: "aws:redshift:DescribeTableRestoreStatus"
+  answer_kind: "history"
+  why: "it lists the status of past table restores"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-2012-12-01/DescribeTableRestoreStatus"
+  read_on: 2026-12-12
+- call: "aws:redshift:ListRecommendations"
+  answer_kind: "view"
+  lists_what: "aws:redshift:DescribeClusters"
+  why: "it reports Advisor recommendations on the clusters another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-2012-12-01/ListRecommendations"
+  read_on: 2026-12-12
+- call: "aws:rekognition:ListMediaAnalysisJobs"
+  answer_kind: "history"
+  why: "it lists past analysis jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rekognition-2016-06-27/ListMediaAnalysisJobs"
+  read_on: 2026-12-12
+- call: "aws:resiliencehub:ListMetrics"
+  answer_kind: "offerings"
+  why: "it lists the metrics the service can export"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/resiliencehub-2020-04-30/ListMetrics"
+  read_on: 2026-12-12
+- call: "aws:resiliencehub:ListResourceGroupingRecommendations"
+  answer_kind: "view"
+  lists_what: "aws:resiliencehub:ListApps"
+  why: "it reports grouping recommendations on the applications another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/resiliencehub-2020-04-30/ListResourceGroupingRecommendations"
+  read_on: 2026-12-12
+- call: "aws:resiliencehubv2:ListReports"
+  answer_kind: "history"
+  why: "it lists reports the service produced"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/resiliencehubv2-2026-02-17/ListReports"
+  read_on: 2026-12-12
+- call: "aws:resiliencehubv2:ListTestTemplates"
+  answer_kind: "offerings"
+  why: "it lists the test templates AWS recommends"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/resiliencehubv2-2026-02-17/ListTestTemplates"
+  read_on: 2026-12-12
+- call: "aws:resource-explorer-2:ListSupportedResourceTypes"
+  answer_kind: "offerings"
+  why: "it lists the resource types the service supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/resource-explorer-2-2022-07-28/ListSupportedResourceTypes"
+  read_on: 2026-12-12
+- call: "aws:resourcegroupstaggingapi:GetResources"
+  answer_kind: "tags"
+  why: "it lists the tagged resources of the region: every page is read and joined to the resources the other calls list by ARN; never a resource itself (decision C4)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/resourcegroupstaggingapi-2017-01-26/GetResources"
+  read_on: 2026-12-12
+- call: "aws:route53:ListGeoLocations"
+  answer_kind: "offerings"
+  why: "it lists the geographic locations Route 53 supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/route53-2013-04-01/ListGeoLocations"
+  read_on: 2026-12-12
+- call: "aws:route53domains:ListPrices"
+  answer_kind: "offerings"
+  why: "it lists the prices AWS charges for domains"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/route53domains-2014-05-15/ListPrices"
+  read_on: 2026-12-12
+- call: "aws:route53resolver:ListFirewallRuleTypes"
+  answer_kind: "offerings"
+  why: "it lists the rule types the service defines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/route53resolver-2018-04-01/ListFirewallRuleTypes"
+  read_on: 2026-12-12
+- call: "aws:rtbfabric:ListAvailableModules"
+  answer_kind: "offerings"
+  why: "it lists the modules the service makes available"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/rtbfabric-2023-05-15/ListAvailableModules"
+  read_on: 2026-12-12
+- call: "aws:s3:ListBuckets"
+  global: true
+  why: "it lists all the buckets the account owns, whatever region it is sent to; the call is made once"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/s3-2006-03-01/ListBuckets"
+  read_on: 2026-12-12
+- call: "aws:s3:ListDirectoryBuckets"
+  action: "s3express:ListAllMyDirectoryBuckets"
+  why: "the operation's reference says it needs s3express:ListAllMyDirectoryBuckets; the Service Authorization Reference maps the operation to no action"
+  source: "https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazons3express.html"
+  read_on: 2026-12-12
+- call: "aws:sagemaker-geospatial:ListEarthObservationJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-geospatial-2020-05-27/ListEarthObservationJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker-geospatial:ListVectorEnrichmentJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-geospatial-2020-05-27/ListVectorEnrichmentJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListAIBenchmarkJobs"
+  answer_kind: "history"
+  why: "it lists past benchmark jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListAIBenchmarkJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListAIRecommendationJobs"
+  answer_kind: "history"
+  why: "it lists past recommendation jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListAIRecommendationJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListAutoMLJobs"
+  answer_kind: "history"
+  why: "it lists past AutoML jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListAutoMLJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListCompilationJobs"
+  answer_kind: "history"
+  why: "it lists past compilation jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListCompilationJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListEdgePackagingJobs"
+  answer_kind: "history"
+  why: "it lists past packaging jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListEdgePackagingJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListHyperParameterTuningJobs"
+  answer_kind: "history"
+  why: "it lists past tuning jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListHyperParameterTuningJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListInferenceRecommendationsJobs"
+  answer_kind: "history"
+  why: "it lists past recommendation jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListInferenceRecommendationsJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListLabelingJobs"
+  answer_kind: "history"
+  why: "it lists past labeling jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListLabelingJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListMonitoringAlertHistory"
+  answer_kind: "history"
+  why: "it lists past alerts"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListMonitoringAlertHistory"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListMonitoringExecutions"
+  answer_kind: "history"
+  why: "it lists past monitoring executions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListMonitoringExecutions"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListOptimizationJobs"
+  answer_kind: "history"
+  why: "it lists past optimisation jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListOptimizationJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListProcessingJobs"
+  answer_kind: "history"
+  why: "it lists past processing jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListProcessingJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListTrainingJobs"
+  answer_kind: "history"
+  why: "it lists past training jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListTrainingJobs"
+  read_on: 2026-12-12
+- call: "aws:sagemaker:ListTransformJobs"
+  answer_kind: "history"
+  why: "it lists past transform jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListTransformJobs"
+  read_on: 2026-12-12
+- call: "aws:savingsplans:DescribeSavingsPlansOfferingRates"
+  answer_kind: "offerings"
+  why: "it lists the rates of the Savings Plans AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/savingsplans-2019-06-28/DescribeSavingsPlansOfferingRates"
+  read_on: 2026-12-12
+- call: "aws:savingsplans:DescribeSavingsPlansOfferings"
+  answer_kind: "offerings"
+  why: "it lists the Savings Plans AWS sells"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/savingsplans-2019-06-28/DescribeSavingsPlansOfferings"
+  read_on: 2026-12-12
+- call: "aws:schemas:ListRegistries"
+  answer_kind: "scoped"
+  parameters: {"Scope": "Local"}
+  why: "with no scope it lists the registries AWS provides too; Local gives the custom ones"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/schemas-2019-12-02/ListRegistries"
+  read_on: 2026-12-12
+- call: "aws:securityhub:DescribeProducts"
+  answer_kind: "offerings"
+  why: "it lists the product integrations the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/securityhub-2018-10-26/DescribeProducts"
+  read_on: 2026-12-12
+- call: "aws:securityhub:DescribeProductsV2"
+  answer_kind: "offerings"
+  why: "it lists the product integrations the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/securityhub-2018-10-26/DescribeProductsV2"
+  read_on: 2026-12-12
+- call: "aws:securityhub:GetFindings"
+  answer_kind: "history"
+  why: "it lists findings"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/securityhub-2018-10-26/GetFindings"
+  read_on: 2026-12-12
+- call: "aws:securityhub:GetFindingsV2"
+  answer_kind: "history"
+  why: "it lists findings"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/securityhub-2018-10-26/GetFindingsV2"
+  read_on: 2026-12-12
+- call: "aws:securityhub:ListExportJobsV2"
+  answer_kind: "history"
+  why: "it lists past export jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/securityhub-2018-10-26/ListExportJobsV2"
+  read_on: 2026-12-12
+- call: "aws:securityhub:ListFreeTrialStatusesV2"
+  answer_kind: "offerings"
+  why: "it lists the free trials the service offers and their state"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/securityhub-2018-10-26/ListFreeTrialStatusesV2"
+  read_on: 2026-12-12
+- call: "aws:service-quotas:ListRequestedServiceQuotaChangeHistory"
+  answer_kind: "history"
+  why: "it lists past quota increase requests"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/service-quotas-2019-06-24/ListRequestedServiceQuotaChangeHistory"
+  read_on: 2026-12-12
+- call: "aws:servicecatalog:ListRecordHistory"
+  answer_kind: "history"
+  why: "it lists past requests"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/servicecatalog-2015-12-10/ListRecordHistory"
+  read_on: 2026-12-12
+- call: "aws:ses:GetSendStatistics"
+  answer_kind: "history"
+  why: "it lists sending statistics of the last two weeks"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/email-2010-12-01/GetSendStatistics"
+  read_on: 2026-12-12
+- call: "aws:sesv2:ListDeliverabilityTestReports"
+  answer_kind: "history"
+  why: "it lists past placement tests"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sesv2-2019-09-27/ListDeliverabilityTestReports"
+  read_on: 2026-12-12
+- call: "aws:sesv2:ListExportJobs"
+  answer_kind: "history"
+  why: "it lists export jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sesv2-2019-09-27/ListExportJobs"
+  read_on: 2026-12-12
+- call: "aws:sesv2:ListImportJobs"
+  answer_kind: "history"
+  why: "it lists import jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sesv2-2019-09-27/ListImportJobs"
+  read_on: 2026-12-12
+- call: "aws:sesv2:ListRecommendations"
+  answer_kind: "view"
+  lists_what: "aws:sesv2:ListEmailIdentities"
+  why: "it reports recommendations on the identities another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sesv2-2019-09-27/ListRecommendations"
+  read_on: 2026-12-12
+- call: "aws:shield:DescribeAttackStatistics"
+  answer_kind: "history"
+  why: "it lists attacks detected in the last year"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/shield-2016-06-02/DescribeAttackStatistics"
+  read_on: 2026-12-12
+- call: "aws:signer:ListSigningJobs"
+  answer_kind: "history"
+  why: "it lists past signing jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/signer-2017-08-25/ListSigningJobs"
+  read_on: 2026-12-12
+- call: "aws:snowball:ListPickupLocations"
+  answer_kind: "offerings"
+  why: "it lists the pickup locations AWS offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/snowball-2016-06-30/ListPickupLocations"
+  read_on: 2026-12-12
+- call: "aws:ssm-quicksetup:ListQuickSetupTypes"
+  answer_kind: "offerings"
+  why: "it lists the Quick Setup types the service provides"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ssm-quicksetup-2018-05-10/ListQuickSetupTypes"
+  read_on: 2026-12-12
+- call: "aws:ssm:DescribeAutomationExecutions"
+  answer_kind: "history"
+  why: "it lists active and finished automation executions"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ssm-2014-11-06/DescribeAutomationExecutions"
+  read_on: 2026-12-12
+- call: "aws:ssm:DescribeAvailablePatches"
+  answer_kind: "offerings"
+  why: "it lists the patches AWS makes available"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ssm-2014-11-06/DescribeAvailablePatches"
+  read_on: 2026-12-12
+- call: "aws:ssm:ListOpsItemEvents"
+  answer_kind: "history"
+  why: "it lists OpsItem events"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ssm-2014-11-06/ListOpsItemEvents"
+  read_on: 2026-12-12
+- call: "aws:stepfunctions:ListExecutions"
+  answer_kind: "history"
+  why: "it lists executions of state machines"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/states-2016-11-23/ListExecutions"
+  read_on: 2026-12-12
+- call: "aws:storagegateway:ListCacheReports"
+  answer_kind: "history"
+  why: "it lists cache reports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/storagegateway-2013-06-30/ListCacheReports"
+  read_on: 2026-12-12
+- call: "aws:synthetics:DescribeRuntimeVersions"
+  answer_kind: "offerings"
+  why: "it lists the runtime versions the service offers"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/synthetics-2017-10-11/DescribeRuntimeVersions"
+  read_on: 2026-12-12
+- call: "aws:taxsettings:GetTaxExemptionTypes"
+  answer_kind: "offerings"
+  why: "it lists the exemption types AWS supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/taxsettings-2018-05-10/GetTaxExemptionTypes"
+  read_on: 2026-12-12
+- call: "aws:textract:ListBlueprints"
+  answer_kind: "scoped"
+  parameters: {"ResourceOwner": "ACCOUNT"}
+  why: "SERVICE blueprints are what the service provides; ACCOUNT gives this account's"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/textract-2018-06-27/ListBlueprints"
+  read_on: 2026-12-12
+- call: "aws:transcribe:ListCallAnalyticsJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/transcribe-2017-10-26/ListCallAnalyticsJobs"
+  read_on: 2026-12-12
+- call: "aws:transcribe:ListMedicalScribeJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/transcribe-2017-10-26/ListMedicalScribeJobs"
+  read_on: 2026-12-12
+- call: "aws:transcribe:ListMedicalTranscriptionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/transcribe-2017-10-26/ListMedicalTranscriptionJobs"
+  read_on: 2026-12-12
+- call: "aws:transcribe:ListTranscriptionJobs"
+  answer_kind: "history"
+  why: "it lists past jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/transcribe-2017-10-26/ListTranscriptionJobs"
+  read_on: 2026-12-12
+- call: "aws:translate:ListLanguages"
+  answer_kind: "offerings"
+  why: "it lists the languages the service supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/translate-2017-07-01/ListLanguages"
+  read_on: 2026-12-12
+- call: "aws:translate:ListTextTranslationJobs"
+  answer_kind: "history"
+  why: "it lists past translation jobs"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/translate-2017-07-01/ListTextTranslationJobs"
+  read_on: 2026-12-12
+- call: "aws:trustedadvisor:ListOrganizationRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations across the organisation: like findings, records the service produced"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/trustedadvisor-2022-09-15/ListOrganizationRecommendations"
+  read_on: 2026-12-12
+- call: "aws:trustedadvisor:ListRecommendations"
+  answer_kind: "history"
+  why: "it lists recommendations on the account: like findings, records the service produced"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/trustedadvisor-2022-09-15/ListRecommendations"
+  read_on: 2026-12-12
+- call: "aws:wellarchitected:ListAgentOrganizationalReports"
+  answer_kind: "history"
+  why: "it lists reports, newest first"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/wellarchitected-2020-03-31/ListAgentOrganizationalReports"
+  read_on: 2026-12-12
+- call: "aws:workdocs:DescribeActivities"
+  answer_kind: "history"
+  why: "it lists user activities in a period"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/workdocs-2016-05-01/DescribeActivities"
+  read_on: 2026-12-12
+- call: "aws:workspaces-instances:ListInstanceTypes"
+  answer_kind: "offerings"
+  why: "it lists the instance types the service supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/workspaces-instances-2022-07-26/ListInstanceTypes"
+  read_on: 2026-12-12
+- call: "aws:workspaces-instances:ListRegions"
+  answer_kind: "offerings"
+  why: "it lists the Regions the service supports"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/workspaces-instances-2022-07-26/ListRegions"
+  read_on: 2026-12-12
+- call: "aws:workspaces:DescribeWorkspacesConnectionStatus"
+  answer_kind: "view"
+  lists_what: "aws:workspaces:DescribeWorkspaces"
+  why: "it reports the connection status of the WorkSpaces another call lists"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/workspaces-2015-04-08/DescribeWorkspacesConnectionStatus"
+  read_on: 2026-12-12
+- call: "aws:workspaces:ListAgentEnforcedPolicies"
+  answer_kind: "scoped"
+  parameters: {"Owner": "SELF"}
+  why: "with no owner it lists the policies Amazon owns too"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/workspaces-2015-04-08/ListAgentEnforcedPolicies"
+  read_on: 2026-12-12
+- call: "aws:workspaces:ListSupportedModels"
+  answer_kind: "offerings"
+  why: "it lists the models the account can add"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/workspaces-2015-04-08/ListSupportedModels"
+  read_on: 2026-12-12
+- call: "aws:workspaces:ListWorkspaceEnforcedPolicies"
+  answer_kind: "scoped"
+  parameters: {"Owner": "SELF"}
+  why: "with no owner it lists the policies Amazon owns too"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/workspaces-2015-04-08/ListWorkspaceEnforcedPolicies"
+  read_on: 2026-12-12

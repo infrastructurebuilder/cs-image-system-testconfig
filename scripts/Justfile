@@ -66,3 +66,27 @@ test-one *ARGS:
         exit 2
     fi
     exec uv run --no-sync --quiet pytest "$@"
+
+# Format the files named (ruff's formatter, the line length of pyproject.toml): just scripts/format account_inventory/outcomes.py
+[positional-arguments]
+format *ARGS:
+    #!/bin/sh
+    set -u
+    if ! "$UV_PROJECT_ENVIRONMENT/bin/python" -I -c 'import importlib.util, sys; sys.exit(importlib.util.find_spec("account_inventory") is None)' >/dev/null 2>&1; then
+        echo "refused: the environment is missing; run: just scripts/init" >&2
+        exit 2
+    fi
+    exec uv run --no-sync --quiet ruff format "$@"
+
+# Lint and type-check only, the first two legs of `test`, for working between test runs
+lint:
+    #!/bin/sh
+    set -u
+    if ! "$UV_PROJECT_ENVIRONMENT/bin/python" -I -c 'import importlib.util, sys; sys.exit(importlib.util.find_spec("account_inventory") is None)' >/dev/null 2>&1; then
+        echo "refused: the environment is missing; run: just scripts/init" >&2
+        exit 2
+    fi
+    status=0
+    uv run --no-sync --quiet ruff check --output-format concise . || status=1
+    uv run --no-sync --quiet pyright . || status=1
+    exit $status

@@ -34,7 +34,7 @@ releases of its own, so the table has no "Released in".
 
 | # | Spec | Converged | Serves | Ends in | State | Needs first | Branch | Tasks | Pin | Last converge check |
 | ---: | --- | --- | --- | --- | --- | --- | --- | ---: | --- | --- |
-| 1 | [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md) | ❌ | operators; a plugin author and whoever releases the system (and, protected by it, the other work in the shared AWS account) | every resource in both places, in every region, listed and placed in one of five classes with its evidence, taken by one command of this repository's own that changes nothing and can be re-taken and compared, its check exiting 0 (nothing unread, unclassified, different or urgent), with the strict state query passing before and after | [tasks ready 2026-12-11](#002-everything-in-the-aws-account-and-the-google-cloud-project-is-listed-and-classified-before-anything-is-torn-down) | nothing | `feature/002-inventory` | 89 |  | never |
+| 1 | [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md) | ❌ | operators; a plugin author and whoever releases the system (and, protected by it, the other work in the shared AWS account) | every resource in both places, in every region, listed and placed in one of five classes with its evidence, taken by one command of this repository's own that changes nothing and can be re-taken and compared, its check exiting 0 (nothing unread, unclassified, different or urgent), with the strict state query passing before and after | [in progress (85 of 101 tasks) 2026-12-12](#002-everything-in-the-aws-account-and-the-google-cloud-project-is-listed-and-classified-before-anything-is-torn-down) | nothing | `feature/002-inventory` | 101 |  | 2026-12-12 |
 | 2 | [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md) | ❌ | operators; an adopting team; a plugin author and whoever releases the system | the old instances, images and storages gone through their recorded paths, the identity plan proposing no change before and after, and the smallest configuration (three runtimes, one AWS image chain, one standing instance) baked, released and logged into, with the strict state query and CI on `main` passing | [clarified 2026-12-11](#001-the-reference-configuration-starts-again-from-basics-with-okta-untouched-and-its-history-kept) | 002 (FR-000) | `feature/001-reset-reference-configuration` |  |  | never |
 
 ## Working on a specification
@@ -49,7 +49,7 @@ after the merge (the constitution, Development Workflow).
 
 ### [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md)
 
-- tasks ready 2026-12-11
+- in progress (85 of 101 tasks) 2026-12-12
   - drafted 2026-12-11: the operator's words: "an inventory of both accounts", after answering "C" to 001's first clarify question the same day (an inventory of both accounts before the reset)
   - its two open questions answered the same day ("Q1: A, Q2: B"): every kind of resource in every region (FR-002); no part of the inventory committed, all of it kept in `_private/` (FR-008)
   - `/speckit-clarify` the same day, five questions answered "A, C, A, A, C": nothing switched on to read with, a kind only such a service could list is named unread (FR-001, FR-004); public records carry only the counts of this configuration's classes, "shared, kept", unread, unclassified and differences (FR-012); the command is this repository's own script, run on the operator's machine, never in CI, its check the acceptance (FR-007, FR-013); urgent findings as "urgent: N" with details in `_private/`, failing the check until the operator decides (FR-010); "shared, kept" from the configuration's declarations plus the operator's list in `_private/` (FR-014)
@@ -74,6 +74,16 @@ after the merge (the constitution, Development Workflow).
     in through; an unread state file is decided by `resource:` like
     C1a's two reasons (FR-006, T011, T031, T050, T055)
   - built before 001, which waits for it (001's FR-000)
+  - tasks ready 2026-12-11, 89 tasks
+  - implemented 2026-12-12 on `feature/002-inventory`, on synthetic data
+    alone (no cloud account called): Phase 1 committed (`a75ff96`),
+    Phases 2 to 6 not yet committed; `just scripts/test` 660 passed, 0
+    skipped, at T066 ([tasks](002-account-inventory/tasks.md))
+  - its first `/speckit-converge` run, 2026-12-12 (T071, by an
+    independent reader and a refuter): appended T090 to T101, all done
+    the same day; the gate run again (T070's second run: 676 passed, 0
+    skipped, `full-test` and `just test` at the root passed); not
+    converged: the run appended tasks
 
 ### [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md)
 

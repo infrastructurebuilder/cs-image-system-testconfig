@@ -1,0 +1,73 @@
+{
+  "enabled-services": {
+    "api": "serviceusage.v1",
+    "method": "serviceusage.services.list",
+    "url": "https://serviceusage.googleapis.com/v1/projects/111111111111/services?filter=state:ENABLED&pageSize=200",
+    "note": "the Service Usage probe and the list of enabled services (research R3)",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "services": [
+            {
+              "name": "projects/111111111111/services/compute.googleapis.com",
+              "parent": "projects/111111111111",
+              "config": {
+                "name": "compute.googleapis.com",
+                "title": "Compute Engine API"
+              },
+              "state": "ENABLED"
+            },
+            {
+              "name": "projects/111111111111/services/file.googleapis.com",
+              "parent": "projects/111111111111",
+              "config": {
+                "name": "file.googleapis.com",
+                "title": "Cloud Filestore API"
+              },
+              "state": "ENABLED"
+            },
+            {
+              "name": "projects/111111111111/services/serviceusage.googleapis.com",
+              "parent": "projects/111111111111",
+              "config": {
+                "name": "serviceusage.googleapis.com",
+                "title": "Service Usage API"
+              },
+              "state": "ENABLED"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "enabled-services-other-project": {
+    "api": "serviceusage.v1",
+    "method": "serviceusage.services.list",
+    "url": "https://serviceusage.googleapis.com/v1/projects/111111111111/services?filter=state:ENABLED&pageSize=200",
+    "note": "a sign-in that cannot see this project",
+    "pages": [
+      {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": 403,
+            "message": "Permission denied to list services for consumer container",
+            "status": "PERMISSION_DENIED",
+            "details": [
+              {
+                "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                "reason": "AUTH_PERMISSION_DENIED",
+                "domain": "googleapis.com",
+                "metadata": {
+                  "service": "serviceusage.googleapis.com",
+                  "consumer": "projects/111111111111"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

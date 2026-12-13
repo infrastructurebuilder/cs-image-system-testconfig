@@ -330,7 +330,10 @@ descriptions (discovery documents) that the pinned
    a `region`, or a `zone`.
 4. It has no required query parameter: no parameter whose `location`
    is `query` carries `required: true` in the description (the
-   analysis's finding C6).
+   analysis's finding C6), except one named `project` or `projectId`,
+   which is the project and is filled with the configuration's
+   project id (the operator's decision A of 2026-12-12; in the pinned
+   descriptions only `storage.buckets.list` needs it).
 5. Every stable version of each API is read (`v1`, `v2`); an API with
    no stable version is read at its newest. Kinds that exist only in
    an API's beta are a named limit of the take.

@@ -1,0 +1,33 @@
+instances:
+  example-node:
+    current:
+      how: observed
+      instance_id: i-0123456789abcdef0
+      kind: durable
+      launch_params:
+        build: ami-0123456789abcdef0
+        ephemeral: false
+        group: example-group
+        hostname: example-node-002
+        launched: true
+        launched_run: 2026_12_02t00_00_00_000002
+        machine_type: t3.medium
+        run: 2026_12_02t00_00_00_000002
+      number: 2
+      opened_at: '2026-12-02T00:00:00+00:00'
+      opened_run: 2026_12_02t00_00_00_000002
+    generation:
+      durable: 2
+      ephemeral: 0
+    history:
+    - closed_at: '2026-12-01T12:00:00+00:00'
+      closed_run: 2026_12_01t12_00_00_000003
+      how: observed
+      instance_id: i-0fedcba9876543210
+      kind: durable
+      launch_params:
+        build: ami-0123456789abcdef0
+        hostname: example-node-001
+        launched: true
+      number: 1
+    runtime: aws-example

@@ -1,0 +1,456 @@
+{
+  "version": "2.0",
+  "metadata": {
+    "apiVersion": "2026-01-01",
+    "endpointPrefix": "widgets",
+    "jsonVersion": "1.1",
+    "protocol": "json",
+    "protocols": [
+      "json"
+    ],
+    "serviceFullName": "Example Widgets",
+    "serviceId": "Widgets",
+    "signatureVersion": "v4",
+    "signingName": "widgets",
+    "targetPrefix": "Widgets",
+    "uid": "widgets-2026-01-01"
+  },
+  "operations": {
+    "CreateWidget": {
+      "name": "CreateWidget",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "Out by rule: its name does not start with List, Describe or Get.",
+      "input": {
+        "shape": "CreateWidgetRequest"
+      },
+      "output": {
+        "shape": "GetWidgetResponse"
+      }
+    },
+    "DescribeGadgets": {
+      "name": "DescribeGadgets",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "In: optional members only. Proof: one Read action. Paging: token (no paginator, a NextToken member).",
+      "input": {
+        "shape": "DescribeGadgetsRequest"
+      },
+      "output": {
+        "shape": "DescribeGadgetsResponse"
+      }
+    },
+    "DescribeWidgetHistory": {
+      "name": "DescribeWidgetHistory",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "Read; for an override line: answer kind history.",
+      "input": {
+        "shape": "PagedRequest"
+      },
+      "output": {
+        "shape": "DescribeWidgetHistoryResponse"
+      }
+    },
+    "GetWidget": {
+      "name": "GetWidget",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "Out by rule: its input has a required member.",
+      "input": {
+        "shape": "GetWidgetRequest"
+      },
+      "output": {
+        "shape": "GetWidgetResponse"
+      }
+    },
+    "GetWidgetRegistrationCode": {
+      "name": "GetWidgetRegistrationCode",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "Read in the reference, but it makes something up: for a not-a-listing table, excluded.",
+      "output": {
+        "shape": "GetWidgetRegistrationCodeResponse"
+      }
+    },
+    "GetWidgetSettings": {
+      "name": "GetWidgetSettings",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "In: no input. No top-level list in the answer: setting. Paging: none.",
+      "output": {
+        "shape": "GetWidgetSettingsResponse"
+      }
+    },
+    "GetWidgetToken": {
+      "name": "GetWidgetToken",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "Maps to an action that can write: excluded.",
+      "output": {
+        "shape": "GetWidgetTokenResponse"
+      }
+    },
+    "ListOrphans": {
+      "name": "ListOrphans",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "The reference maps this service's operations and has no entry for this one: not-proven.",
+      "output": {
+        "shape": "ListOrphansResponse"
+      }
+    },
+    "ListPricedWidgets": {
+      "name": "ListPricedWidgets",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "List in the reference; for a would-bill table: would-bill.",
+      "output": {
+        "shape": "ListPricedWidgetsResponse"
+      }
+    },
+    "ListWidgetGrants": {
+      "name": "ListWidgetGrants",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "Maps to an action that manages permissions: excluded.",
+      "output": {
+        "shape": "ListWidgetGrantsResponse"
+      }
+    },
+    "ListWidgetSecrets": {
+      "name": "ListWidgetSecrets",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "In: no input. Its answer holds a shape marked sensitive. Proof: Read.",
+      "output": {
+        "shape": "ListWidgetSecretsResponse"
+      }
+    },
+    "ListWidgetTags": {
+      "name": "ListWidgetTags",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "Maps to an action that only tags: excluded.",
+      "output": {
+        "shape": "ListWidgetTagsResponse"
+      }
+    },
+    "ListWidgets": {
+      "name": "ListWidgets",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "In: no required member. Proof: one List action. Paging: model (paginators-1.json).",
+      "input": {
+        "shape": "PagedRequest"
+      },
+      "output": {
+        "shape": "ListWidgetsResponse"
+      }
+    },
+    "ListWidgetsByOwner": {
+      "name": "ListWidgetsByOwner",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "An optional owner parameter; for an override line: scoped, Owner=self.",
+      "input": {
+        "shape": "ListWidgetsByOwnerRequest"
+      },
+      "output": {
+        "shape": "ListWidgetsResponse"
+      }
+    },
+    "ListWidgetsMixed": {
+      "name": "ListWidgetsMixed",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "Authorised by two actions, one Read and one that can write: excluded.",
+      "output": {
+        "shape": "ListWidgetsResponse"
+      }
+    },
+    "ListWidgetsMulti": {
+      "name": "ListWidgetsMulti",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "Authorised by two actions, one List and one Read: yes.",
+      "output": {
+        "shape": "ListWidgetsResponse"
+      }
+    }
+  },
+  "shapes": {
+    "Boolean": {
+      "type": "boolean"
+    },
+    "CreateWidgetRequest": {
+      "type": "structure",
+      "members": {
+        "Name": {
+          "shape": "String"
+        }
+      },
+      "required": [
+        "Name"
+      ]
+    },
+    "DescribeGadgetsRequest": {
+      "type": "structure",
+      "members": {
+        "Filter": {
+          "shape": "String"
+        },
+        "NextToken": {
+          "shape": "String"
+        }
+      }
+    },
+    "DescribeGadgetsResponse": {
+      "type": "structure",
+      "members": {
+        "Gadgets": {
+          "shape": "GadgetList"
+        },
+        "NextToken": {
+          "shape": "String"
+        }
+      }
+    },
+    "DescribeWidgetHistoryResponse": {
+      "type": "structure",
+      "members": {
+        "Events": {
+          "shape": "WidgetList"
+        },
+        "NextToken": {
+          "shape": "String"
+        }
+      }
+    },
+    "Gadget": {
+      "type": "structure",
+      "members": {
+        "GadgetId": {
+          "shape": "String"
+        },
+        "Name": {
+          "shape": "String"
+        }
+      }
+    },
+    "GadgetList": {
+      "type": "list",
+      "member": {
+        "shape": "Gadget"
+      }
+    },
+    "GetWidgetRegistrationCodeResponse": {
+      "type": "structure",
+      "members": {
+        "Code": {
+          "shape": "String"
+        }
+      }
+    },
+    "GetWidgetRequest": {
+      "type": "structure",
+      "members": {
+        "WidgetId": {
+          "shape": "String"
+        }
+      },
+      "required": [
+        "WidgetId"
+      ]
+    },
+    "GetWidgetResponse": {
+      "type": "structure",
+      "members": {
+        "Widget": {
+          "shape": "Widget"
+        }
+      }
+    },
+    "GetWidgetSettingsResponse": {
+      "type": "structure",
+      "members": {
+        "DefaultSize": {
+          "shape": "Integer"
+        },
+        "Encrypted": {
+          "shape": "Boolean"
+        }
+      }
+    },
+    "GetWidgetTokenResponse": {
+      "type": "structure",
+      "members": {
+        "Token": {
+          "shape": "String"
+        }
+      }
+    },
+    "Integer": {
+      "type": "integer"
+    },
+    "ListOrphansResponse": {
+      "type": "structure",
+      "members": {
+        "Orphans": {
+          "shape": "WidgetList"
+        }
+      }
+    },
+    "ListPricedWidgetsResponse": {
+      "type": "structure",
+      "members": {
+        "Widgets": {
+          "shape": "WidgetList"
+        }
+      }
+    },
+    "ListWidgetGrantsResponse": {
+      "type": "structure",
+      "members": {
+        "Grants": {
+          "shape": "WidgetList"
+        }
+      }
+    },
+    "ListWidgetSecretsResponse": {
+      "type": "structure",
+      "members": {
+        "Secrets": {
+          "shape": "WidgetSecretList"
+        }
+      }
+    },
+    "ListWidgetTagsResponse": {
+      "type": "structure",
+      "members": {
+        "Tags": {
+          "shape": "WidgetList"
+        }
+      }
+    },
+    "ListWidgetsByOwnerRequest": {
+      "type": "structure",
+      "members": {
+        "Owner": {
+          "shape": "String"
+        },
+        "NextToken": {
+          "shape": "String"
+        }
+      }
+    },
+    "ListWidgetsResponse": {
+      "type": "structure",
+      "members": {
+        "Widgets": {
+          "shape": "WidgetList"
+        },
+        "NextToken": {
+          "shape": "String"
+        }
+      }
+    },
+    "PagedRequest": {
+      "type": "structure",
+      "members": {
+        "MaxResults": {
+          "shape": "Integer"
+        },
+        "NextToken": {
+          "shape": "String"
+        }
+      }
+    },
+    "SecretString": {
+      "type": "string",
+      "sensitive": true
+    },
+    "String": {
+      "type": "string"
+    },
+    "Timestamp": {
+      "type": "timestamp"
+    },
+    "Widget": {
+      "type": "structure",
+      "members": {
+        "WidgetId": {
+          "shape": "String"
+        },
+        "WidgetArn": {
+          "shape": "String"
+        },
+        "Name": {
+          "shape": "String"
+        },
+        "Owner": {
+          "shape": "String"
+        },
+        "CreatedAt": {
+          "shape": "Timestamp"
+        }
+      }
+    },
+    "WidgetList": {
+      "type": "list",
+      "member": {
+        "shape": "Widget"
+      }
+    },
+    "WidgetSecret": {
+      "type": "structure",
+      "members": {
+        "Name": {
+          "shape": "String"
+        },
+        "Value": {
+          "shape": "SecretString"
+        }
+      }
+    },
+    "WidgetSecretList": {
+      "type": "list",
+      "member": {
+        "shape": "WidgetSecret"
+      }
+    }
+  },
+  "documentation": "A synthetic service model for the account inventory's fast tests (T008, T013)."
+}

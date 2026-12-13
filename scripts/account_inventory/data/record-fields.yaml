@@ -1,0 +1,66 @@
+# Which fields of which file of meta-state/ name a cloud resource, and in which sense
+# (task T036; contracts/catalogue.md "An entry of `record-fields.yaml`"; research R6;
+# FR-006). What each file means is the system's own documents (meta-state/README.md
+# and the system's configuration reference); this map names fields and nothing more.
+# A file of meta-state/ that names no cloud resource gets no line.
+#
+# `made`: the system made it and its record stands; it counts for "this
+# configuration's, recorded". `used`: a recorded fact about something the system uses;
+# it counts for "shared, kept" and never for "recorded".
+#
+# The keys:
+#   file         the file, from the root of the tree
+#   at           the field: `a.b` descends, `*` is every key of a mapping, `[]` every
+#                item of a list, and a last `@key` is the key `*` stood for
+#   sense        made | used
+#   place_from   the field, below the entry the first `*` or `[]` stands for, that
+#                names the runtime or the builder; `@key` is that entry's own key; a
+#                value that is no runtime's name is read by its first word (`aws`,
+#                `gcp` or `gcloud`, `s3`), and none at all means the AWS place
+#   stands_when  `<field> != <value>` or `<field> == <value>` below the same entry;
+#                absent, the record stands
+- file: meta-state/lineage.yaml
+  at: "builds[].build_id"            # a build: the machine image the bake made
+  sense: made
+  place_from: runtime
+- file: meta-state/instance-state.yaml
+  at: "instances.*.current.instance_id"   # an instance's current generation; history is closed
+  sense: made
+  place_from: runtime
+- file: meta-state/storage.yaml
+  at: "storages.*.@key"              # a storage, by its name in the configuration
+  sense: made
+  place_from: builder
+  stands_when: "current_state != destroyed"
+- file: meta-state/storage-state.yaml
+  at: "storages.*.@key"
+  sense: made
+  place_from: facts.builder
+  stands_when: "state != destroyed"
+- file: meta-state/storage-state.yaml
+  at: "storages.*.facts.bucket_name"  # a bucket's name in the cloud, where the system wrote it
+  sense: made
+  place_from: facts.builder
+  stands_when: "state != destroyed"
+- file: meta-state/runtime-facts.yaml
+  at: "runtimes.*.network"            # the network a runtime uses; never made by the system
+  sense: used
+  place_from: "@key"
+- file: meta-state/runtime-facts.yaml
+  at: "runtimes.*.subnets[]"
+  sense: used
+  place_from: "@key"
+- file: meta-state/runtime-facts.yaml
+  at: "runtimes.*.security_groups[]"
+  sense: used
+  place_from: "@key"
+# The state files themselves (decision C1b of the analysis): each is a record of
+# itself, found by its read.
+- file: meta-state/state-locations.yaml
+  at: "workspaces.*.key"              # with the bucket the same entry names
+  sense: made
+  place_from: type
+- file: generated/bootstrap/providers.tf
+  at: 'terraform.backend "s3".key'    # the bootstrap root's state (decision D4)
+  sense: made
+  place_from: type

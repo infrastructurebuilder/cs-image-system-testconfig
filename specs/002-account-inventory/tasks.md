@@ -93,7 +93,9 @@ untrue, the walk, and the definition of done.
 - **Public repository.** No real account, project, profile, bucket,
   role or person is named in a committed file. The fixtures use
   `111122223333`, `123456789012`, `example-project`,
-  `example-org/example-config` and personas on `example.invalid`.
+  `example-org/example-config` and personas on `example.invalid`;
+  and, as Google project numbers, `111111111111` and `222222222222`
+  (the operator's "A" of 2026-12-12).
 - **Tests assert what the operator meets** (Principle IX): a refusal,
   a count, a class, an exit code. Wording is asserted only where the
   contract fixes it: the seven lines, the refusals, the reasons.
@@ -124,10 +126,26 @@ may change any of them before the task that builds it.
 | K | A region is `off` only when both readings of research R4 say so; when they disagree it is `changing`. | T029, T047 |
 | L | A walk task's record is the date, the boxes walked, each box's pass or exit code in the recorder's own words, and the seven count lines. Nothing else from the walk is written (SC-006, FR-012). | T075 to T084 |
 | M | `/speckit-converge` runs before the walk, so that the operator walks converged code. A change to code or a committed table made during the walk is made in the main checkout, on `feature/002-inventory`, after T074 (the linked worktree is then detached; F10 at the analysis), and is followed there by T070 again and a converge run over that change. | T070, T071, T079 |
-| N | `scripts/Justfile` has one target beyond D1's five, `test-one`. | T005 |
+| N | `scripts/Justfile` has one target beyond D1's five, `test-one`. Amended 2026-12-12 at T097, on the operator's word ("keep format and lint"): it also has `format` and `lint`, so that formatting and the lint run go through `just` and never through the tools by hand. | T005 |
 | O | The script's environment is kept in a directory named for the checkout, so that the linked worktree and the main checkout do not share one editable install. | T005, T006 |
 | P | The quickstart's "Later" section (the re-take) is walked once now, since nothing else shows User Story 3 and SC-005 against the accounts. The operator may leave it to specification 001 instead. | T084 |
 | Q | An answer of kind `setting` that differs between two takes is listed apart, with `moved`, and is not a difference: the data model's Comparison counts resources only. | T032, T043 |
+| R | A `ref` in `decisions.yaml` or `shared.yaml` is a short word, `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`, though contracts/files.md asks only that it be present and unique: a refusal that repeats refs (`two decisions about the same thing: <ref> and <ref>`) then keeps its shape, and no ref carries a space or a line break to the terminal. A file with another `ref` is refused, exit 9. Taken after the review of part A (contract-F6); **kept by the operator's "A" of 2026-12-12**. | T011, T016, T017 |
+| S | A take's line files (`requests.jsonl` and the five others of its calls and resources) grow only in the run that made them: that run is the take, and a later run neither adds to nor rewrites them, as contracts/files.md says ("never, once the take has ended"). `classified/history.jsonl` grows by a line for each `accept`. Both grow through the store's one write function. Taken after the review of part A (contract-F1). | T009, T014, T048, T063 |
+| T | An operation the Service Authorization Reference lists under `Operations` with no `AuthorizedActions` is read as unmapped: the action of the same name under the service's prefix is used when the service's document has it, as for a service with no operation mapping. The real reference lists many operations that way; read strictly, they were all `not-proven` (99 before, 42 after). Taken at T021. | T020, T021 |
+| U | A Google API version named `preview` (Compute Engine ships one beside `v1`) is not stable, like `alpha` and `beta`: rule 5 reads every stable version, and `preview` is not one. Taken at T021. | T020, T021 |
+| V | `ec2:DescribeInstances` answers reservations; its items are the instances under `Reservations[].Instances`, each keeping its reservation's `ReservationId` in `other`. Taken at T044. | T027, T044 |
+| W | A Google sign-in belongs to a person or an account, not to a project: the probe's 401, or a sign-in that cannot be read, is `no session: gcp`; any other answer than 200 on the declared project (a 403) is `signed in to another account or project: gcp`. Taken at T040. | T026, T040 |
+| X | Whether a recorded value could have been listed is read from its form, by a fixed map from the identifier's form to the call that lists it (`i-` to `aws:ec2:DescribeInstances`, `vol-` to `aws:ec2:DescribeVolumes`, an IAM role's ARN to `aws:iam:ListRoles`, and so on). A recorded value not found is `recorded-not-found` only when that call answered (or answered empty) in the take; otherwise it is `record-only`. **For the operator to confirm.** Taken at T042. | T031, T042 |
+| Y | An item's identifier when the catalogue names none: for AWS the item's ARN, else `<Singular>Id`, `<Singular>Name`, `Id`, `id`, `Name`, `name`; for Google its `selfLink`, else a `projects/...` name, else `<Singular>Id`, `id`, `name`; else a keyed digest of the item, flagged. botocore's own retries are off, so each request is one line of `requests.jsonl`; the sender tries a throttled page again by the closed table's `retried` rows, five attempts at most. A Google call that takes a location is made once, with the wildcard `-`. **For the operator to confirm.** Taken at T044 and T045. | T027, T028, T044, T045 |
+| Z | A `state-files` line of `requests.jsonl` also carries the `bucket` and `key` it read (the records name them; neither is part of an answer, a header or a credential), so that `proof` can check the object against the records: with the data model's nine fields alone it could not. `take.json` also holds `places` (each with what its probe answered and the profile used) and `allowed` (the decisions file's allowances at the take), so that `proof` judges a take by what it was allowed and reads no operator file. Taken at T046 and T048. | T033, T046, T048 |
+| AA | `take.json` is written once, at step 9, since the store writes a take's files once; the take's start is its directory's name, made at step 4 by the first lines of `requests.jsonl`. A take stopped by the operator (Ctrl-C) writes `take.json` with no `ended`, reason `interrupted`; a take killed outright leaves no `take.json`, and a take with no `take.json` is unsettled. Taken at T048. | T034, T048 |
+| AB | Until T058 builds FR-010's findings, `take` and `compare` print `urgent: -` after the seven lines: no number is vouched for before it is computed. `progress:` is not printed yet. `compare` naming a take that does not exist, and `proof` with no take, exit 2 as a wrong command line. Taken at T048. | T034, T048 |
+| AC | Three points the rules need and the design leaves open. (1) A take's `unread.jsonl` is written once, so the decisions that cover its lines are written by each run of the rules: `classes-<n>.jsonl` holds one line for each resource, then one line for each line of `unread.jsonl`, `{"unread": n, "ref": ...}`, and **unread** is counted from the latest classification (from `unread.jsonl` when no classification has such lines). (2) "A kind this system never makes" has no table: a kind counts as one the system makes when, in the take, a record in the sense `made` names a resource of it, a resource of it carries a `csis_` mark, or `parents.yaml` names it; rule 7 writes "a kind this system never makes" for every other kind. (3) "A name this configuration gives" is read from the records (`meta-state/`: instance names, recorded hostnames, build names, image series, storage names), into `declarations.json` as `names`; the tree declares no instance, storage or image series in `cfg/`, and the system's build-name form is a pattern, so neither is matched. **For the operator to confirm.** Taken at T055 and T058. | T050, T055, T058 |
+| AD | `urgent-rules.yaml` is a mapping of `rules` (each entry as contracts/catalogue.md writes it) and `blind`: the contract's example sets a list and a key side by side, which one YAML document cannot hold. Each `open-to-the-world` line names a kind, and `urgent.py` holds the one check that reads it; a line whose kind has no check is a fault of the table. `billing-no-owner` does not fire on marks that were not readable: what was not read is not known to be missing, and `blind` says so. Taken at T054 and T056. | T051, T054, T056 |
+| AE | `classify` with no take prints seven dashes and `urgent: -` and exits 0 (nothing to classify); a take it names that does not exist exits 2. Its outside copy is made after the operator's files are read, before the take is judged settled. When step 10 of a settled `take` is refused (the mark, or a counted line's count), the take stays settled on disk and the refusal exits 9; `classify` runs it again once the cause is mended. `to-decide.yaml` is written on each run, empty when nothing awaits (the `to decide:` line is printed only when it holds an entry); each entry has its `ref` (`u-`, `p-` or `g-`, the take's id, a number), `why` empty, `on` the run's date, and its facts (evidence, creator, creation date, what the cloud said) as comments beside it. A part whose parent is not placed yet is `none`, rule 6, and is not listed in `to-decide.yaml`: it follows its parent. `confirm`, `unconfirmed` and `carried_from` stay T061's and T065's: until then `carried_from` is always none and no `confirm` entry is judged stale. Taken at T055 and T058. | T050, T053, T055, T058 |
+| AF | Points of User Story 3 the design leaves open. (1) `accept` applies the rules and the operator's two files once more, beside the classified inventory, and freezes that result (its unread lines with it) with the two files as they stand, so that the frozen classification and the frozen files always agree; it writes no new `classes-<n>.jsonl`. (2) For the take that is the classified inventory, the seven lines count its frozen classification, which changes only by `accept`; for any other take, its latest classification. (3) Accepting the take that already is the classified inventory writes nothing and exits 0 (nothing to accept); a take that is not the latest is refused first by `that is not the latest take`. In `N unclassified, N unconfirmed`, the first number counts `proposed`, `none` and resources with no classification, the second `unconfirmed`. (4) The classified inventory carries nothing over to itself: classifying the accepted take again is a plain run of the rules. A `place` decision comes before a carried class. A changed resource the rules only propose stays `proposed`; only a settled class by the rules is held `unconfirmed`. A `confirm` that confirms nothing (another take, a resource that did not change, one placed by a decision) is stale; decision D6's line for the latest take is never stale, and its count is the number of changed resources that were and stay "not this configuration's", whether or not single entries also name them. (5) `to-decide.yaml` gives each unconfirmed resource as a `confirm` entry (`c-`, the take's id, a number) with the names of the fields that changed, and D6's line with its count while any of those awaits. (6) `check`'s status line separates its reasons by ", "; with no take or an unsettled latest take, the reasons that are counts are not named. `teardown-list` prints the list's path on standard error as `teardown: <path>`, the contract's "the path"; the list is `{take, resources}`. | T060 to T065 |
+| AG | What a record's or a declaration's field can name (research R7, "A match is exact: an identifier, or a kind and a name"; FR-009). A value names a resource only in the value's own place: an ARN or a self link the resource whose identifier it is; a value of a form reading X knows only a resource of that call's kind; any other value only a resource of a kind its field names, by identifier, the identifier's last part or name. The fields and what each names are a table in `records.py` beside reading X's; a field with no line names nothing by a bare value. Taken at T091. | T091 |
 
 ## Records
 
@@ -153,6 +171,94 @@ copy's directory; never a `ref` or a `why` from the operator's files.
 | T005 | 2026-12-12: `scripts/Justfile` with `init`, `build`, `test`, `full-test`, `release` and `test-one` (reading N); the environment under `${XDG_CACHE_HOME:-$HOME/.cache}/account-inventory/` in a directory named for the checkout, its base name and the `cksum` of its path (reading O); `test` runs all four legs and fails if any failed. `just test` at the root exit 0 (the run of T004). Corrected 2026-12-12 after review (contract-P1-1): `uv run --no-sync` makes an empty environment when none exists, so `test` and `test-one` now first look the package up in the environment (`python -I`, `importlib.util.find_spec`) and, if it is not installed, print T006's refusal and exit 2 before any `uv run`. With an empty cache directory `just scripts/test` and `just scripts/test-one tests` each printed the refusal and exited 2, and no environment was made |
 | T006 | 2026-12-12: `scripts/inventory`, POSIX `sh`, mode 755, the same environment path as T005; with no environment it printed `refused: the environment is missing; run: just scripts/init` and exited 2; run from `/` it found the environment. `just test` at the root exit 0 (the run of T004). Corrected 2026-12-12 after review (contract-P1-1): the first version tested only that `bin/python` was executable, which an empty environment made by `uv run --no-sync` passes, and then failed with `No module named account_inventory`, exit 1. It now refuses unless the package is installed in the environment (`python -I`, `importlib.util.find_spec`, the package not run). Shown: no environment, exit 2 with the sentence; an empty environment made by `uv run --no-sync`, exit 2 with the sentence; the installed environment, run from `/`, passes the check. `just scripts/test` exit 1 as T007 records; `just test` at the root exit 0 (validate and public-safe, 275 files) |
 | T007 | 2026-12-12: `just scripts/init` exit 0 in about 10 seconds, its last line naming the environment outside the tree; a second run exit 0 (`uv sync --locked`). `scripts/uv.lock` written, 38 packages: `botocore` 1.44.23, `google-api-python-client` 2.204.1 (also `google-auth` 2.63.5, `PyYAML` 6.0.4, `pytest` 9.2.0, `ruff` 0.17.7, `pyright` 1.1.414). `python -m account_inventory` resolves from `/`. `just test` at the root exit 0 (validate and public-safe, 275 files): the gate let the lock through, no allowance needed. `just scripts/test` exit 1, by design: lint clean, 0 type errors, the fast tests collect no case (pytest exit 5) until T009, and the catalogue leg fails (no `account_inventory.__main__`) until T020 and T021 |
+| T008 | 2026-12-12: 35 files under `scripts/tests/` (`conftest.py` and 34 fixtures), nothing from an account. `fixtures/tree/`: `cfg/_config.yml` (id `Example Config Tree`), `cfg/runtime-builders.yml` (three runtimes: `111122223333`, `example-project`, and `123456789012`, which `bootstrap.yaml` does not name), `cfg/state-backends.yml` (one backend, for rule 3's bucket; beyond the task's list), `bootstrap.yaml` (`aws`, `gcp` with its `project_number`, `github`, each wanted), `meta-state/` (`lineage.yaml`, `instance-state.yaml`, `storage.yaml`, `storage-state.yaml` with one storage destroyed, `runtime-facts.yaml`, `state-locations.yaml` naming two workspaces), `generated/bootstrap/providers.tf` with a `backend` block; `fixtures/state/`: three state files named `*.json` (`managed` and `data` resources of both providers, two of the Okta providers); `fixtures/answers/`: AWS and Google lists of one page and of three, a truncated list of each, a `tag:GetResources` answer of three pages, an expired session and a throttled call of each, the probes and region readings, a `GetObject` answer with its entity tag (and the re-check, refused and missing), and `closed-table.json` (40 answers over every row of the closed table, 10 held, 3 held while probed, 21 retried, 2 the table does not hold); the AWS answers pass botocore's stubber validation; `fixtures/models/`: two small botocore models (one global), a small Service Authorization Reference (one service with an operation mapping, one without, and `mapping.json`), and API descriptions (stable, beta-only, and a list method with a query parameter `required: true`). Helpers: `make_checkout`, `write_take`, `make_fake_gh`, the three markers. `just scripts/test` exit 1 as expected: lint clean, 0 type errors, the fast tests collect no case (until T009), the catalogue leg fails (until T021). `just test` at the root exit 0 (validate and public-safe, 310 files), after one change: the gate's high-entropy rule refused two Google pool names holding the project number, which now hold the project id |
+| T009 | 2026-12-12: `scripts/tests/test_store.py` written first, 23 test functions, 38 cases with their parameters: the six refusals of exit 5 by their fixed sentences (not ignored; tracked, committed and staged; linked worktree; `CI` and `GITHUB_ACTIONS`; `generated/account-inventory`; no git root and a root without `cfg/_config.yml`), proving writes nothing, the one write function (owner-only files and directories; `..`, a link leading out to a directory and to a file, absolute paths elsewhere, all refused), ten take files created new and never written again, six views replaced whole, `README.txt` and `key` written once (bytes, inode and time unchanged) and the key random, and the scan that fails when a module removes a file or a directory (with a case proving the scan sees `os.remove`, `shutil.rmtree`, `Path.unlink`). The cases ask `store.open_store(cwd, environ)`, a refusal carrying `code` and `sentence`, and the store's `path` and `write(target, data)`. `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's one error is `"store" is unknown import symbol`; the fast tests stop at collection on `cannot import name 'store'`; the catalogue leg fails until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 311 files) Corrected 2026-12-12 after review (contract-F1): the store could only create a file once or replace a view, so the second `accept` could not add its line to `classified/history.jsonl` ("only grows"), and `requests.jsonl` could not be written line by line, "before its answer is read". Added 9 test functions, 27 cases: `history.jsonl` grows by a line for each of three runs and is never rewritten; each of the six take line files (`requests.jsonl`, `calls.jsonl`, `empty-answers.jsonl`, `unread.jsonl`, `resources.jsonl`, `settings.jsonl`) grows in the run that made it, and a later run neither adds to it nor rewrites it; a file written whole, or already there, does not grow; nine files that do not grow are refused a line (`take.json`, `records.json`, `classes-1.jsonl`, `to-decide.yaml`, `classified/current`, a frozen `classes.jsonl`, `decisions.yaml`, `README.txt`, `key`); a line must be whole; a link leading out, or to `key`, is refused; and growing is refused through a link to a directory outside and in the outside copy. Seen failing first: 29 failed (the 27, and the two extended cases), all on the unknown keyword `append`. This task's words "created new and never opened for writing again" conflict with contracts/files.md ("never, once the take has ended"; "`history.jsonl` only grows"): reported, see "Faults reported" below |
+| T010 | 2026-12-12: the outside copy written first in `scripts/tests/test_store.py`, 10 test functions, 12 cases: the three copied to a new `<copy_to>/<YYYY-MM-DDTHH-MM-SS>/`, files for the owner alone; no directory when nothing changed; a change to each of `decisions.yaml`, `shared.yaml` and `classified/current` makes a new copy and the earlier one stays byte for byte; no take, class or other store file in a copy (three files, no directory); a third target refused by the write function after a copy; a relative `copy_to`, one inside the checkout, one inside another repository and one that does not exist (reading F: not made) each refused with nothing copied; with no `copy_to` standard error is exactly `no outside copy: settings.copy_to is not set` and the store is unchanged; nothing restored from the copies, neither over a store that differs nor into a store whose operator's files are gone. The cases ask the store's `copy_outside(copy_to)`, given the directory or `None`. `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's one error is `"store" is unknown import symbol`; the fast tests stop at collection on `cannot import name 'store'`; the catalogue leg fails until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 311 files) |
+| T011 | 2026-12-12: `scripts/tests/test_classify.py` written first, 10 test functions, 65 cases, over files written as the operator writes them (`on:` unquoted). Reads: a whole file with both settings, the five kinds and the three `unread` forms; both settings optional; a file of its version alone; the `resource` form for each of its three reasons; `teardown` `approved` and `not approved`; `shared.yaml` by identifier and by kind and name. Refused, exit 9, `decisions.yaml does not read: line N` (N a line of the file): 40 cases, among them no `version`, an entry without `ref`, `why` or `on`, a `ref` twice, `settings` with a `ref`, a sixth kind, a file that is not YAML, `copy_to` relative, inside a working tree and not existing (readings E and F), an `allow` off the would-bill list, the `call` form for the three resource reasons, the `resource` form for other reasons, the counted form for `would-bill` and the three, mixed forms, a decision other than `accept`, the five class rules and `teardown`, `confirm` without `take` or with `all_of_class` other than "not this configuration's", `urgent` with another rule or decision. `two decisions about the same thing: <ref> and <ref>`, 5 cases, the sentence holding no resource. `shared.yaml does not read: line N`, 10 cases. Neither file opened for writing (both read-only, in a read-only folder; bytes and time unchanged). The cases ask `classify.read_decisions(path, would_bill=...)` and `classify.read_shared(path)`. `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's two errors are `"store"` and `"classify" is unknown import symbol`; the fast tests stop at collection on those two imports; the catalogue leg fails until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 312 files) |
+| T012 | 2026-12-12: `scripts/tests/test_cli.py` written first, 17 test functions, 69 cases, in scratch checkouts whose environment reaches no cloud and no GitHub (no profile or key, sign-in files and `INVENTORY_GH` pointed at nothing, a proxy that goes nowhere). The seven lines, all seven, in order: counted from the latest classification of the latest take, each `N` whole, `differences: -` with no classified inventory and a whole number with one, every `N` a dash with no take and when the latest take is unsettled. Standard error checked line by line against the contract's shapes (a path inside the store, a refusal's code its own, `check: failed:` reasons named and never counted, no `progress:` when it is not a terminal), and no marker string and no count of "not this configuration's" on either stream. `refuse` prints each of 20 filled sentences of the closed list with its code; a sentence off the list exits 70 unprinted. A wrong command line exits 2 (8 cases); CI is refused first by all eight subcommands (16 cases, with a store fault beside it); the store's proofs next for the seven but `catalogue`; a fault exits 70 with no marker and no traceback; the launcher with no environment exits 2 with T006's sentence (it passes on T006's launcher once the file collects); `check` with no take, a refusal repeating only the refs, and the leak test over `classify`, `compare` (both forms), `check`, `teardown-list` and `accept` fail until those subcommands are built (T034, T053, T062). The cases ask `cli.main(argv)`, `cli.print_seven_lines(store)` and `cli.refuse(code, sentence)`. `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's four errors are the unknown import symbols `store` (twice), `classify` and `cli`; the fast tests stop at collection on those imports; the catalogue leg fails until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 313 files) Corrected 2026-12-12 after review (safety-F7): the launcher case ran `scripts/inventory check` with the working directory left at the real checkout; it now runs from a scratch directory under `tmp_path`, with `GIT_CEILING_DIRECTORIES` there, so a regressed guard could not reach the real tree |
+| T013 | 2026-12-12: `scripts/tests/test_catalogue.py` written first, 22 test functions, 55 cases, over T008's small models and tables written in the case (overrides, would-bill, not-a-listing), with no network. AWS: the 17 operations named as a reading with no required input are in (`CreateWidget` and `GetWidget` out); `send` for each of the 17 (9 `yes`, 2 `not-proven`, 1 `would-bill`, 5 `excluded`: not-a-listing, a write, permissions, tagging, one action of two that writes); the proof's actions and level, the same name under the prefix `mapping.json` gives where a service has no operation mapping; `excluded` carrying the not-a-listing reason; answer kinds `resources`, `history` and `scoped` (with its parameter) from the overrides and `setting` by rule; every entry's keys, scope, paging (`model`, `token`, `none`), `items_at` and `sensitive`; an override line refused without `why`, `source` or `read_on`, or writing `resources`, `setting`, `tags` for a call that is not `tag:GetResources`, or an unknown kind, and giving `offerings`, `view` and `caller`. Google Cloud: the 8 methods the rule keeps (both stable versions, the newest beta of an API with no stable one, `aggregatedList` over `list`) and 8 it leaves out (a required query parameter, POST, not named list, a deeper path, beta only, an older beta, the narrower list, a get); keys, `send`, `GET` proof and three scopes. `build` gives the same bytes twice; `verify --offline` matches without the reference, and names the committed file that differs; the subcommand prints `catalogue: matches` (exit 0) and `catalogue: differs: <file>` (exit 1), makes none of the store's proofs (a plain directory, a store not ignored, a linked worktree) and refuses in CI (reading G). The cases ask `catalogue.Sources`, `derive_aws`, `derive_gcp`, `build`, `verify(..., offline=...)`, `pinned_sources` and `cli.main`. `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's six errors are the unknown import symbols `store` (twice), `classify`, `cli` (twice) and `catalogue`; the fast tests stop at collection on those imports; the catalogue leg fails until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 314 files) Corrected 2026-12-12 after review: 4 test functions, 7 cases added. contract-F3: an override's `action` on a service with no operation mapping, for an operation whose same-name action the document lacks (`aws:gizmos:GetGizmoAccount` mapped to a Read action gives `yes`, to a Write action `excluded`); seen failing first (`not-proven`). tests-F1: a `bills` line naming a call the catalogue does not hold is refused (`ValueError`) as the overrides and not-a-listing lines already were: an AWS call not in the models, an AWS call with a required input member, a Google method left out by C6 and a `list` that `aggregatedList` replaces; seen failing first; a line for a whole service (`aws:<service>:*`) and `state-files` are not refused |
+| T014 | 2026-12-12: `scripts/account_inventory/store.py`, the only writer. `open_store(cwd, environ)` makes the proofs before any write, in order: `CI` or `GITHUB_ACTIONS` set; the root from `git rev-parse --show-toplevel` (absolute, holding `cfg/_config.yml`); the main checkout (`--git-dir` equal to `--git-common-dir`); `generated/account-inventory` absent; `git check-ignore -q` on a path in the store; `git ls-files -z _private` empty; each failure raises `Refusal` with exit 5 and the contract's sentence, and nothing is written. `Store.write(target, data)` is the one write function: the target resolved, links followed, refused (`WriteRefused`, a fault) outside the store or the outside copy's directory; directories made `0700`, files created `0600` with `O_EXCL` and `O_NOFOLLOW`; only the views (`to-decide.yaml`, `urgent.json`, `comparison*.json`, `findings.json`, `proof.json`, `classified/current`, `teardown/teardown-<take-id>.json`) are replaced whole, by a file written beside them in the store and renamed over them; the first write of a run into the store writes `README.txt` and a random `key` (`secrets.token_hex(32)`) when they are not there. The layout's paths and `new_take_id` (`YYYYMMDDTHHMMSSZ`, UTC). No call that removes a file or a directory. `just scripts/test-one tests/test_store.py`: 50 passed, T009's 38 among them (T010's 12 pass too: `copy_outside` was written in the same file in this step; see T015). `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's four errors are the unknown import symbols `classify`, `cli` (twice) and `catalogue`; the fast tests stop at collection on those imports; the catalogue leg fails until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 315 files) Corrected 2026-12-12 after review (contract-F1): `Store.write(target, data, append=True)`, through the same function, adds whole lines (the data ends in a newline) with `O_APPEND` and `O_NOFOLLOW`, to a plain file for the owner alone: `classified/history.jsonl`, made when it is not there; a take's line file, made by the first such call and grown afterwards only by the same run (reading S); refused before anything is written for every other file, for a file already there that this run did not make, and in the outside copy. `just scripts/test-one tests/test_store.py`: 77 passed |
+| T015 | 2026-12-12: `Store.copy_outside(copy_to)` in `scripts/account_inventory/store.py`, given the directory or `None` (it reads no setting). With `None` it prints `no outside copy: settings.copy_to is not set` on standard error and does nothing. Otherwise `copy_to` must be absolute, an existing directory, and one where `git rev-parse --git-dir` does not answer, else `WriteRefused` and nothing copied (not made when missing, reading F). The three (`decisions.yaml`, `shared.yaml`, and `classified/current`'s take id as `current`), each when present, are compared with the latest copy by name (read only to compare); when they differ, a new `<copy_to>/<YYYY-MM-DDTHH-MM-SS>/` (UTC) is written through the one write function, whose allow-list then holds the store and that directory alone; files `0600`, the directory `0700`, created new; earlier copies untouched; nothing read back into the store. One fault found in T010's own case and fixed in the test, not the module: `test_the_inventory_itself_is_never_copied` counted the frozen `classified/<take-id>/decisions.yaml` and `shared.yaml` as inventory, though its fixture gives them the same bytes as the live files the copy must hold byte for byte; the case now takes the frozen `classes.jsonl` for the classified inventory. `just scripts/test-one tests/test_store.py`: 50 passed, T010's 12 among them. `just scripts/test` exit 1, for the expected reason only (as T014: four unknown import symbols, collection stopped, the catalogue leg). `just test` at the root exit 0 (validate and public-safe, 315 files) |
+| T016 | 2026-12-12: `scripts/account_inventory/classify.py`, the reader of the operator's two files (reading A): `read_decisions(path, *, would_bill=...)` gives `Decisions` (`settings` with `aws_profile` and `copy_to`, each `None` when absent, and the lists `allow`, `unread`, `place`, `confirm`, `urgent`), `read_shared(path)` gives `Shared`; each entry an `Entry` with `kind`, `ref`, `why`, `on`, `line` and its other `fields`. The files are read as YAML nodes (PyYAML's safe loader, opened for reading alone), so a key stays as written (`on`) and every fault names its line: `decisions.yaml does not read: line N` or `shared.yaml does not read: line N`, exit 9, also for the faults without a sentence of their own (reading E: `copy_to` relative, missing (reading F) or where `git rev-parse --git-dir` answers; a class or `teardown` not allowed; an `unread` form or reason not allowed; a key outside an entry's form; a key twice). A ref is unique in the file and a short word (`[A-Za-z0-9][A-Za-z0-9._-]{0,63}`, so a refusal keeps its shape). `two decisions about the same thing: <ref> and <ref>` for two entries of one kind about one call (`allow`), resource (`place`, `unread` by resource), finding (`urgent`), take and reason (`unread` counted), call and reason with regions that meet, or take and resource (`confirm`); an overlap only a take can show is left to the rules (T050, T061). The rules themselves are T055's. `just scripts/test-one tests/test_classify.py`: 65 passed, all of T011's. `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's three errors are the unknown import symbols `cli` (twice) and `catalogue`; the fast tests stop at collection on those imports (115 cases collected beside them); the catalogue leg fails until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 316 files) Review (contract-F6): the format of a `ref` (`[A-Za-z0-9][A-Za-z0-9._-]{0,63}`) is this task's, not the contract's; kept, and taken as reading R for the operator to confirm |
+| T017 | 2026-12-12: `scripts/account_inventory/cli.py` and `scripts/account_inventory/__main__.py` (which calls `cli.main`). The parser of the eight subcommands (`take [--session-wait M] [--workers N]`, `classify [--take]`, `compare [--take] [--against]`, `accept TAKE-ID`, `check`, `proof [--take] [--wait M]`, `teardown-list`, `catalogue build|verify [--offline]`; take ids checked as `YYYYMMDDTHHMMSSZ`); a wrong command line exits 2 and prints nothing, since no line of argparse's is a shape the contract allows (no `--help`). `print_seven_lines(store)` prints the seven lines from the latest take's latest `classes-<n>.jsonl`: the four classes and `unclassified` (no settled class) over the take's resources, `unread` the unread outcomes no decision's `ref` covers, `differences` `0` when the latest take is the classified one, the comparison's number when `comparison.json` stands beside the classified inventory, else `-`; every value `-` with no take or an unsettled one. `refuse(code, sentence)` prints `refused: <sentence>` and exits with the code; a sentence off the closed list, or under another code, exits 70 unprinted. `main`: CI refused first for every subcommand, then `store.open_store` for all but `catalogue` (reading G); a `Refusal` goes through `refuse`; any other exception exits 70 and prints nothing. The subcommands themselves are not built yet and exit 70 (`catalogue` until T020; the others until their tasks); `scripts/inventory catalogue verify --offline` exit 70, no `_private` made. `just scripts/test-one` over `test_store.py`, `test_classify.py`, `test_cli.py`: 182 passed, 2 failed by design (`check` with no take, T034; the refusal repeating only the refs, through `classify`, T053); the leak test over the offline subcommands passes for now only because they print nothing (exit 70) until built. `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's one error is the unknown import symbol `catalogue`; the fast tests stop at collection on that import (184 cases collected beside it); the catalogue leg exits 70 until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 318 files) |
+| T018 | 2026-12-12: `scripts/account_inventory/data/not-a-listing.yaml`, 6 lines, each with `call` (the catalogue's form `aws:<botocore service>:<Operation>`) and `why`: `aws:sts:GetSessionToken` and `aws:sts:GetScopedCredentials` (the two STS operations of the pinned botocore 1.44.23 that return credentials and pass rules 1 and 2; `GetFederationToken`, `GetDelegatedAccessToken` and the `AssumeRole` family need input and are out by rule 2), `aws:ecr:GetAuthorizationToken`, `aws:ecr-public:GetAuthorizationToken`, `aws:secretsmanager:GetRandomPassword`, `aws:iot:GetRegistrationCode`; each checked in the pinned models to be named as a reading with no required input. `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's one error is the unknown import symbol `catalogue`; the fast tests stop at collection on that import (184 cases collected beside it); the catalogue leg exits 70 until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 319 files) Corrected 2026-12-12 after review (contract-F4): the six lines were the task's names alone. A scan of the pinned botocore 1.44.23 (rules 1 and 2, then the operations' names and the members of their answers) found seven more operations that hand out credentials or make something up: `aws:lakeformation:GetTemporaryDataLocationCredentials`, `aws:redshift:GetClusterCredentialsWithIAM`, `aws:redshift-serverless:GetCredentials`, `aws:waf:GetChangeToken`, `aws:waf-regional:GetChangeToken`, `aws:kinesis-video-archived-media:GetHLSStreamingSessionURL` and `GetDASHStreamingSessionURL` (a URL carrying a session token). Each added with its reason, 13 lines in all, left out whatever the reference rates it (the conservative reading); T021 reads their levels in the fetched reference. Offline over the pinned packages the 13 are all held by rules 1 and 2 and marked `excluded` |
+| T019 | 2026-12-12: `scripts/account_inventory/data/would-bill.yaml`, `bills` 12 entries and `not_priced` empty (T089's), each with `call`, `price`, `source`, `read_on` 2026-12-12; every price read that day on the public pricing page named as its source, with no account (US East (N. Virginia) figures; where a page draws its table from its own price data, the figure that table shows). `aws:ce:*` $0.01 for each request (https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/); `aws:s3:ListBuckets` $0.005 per 1,000 LIST requests (S3 Standard's rate, which LIST pays in every storage class), `aws:s3:ListDirectoryBuckets` $0.00113 per 1,000 (S3 Express One Zone's PUT, COPY, POST, LIST rate) and `state-files` $0.0004 per 1,000 GET requests (https://aws.amazon.com/s3/pricing/; the S3 list rate confirmed, as the task asked); `aws:kms:*` $0.03 per 10,000 requests beyond 20,000 a month free (https://aws.amazon.com/kms/pricing/); `aws:secretsmanager:*` $0.05 per 10,000 API calls (https://aws.amazon.com/secrets-manager/pricing/); `aws:sqs:*` $0.40 per million beyond 1 million a month free (https://aws.amazon.com/sqs/pricing/); `aws:sns:*` $0.50 per million beyond the first million (https://aws.amazon.com/sns/pricing/); `aws:cloudwatch:*` $0.01 per 1,000 API requests beyond 1 million a month (https://aws.amazon.com/cloudwatch/pricing/; the page prices every API request, so the whole service is held, the metric and dashboard calls among them); `aws:glue:*` $1.00 per million Data Catalog requests beyond the first million (https://aws.amazon.com/glue/pricing/; the page does not say which listing calls are Data Catalog requests, so every Glue listing call is held: the conservative reading, which sends nothing that may bill); `gcp:storage.v1:storage.buckets.list` and `gcp:storage.v1:storage.projects.hmacKeys.list` $0.005 per 1,000 Class A operations (Standard storage, single region; $0.01 dual- or multi-region), 5,000 a month free in three US regions; the page lists both methods as Class A (https://cloud.google.com/storage/pricing; the Cloud Storage list rate confirmed). `just scripts/test` exit 1, for the expected reason only: lint clean; the type-check's one error is the unknown import symbol `catalogue`; the fast tests stop at collection on that import (184 cases collected beside it); the catalogue leg exits 70 until T020 and T021. `just test` at the root exit 0 (validate and public-safe, 320 files) |
+| T020 | 2026-12-12: `scripts/account_inventory/catalogue.py` and the `catalogue` subcommand in `scripts/account_inventory/cli.py`; no network used (`catalogue build` not run: T021). `Sources(botocore_data, discovery, reference, data)`; `pinned_sources()` (the pinned botocore's `data`, `googleapiclient`'s `discovery_cache/documents`, the reference's public address, the package's `data/`). `derive_aws`: botocore's own loader over `botocore_data` alone (no default or user search path); rule 1 (`List`, `Describe`, `Get`), rule 2 (no required input member); the proof from the Service Authorization Reference (the operation's `AuthorizedActions` by SDK name and method; with no operation mapping the action of the same name under the prefix `mapping.json` gives; an override's `action` for a call the reference does not map), its level `List`, `Read`, `Write`, `Permissions management` or `Tagging` from the action's properties, None when an action is not found; `send` in order: `excluded` (not-a-listing, its reason in `send_why`; or an action that writes, manages permissions or tags), `not-proven`, `would-bill` (exact call or `<service>:*`, the price in `send_why`), `yes`; `scope` `global` when the aws partition of `endpoints.json` marks the endpoint prefix not regionalised or an override says `global`; `paging` `model` (paginators), `token` (an output member holding Token or Marker that the input takes, the names kept in `tokens`), `none`; `items_at` the paginator's result key or the first top-level list; `setting` by rule when the answer has no top-level list; `sensitive` over every shape the answer reaches; an override line's `why`, `parameters`, `identity`, `lists_what` copied. `derive_gcp`: every stable version, else the newest prerelease; `list`/`aggregatedList`, GET, path parameters only the project (`project`, `projectId`, or `parent`/`name` of `projects/[^/]+`) and at most one location (`parent`/`name` of `projects/[^/]+/locations/[^/]+`, `region`, `zone`), no query parameter with `required: true`; `aggregatedList` over `list` in one collection; proof `{http: GET}`. Table rules (each a `ValueError`): an override line without `call`, `why`, `source` or `read_on`, a key off the contract's list, a kind other than the six, `tags` but for `aws:resourcegroupstaggingapi:GetResources`, `scoped` with no `parameters`, `lists_what` but for `view`, a call twice or not in the catalogue; a not-a-listing line other than `call` and `why`, or naming a call rules 1 and 2 do not keep; `would-bill.yaml` other than `bills` and `not_priced` with their keys. Files written sorted (`indent=2`, keys sorted). `verify(offline=True)` (or with no reference) takes each AWS operation's actions and level from the committed catalogue and derives the rest again. The reference is read into memory, never to disk; nothing in the module removes a file. The subcommand: `build` prints nothing, exit 0; `verify` prints `catalogue: matches` (exit 0) or `catalogue: differs: <file>` for each file (exit 1). `just scripts/test-one tests/test_catalogue.py`: 55 passed, all of T013's. `just scripts/test` exit 1, for the expected reasons only: lint clean; 0 type errors; the fast tests 237 passed, 2 failed by design (`check` with no take, T034; the refusal repeating only the refs, through `classify`, T053); the catalogue leg prints `catalogue: differs:` for both files, which do not exist until T021. Offline, over the pinned packages and no reference, the rules keep 2,698 AWS operations in 384 services (botocore 1.44.23; research: 2,692 in 383 on 1.44.19), 307 `setting`, paging 1,840 `model`, 386 `token`, 472 `none`, 219 `sensitive`; and 1,027 Google Cloud methods in 161 APIs (research's floor: 872 in 145); T021 records the figures with the reference. `just test` at the root exit 0 (validate and public-safe, 321 files) Corrected 2026-12-12 after review. contract-F3: with no operation mapping, the action of the same name is used only when the service's document has it; otherwise none is found, and an override's `action` maps the call (before, the same-name action was always given, so an override's `action` was never read and the call stayed `not-proven`). tests-F1: `derive_aws` and `derive_gcp` refuse a `bills` line that names a single call the catalogue does not hold (not `<service>:*`, not `state-files`). Over the committed tables this refuses `gcp:storage.v1:storage.buckets.list`, which rule C6 leaves out (its query parameter `project` is required): `catalogue verify --offline` now exits 70 rather than printing `catalogue: differs:`, until the operator settles the fault reported below. `just scripts/test-one tests/test_catalogue.py`: 62 passed, 1 failed by design (T089's offline test) |
+| T089 (its offline test only) | 2026-12-12, after review (contract-F2, safety-F1, tests-F2): in `scripts/tests/test_catalogue.py`, `test_every_committed_catalogue_service_has_a_bills_entry_or_a_not_priced_line`, over the committed `data/would-bill.yaml`, `aws-catalogue.json` and `gcp-catalogue.json`, no network. A service is a catalogue id before its last colon (`aws:<service>`, `gcp:<api>.<version>`), and it is covered by any `bills` line of that service (a call or `<service>:*`) or a `not_priced` line naming it. Recorded failing: `aws-catalogue.json is not committed yet (T021)`. T089 stays unticked: its price lists are read after T021. After every correction of this review: `just scripts/test` exit 1, for the expected reasons only: lint clean; 0 type errors; the fast tests 271 passed, 3 failed by design (this test; `check` with no take, T034; the refusal repeating only the refs, through `classify`, T053); the catalogue leg exits 70 (the committed `would-bill.yaml` line refused, fault (2) below; the catalogues are not there until T021). `just test` at the root exit 0 (validate and public-safe, 321 files) |
+| Faults reported (Phase 2 part A review) | 2026-12-12, reported to the operator, no design file edited. (1) contract-F1: T009's "created new and never opened for writing again" against contracts/files.md's "never, once the take has ended" and "`history.jsonl` only grows"; the store follows files.md (reading S). (2) safety-F3, tests-F1: rule C6 (contracts/catalogue.md, research R3) leaves out a method with a required query parameter, and Cloud Storage's `storage.buckets.list` (path `b`) takes the project as one, so the catalogue never lists a bucket, while decision C3 puts that call on `would-bill.yaml` for certain; one way, for the operator: C6 takes a required query parameter that is the project (`project`, `projectId`) as it takes the path's project. Until then the committed `would-bill.yaml` line is refused by `catalogue` (T020's record). (3) safety-F8: the fixtures use the Google project numbers `111111111111` and `222222222222`, which the working rules' placeholders do not name; the operator to approve them or name one |
+| Decision on fault (3) | 2026-12-12, the operator: "A". `111111111111` and `222222222222` are the Google project-number placeholders, added to the working rule "Public repository"; the fixtures are unchanged |
+| Decision on fault (2) | 2026-12-12, the operator: "A". Rule C6 takes a required query parameter named `project` or `projectId` as the project, filled with the configuration's project id when sent; written into contracts/catalogue.md (the Google rule) and research R3 rule 4 as the operator's decision A of 2026-12-12 (a design-file edit on the operator's word). Of the 612 API descriptions the pinned `google-api-python-client` ships, only `storage.buckets.list` has such a parameter. `catalogue.py`'s `_gcp_scope` follows; the fixture `boxes.v1.json` and two cases in `test_catalogue.py` hold it (the bucket list in, a list that also needs a bucket left out): `just scripts/test-one tests/test_catalogue.py` 64 passed, 1 failed by design (T089's offline test, until T021) |
+| T021 | 2026-12-12: `scripts/inventory catalogue build` read the Service Authorization Reference over the network with no account and wrote both catalogues. Two faults of `catalogue.py` found against the real reference and fixed, each with its fixture and case: the real `mapping.json` nests the names as `SDK.Python.Boto3.<service>.service` (the fixture had assumed a flat map; `_boto3_prefixes`); and reading T (an operation listed with no `AuthorizedActions`). Reading U. AWS, botocore 1.44.23: 2,698 operations in 384 services (research: 2,692 in 383 on 1.44.19); levels List 1,793, Read 855, Write 8, none found 42; `setting` 306 after T022 (307 by rule; `iam:GetUser` is `caller`; research: 304); paging `model` 1,840, `token` 386, `none` 472 (research: 1,837 and 391); `sensitive` 219; `global` 168. Google Cloud, `google-api-python-client` 2.204.1: 913 methods in 161 APIs (research's floor: 872 in 145; T020's offline 1,027 came before reading U). `send` after T024: AWS `yes` 2,492, `would-bill` 147, `not-proven` 42, `excluded` 17 (13 not a listing, 4 an action that can write); Google `yes` 892, `would-bill` 21. `just scripts/test`: the catalogue leg prints `catalogue: matches`. `just test` at the root: first refused by the public-safe gate ("Fault reported (Phase 2 part B)"); after the operator's allowance, exit 0 (validate and public-safe, 327 files) |
+| T022 | 2026-12-12: `scripts/account_inventory/data/aws-overrides.yaml`, 348 lines, each with `why`, `source` (the operation's page, `https://docs.aws.amazon.com/goto/WebAPI/<uid>/<Operation>`) and `read_on` 2026-12-12. The candidates, from `aws-catalogue.json`: 468 operations whose names end in one of 42 words (`Jobs` 85, `Versions` 38, `Types` 33, `Templates` 33, `Event` 31, `Recommendations` 20, `Events` 18, `Status` 18, `Offerings` 14, `Reports` 13, `Usage` 12, `History` 12, `Executions` 10, and 29 more, each under 10: `Insights`, `Findings`, `Options`, `Report`, `Statuses`, `Metrics`, `Regions`, `Catalog`, `Blueprints`, `Available`, `Limits`, `Locations`, `Runs`, `Products`, `Statistics`, `Activities`, `Zones`, `Quota`, `Supported`, `Pricing`, `Offering`, `Categories`, `Capabilities`, `Engines`, `Logs`, `Features`, `Prices`, `Quotas`, `Languages`), and 45 with an optional owner or scope parameter: 506 in all (research: 344 and 59, with its own words). Each judged on the operation's own text in the pinned botocore (the API reference's text); 343 got a line, 163 none (a list of things the account made, or text that did not confirm). By kind: `history` 183, `offerings` 121, `scoped` 21, `view` 18 (each naming the call that lists what it reports on, checked to be in the catalogue), `caller` 1 (`iam:GetUser`), `tags` 1 (`aws:resourcegroupstaggingapi:GetResources`, the catalogue's id for `tag:GetResources`). The design's lines all there: `scoped` `ec2:DescribeImages` `Owners=[self]`, `ec2:DescribeSnapshots` `OwnerIds=[self]`, `iam:ListPolicies` `Scope=Local`; `ec2:DescribeInstanceTypes` offerings; `ec2:DescribeSpotPriceHistory` history; `ec2:DescribeInstanceStatus` view of `ec2:DescribeInstances`; `s3:ListBuckets` `global`; `glue:GetConnections` `HidePassword=true`; `ec2:DescribeRegions` `AllRegions=true` (offerings). `scoped` only where the reference names the value that limits the answer to the account and the default does not already (an `IncludeShared` that defaults to false, or an owner that defaults to the account's own, got no line); an owner parameter with no documented value (`apigatewayv2:ListPortalProducts`, `medialive`'s `Scope`, `workspaces:DescribeApplications`, `redshift:DescribeEndpointAccess`, `codeguru-reviewer`, `iam:ListDelegationRequests`) got none. One `action`: `s3:ListDirectoryBuckets` maps to `s3express:ListAllMyDirectoryBuckets`, which the operation's text names and the reference has at level List; it is now proven. `aws:cognito-sync:ListIdentityPoolUsage` reports on identity pools whose own list needs input and is not in the catalogue: left a `resources` call, so the pools still show. Seen, not changed: `aws:personalize-runtime:GetRecommendations` and `GetActionRecommendations` are in the catalogue as readings (level Read) with no required input; sent with none, they are refused by the service (a campaign or recommender is needed). `just scripts/test` exit 1, for the expected reasons only: lint clean; 0 type errors; the fast tests 276 passed, 2 failed by design (T034, T053); `catalogue: matches` |
+| T023 | 2026-12-12: `scripts/account_inventory/data/gcp-overrides.yaml`, 291 lines, each with `why`, `source` (the API's documentation link from its discovery document) and `read_on` 2026-12-12. The candidates, from `gcp-catalogue.json`: the list methods whose collection's name matches one of 59 patterns for offerings (types, versions, `locations`, `regions`, `zones`, tiers, shapes, character sets, descriptors and the like), histories (operations, jobs, builds, batches, runs, executions, findings, occurrences, histories, traces and the like) or reports (`usableSubnetworks`, discovered things, insights): 327. Each judged on the method's description in the pinned discovery document; the 105 operations methods and 96 locations methods by their answer's shape as well (`ListOperationsResponse`, `ListLocationsResponse`), since Dialogflow's six carry no description. By kind: `history` 146 (105 operations), `offerings` 144 (96 locations), `view` 1 (`container`'s `usableSubnetworks.list`, of `compute.subnetworks.aggregatedList`); 36 got no line (things the project made: Cloud Run and Scheduler jobs, custom images, custom roles, rules, templates; or a mix, as Vertex AI's voices, custom with Google's). `just scripts/test` as T022 |
+| T089 | 2026-12-12, with no account. AWS's Price List index named 276 offers; each of 50,000,000 bytes or less read whole, seven larger ones in their US East (Ohio) file. An offer prices requests when a product whose `productFamily` is exactly `API Request` has an on-demand price above zero: 19 offers (listed in `would-bill.yaml`'s head). A catalogue service matched to its offer by the offer's service name against the model's full name, by hand where they differ (Pricing Calculator, Systems Manager, Keyspaces, Managed Service for Prometheus, Payment Cryptography), and the data-plane and streams services with their offer. Amazon EC2's offer (9.2 GB; 442 MB for US East (Ohio)) was read in its 72 smallest region files of 108 (Local and Wavelength Zones, and Asia Pacific (Taipei), 52.2 MB: over the 50,000,000 bytes used for the others, which I note); none has an `API Request` product; its one request-priced family, `EBS direct API Requests`, is the EBS direct APIs, none in the catalogue (each needs a snapshot id); the 36 larger region files were not read, so EC2's `not_priced` line says so. Google: each catalogue API's pricing page read for a price on the API's own requests. `bills` 36 (T019's 12, then 14 AWS and 10 Google by rule), `not_priced` 524. The offline test passes. `just scripts/test` as T022. `just test` at the root: refused by the gate, then exit 0 after the allowance (below) |
+| T024 (built; checkpoint not passed) | 2026-12-12: `scripts/inventory catalogue build` again (37 seconds, the reference over the network): both catalogues carry T022's and T023's kinds and T089's entries; AWS kinds `resources` 2,047, `setting` 306, `history` 183, `offerings` 121, `scoped` 21, `view` 18, `caller` 1, `tags` 1; Google `resources` 622, `history` 146, `offerings` 144, `view` 1; `send` as T021's record. The checkpoint does not pass: `just scripts/test` exit 1 (the two by-design failures of T034 and T053, which pass only when those subcommands are built), so `just scripts/full-test`, which runs `test` first, has not reached its online leg; and `just test` at the root, first refused by the gate, exit 0 after the allowance (327 files) | Passed 2026-12-12 at T066's run and T070's second run, once every subcommand was built: `just scripts/test` passed whole (676 passed, 0 failed, 0 skipped), `just scripts/full-test` passed (`catalogue: matches` against the public reference), and `just test` at the root passed over `scripts/account_inventory/data/` (T100) |
+| Fault reported (Phase 2 part B) | 2026-12-12, reported to the operator, nothing allowed and no file reshaped to pass. `just test` at the root: `public-safe: REFUSED -- 28 findings in 327 files`, every one the soft rule `high-entropy` (forty or more letters, digits and slashes holding all three) on a public web address: 11 `goto/WebAPI` pages in `aws-overrides.yaml` whose version date and long operation name join (`15/DescribeCapacityBlockExtensionHistory`), 5 Price List offer addresses in `would-bill.yaml` (`0/aws/AWSElementalMediaStore/current/index`), and the same 12 times in `aws-catalogue.json`, which copies a price's source into `send_why`. The remedy T007 names: an allowance by decision in `cfg/_config.yml` (`public_safe.allow`), on the operator's word, followed by `just config-drift`, which reaches the accounts and is otherwise not run before the walk |
+| Decision on the gate (Phase 2 part B) | 2026-12-12, the operator: "allow the three data files". Three `path:` entries added to `public_safe.allow` in `cfg/_config.yml`, with their reason: `scripts/account_inventory/data/aws-catalogue.json`, `aws-overrides.yaml` and `would-bill.yaml`; the gate no longer scans those three files. `just config-drift` not run: it reaches the accounts, and is left to the walk. `just test` at the root exit 0 (validate and public-safe, 327 files) |
+| Fault reported (Phase 3) | 2026-12-12, reported to the operator, nothing allowed and no file reshaped to pass. `just test` at the root: `public-safe: REFUSED -- 3 findings in 349 files`, each `aws-access-key`: the made-up key the fast tests handed botocore, written in the shape of an AWS access key id, in `scripts/tests/test_cli.py` (twice) and `scripts/tests/test_sender_aws.py` (once) |
+| Decision on the gate (Phase 3) | 2026-12-12, the operator: "use a plain fake key". The made-up key is now `example-access-key-id` in both files (botocore takes any text); nothing allowed in `cfg/_config.yml` |
+| T025 | 2026-12-12: `scripts/tests/test_outcomes.py` written first, 82 cases: every line of contracts/catalogue.md's closed table for both clouds, its groups tried in order (held, held while probed, retried, empty, unread), anything matched by no line `unread` `unknown-answer`, a would-bill answer `would-bill`, the region status of reading K, and Google's features (ErrorInfo reasons, the older `errors[].reason`, the consumer). All pass after T035 and T039 |
+| T026 | 2026-12-12: `scripts/tests/test_places.py` written first, 11 cases: exactly two places from the fixture tree, a section not wanted is no place, the sign-in (the setting, else the runtime's profile), each probe on a fresh sender through `session-probe`, exit 7 for no session and for another account or project (reading W), the region read. Four added at T048 for the project's enabled services and regions with their zones: 15, all pass |
+| T027 | 2026-12-12: `scripts/tests/test_sender_aws.py` written first, 34 cases, on botocore's Stubber and a session with example keys, no network: each of the four lists lets through what it holds and nothing else, a refused request is neither sent nor written, every page followed, the tripwire, truncation, retries by the table, redaction of sensitive members as keyed digests, one line for each request with the take in its user agent. At T046 the state-file line's `bucket` and `key` (reading Z). All pass |
+| T028 | 2026-12-12: `scripts/tests/test_sender_gcp.py` written first, 13 cases over a fake transport answering from `fixtures/answers/gcp/`: GET and nothing else, the aggregated list the widest, the quota project and the take in every request, the location wildcard, unreachable locations kept, labels as marks. All pass |
+| T029 | 2026-12-12: `scripts/tests/test_sweep.py` written first, 19 cases with an injected clock: the region status (reading K), one final outcome for each call and region, off and changing regions sent nothing, an unknown region swept, a global call once, would-bill and not-proven and excluded (reading I), the wait for a session with its standard-error lines and `session lost`, `credentials-refused-here`, a throttled call put back once, truncated and oversized, never more than one call for a service in a region, Google's one call for a service not enabled, settings kept, and the resources' assembly (marks from the item, joined, `{}` or `not readable`; one resource for one ARN, reading J; `belongs_to` and `bills`). All pass |
+| T030 | 2026-12-12: `scripts/tests/test_ci_guard.py` written first, 14 cases over the fake gh: one GET with `GH_PAGER` and `GH_PROMPT_DISABLED`, a run in progress or no answer refused with exit 3 before a take, a run started during the take or no answer at its end unsettling it. All pass |
+| T031 | 2026-12-12: `scripts/tests/test_records.py` written first, 17 cases: the field map over `meta-state/`, the state files read through `state-files` only for the buckets and keys the records name, a state file not allowed or refused left unread with its reason, the entity-tag re-check (304 unchanged, anything else moved), the declarations and the foundation, the linking of resources to records with `record-only` and `recorded-not-found` (reading X), files opened for reading alone. All pass |
+| T032 | 2026-12-12: `scripts/tests/test_compare.py` written first, 7 cases: added, removed, changed and moved by the six fields, settings that moved (reading Q), the catalogue moved, the comparison's file beside a take or the classified inventory. All pass |
+| T033 | 2026-12-12: `scripts/tests/test_proof.py` written first, 29 cases, no cloud: a take whose lines pass (with state-file reads and probes among them) passes; thirteen lines outside their allow-list fail (a catalogue call not sent by rule, a state-file read of another bucket or key or naming none, a probe not one of the three, `audit-record` in a take, an unknown list, AWS on Google's list and Google on AWS's); a Google line not a GET fails; the audit record asked in every region that was on and in `us-east-1`, for the take's keys and window, every page, two lookups a second at most, after `--wait`; a write of the take fails, an event without the take's id is not judged, a refused lookup is `the audit record could not be read`; no session exit 7 before `proof.json`; Google has no second step; the `audit-record` list holds `LookupEvents` alone. All pass after T046 |
+| T034 | 2026-12-12: added to `scripts/tests/test_cli.py`, 13 test functions, 18 cases, over synthetic clouds: `cli.CLOUDS` gives the real guarded senders' code with every answer canned from `fixtures/answers/`, a few calls of the committed catalogues, a clock that moves a second at each reading, the fake gh. `take` does steps 1 to 9 in order (read from `requests.jsonl` and the gh calls) and ends settled with the seven lines, every resource unclassified; `take.json` holds the data model's "Take"; a workflow run started, records that moved, and an interruption leave it unsettled (exit 4, nothing on standard output); exits 3, 5, 7 and 9 come before a take's directory; a second take is a new one and the first is not rewritten; the outside copy or the no-copy line; the same clouds twice compare to `differences: 0` (SC-001); `compare` exits 0 whatever the number; `proof` of a take passes; the leak test over `take`, `proof`, `compare` and `compare --against`. All pass after T048 |
+| T035 | 2026-12-12: `scripts/account_inventory/data/outcomes.yaml`, the closed table with each line's source; no Google 404 line; `quota-project` before Google's `access-refused`; no AWS `service-not-enabled` line; the unread reasons for both clouds where the contract names no cloud |
+| T036 | 2026-12-12: `scripts/account_inventory/data/record-fields.yaml`: lineage, `instance-state` (current), storage and storage-state, runtime-facts' network, subnets and security groups (used), `state-locations` (`workspaces.*.key`), and the bootstrap's `providers.tf` backend; paths with `*`, `[]` and `@key`, `place_from`, `stands_when` |
+| T037 | 2026-12-12: `scripts/account_inventory/data/parents.yaml`, four lines: a volume to its instance, a network interface to its instance, an image to its snapshots (the parent names the child), a Google disk to its users |
+| T038 | 2026-12-12: `scripts/account_inventory/data/billing.yaml`, 13 kinds, each with its pricing page and `read_on` 2026-12-12; a kind with no line bills `unknown` |
+| T039 | 2026-12-12: `scripts/account_inventory/outcomes.py`: the table loaded and checked, `judge` for both clouds, the region status, the Listing-call outcome and its checks, `make_resource` (reading B), `digest`. T025's 82 cases pass |
+| T040 | 2026-12-12: `scripts/account_inventory/places.py`: `read_places`, `aws_profile` (decision D5), `probe_aws` and `probe_gcp` (reading W), `read_regions` through `session-probe`; at T048 `enabled_services` and `gcp_regions`. T026's cases pass |
+| T041 | 2026-12-12: `scripts/account_inventory/ci_guard.py`: one `gh api --method GET` of the workflow's runs, `before` (exit 3) and `after` (the unsettled reasons). T030's cases pass |
+| T042 | 2026-12-12: `scripts/account_inventory/records.py`: the field map, the state files through the guarded sender's `state-files` list (reading C), each read state file a resource, the re-check with `IfNoneMatch`, the declarations and the foundation, the link of resources to records (reading X); tree files opened for reading alone. T031's cases pass |
+| T043 | 2026-12-12: `scripts/account_inventory/compare.py`: the six fields, settings (reading Q), the catalogue moved, `comparison.json` or `comparison-against-<take>.json` through the store. T032's cases pass |
+| T044 | 2026-12-12: `scripts/account_inventory/sender_aws.py`: the guard registered first on `provide-client-params` of every client it makes, the four lists, the line written at `after-call` and `after-call-error`, botocore's retries off and the table's retries here, every page by answer kind, truncation and the tripwire, redaction, identifiers (readings V and Y), the Tagging API's marks. T027's cases pass |
+| T045 | 2026-12-12: `scripts/account_inventory/sender_gcp.py`: GET alone, URLs from the pinned API descriptions, the quota project, the location wildcard, every page, unreachable locations, labels as marks (reading Y). T028's cases pass |
+| T046 | 2026-12-12: `scripts/account_inventory/proof.py`: step 1 over `requests.jsonl` against the committed catalogue, the take's allowances and the records' state files (reading Z); step 2 through `audit-record` alone, in every region that was on and `us-east-1`, for the take's keys between its start and end, after `--wait`, two lookups a second at most; `proof.json` with the result and its own requests. The guarded sender's `state-files` lines now carry `bucket` and `key`. T033's cases pass |
+| T047 | 2026-12-12: `scripts/account_inventory/sweep.py`: the regions, the workers (never two for a service in a region), the wait for a session, the throttled calls put back, Google's services not enabled asked once each (the same call each take: the first by id), the resources' assembly. T029's cases pass |
+| T048 | 2026-12-12: `take`, `proof` and `compare` in `scripts/account_inventory/cli.py`. `take`: the operator's files (an unwritten one is empty), the outside copy, a probe for each place on the sign-in decision D5 chooses, GitHub, the take's directory, the regions and the project's services and regions, the records and declarations, the sweep of each place, the assembly and the link, the re-check and GitHub again, then `take.json` (readings Z and AA) and the line files whole; every request of the take, from the first probe, in `requests.jsonl`. Unread lines also carry each state file unread, each record-only resource, and each `recorded-not-found` value by `resource:`. `compare` beside the classified inventory or `--against` a take; `proof` on the real senders. `urgent: -` until T058 (reading AB). The real senders are reached through `cli.CLOUDS`, which the fast tests replace. T034's cases pass |
+| T049 (checkpoint not passed) | 2026-12-12, synthetic data only, no cloud account called. `just scripts/test`: lint clean; 0 type errors; the fast tests 524 passed, 2 failed, 0 skipped: the failures are the two by design, `check` with no take (T053's `check`) and the refusal repeating only the refs (through `classify`, T053), which pass only when Phase 4 builds those subcommands; `catalogue: matches`. From `scripts/tests/test_cli.py`: two takes of the same synthetic clouds compare to `differences: 0` (SC-001); every recorded resource of the fixture is found or reported, as `record-only` or `recorded-not-found` (SC-003, T031's cases and the take's unread lines); every AWS request passed one of the four lists and every Google request was a GET, each in `requests.jsonl`, and a write was refused unsent and unwritten (SC-004, T027's and T033's cases). `just test` at the root: exit 0 after the operator's decision on the gate (validate and public-safe, 349 files) | Passed 2026-12-12 at T066's run, once Phase 4 built `classify` and T065 built `check`: `just scripts/test` passed whole (660 passed, 0 failed, 0 skipped; 676 at T070's second run), and `just test` at the root exit 0 (T100) |
+| T050 | 2026-12-12: `scripts/tests/test_classify.py`, 42 cases added beside T011's 65: the mark's value (5 cases) and the configuration's id; the refusal `no recorded resource carries the mark this script computed`; rules 1 to 7 each with its class and its evidence line (the state file and the CI role as foundation, C1b and D4; a `used` record never recorded; the OIDC provider and the pool on the foundation list with no record, "shared, kept" by rule 3; the operator's list exact, no case folded; a mark or a name only proposing, a creator and a creation date placing nothing; a part taking its parent's class, keeping evidence of its own, and waiting on a parent not placed; rule 7 with "a kind this system never makes" and, C2, marks not readable; a complete Tagging answer without the ARN as no mark); five cases the evidence cannot settle; `place` with rule `decision`, moving a recorded resource out and settling a conflict; stale decisions and shared entries; `unread` by call (one call, one reason, its regions), by resource (C1a, its three reasons; a state file read later makes it stale; an accepted state file makes nothing recorded), and counted (B1: the right count accepts all, one too low and one too high refused at the entry's line, an earlier take stale, beside a call decision of its reason refused by both refs, refused for the four reasons); every resource one class and one line in one of the ten forms; nothing "this configuration's" without a record or a decision; a new `classes-<n>.jsonl` beside the earlier, `to-decide.yaml` in the decisions file's shape (C1a by resource, B1 counted, never would-bill), `findings.json` with the stale entries. Recorded failing: 38 failed, 69 passed (T011's 65, and the four refusals of the counted line, which the reader already makes) |
+| T051 | 2026-12-12: `scripts/tests/test_urgent.py`, 36 cases: the table's two rules and `blind`, no address in it, a kind with no check a fault; `billing-no-owner` with no owner, and none with any of the six owners, with `bills` `unknown` or `no`, or with marks not readable (reading AD); `open-to-the-world` over 11 open and 9 closed answers (security group rules and groups, firewall rules, a public image, public databases and a Cloud SQL instance, roles anyone may assume, as a mapping and URL-encoded); a decision stopping its finding only; `urgent.json`'s fields; the resource unchanged. Every-address values built when the tests run. Recorded failing at collection (no `urgent` module) |
+| T052 | 2026-12-12: `scripts/tests/test_teardown.py`, 10 cases: the recorded and the approved unrecorded with key, kind, record and parent; never foundation, shared, not ours, not approved, proposed, unconfirmed or none; from the classified inventory alone (a later take and a later classification of the accepted take change nothing); none without a classified inventory. Recorded failing at collection (no `teardown` module) |
+| T053 | 2026-12-12: `scripts/tests/test_cli.py`, 8 cases added: `classify` makes no call (no sender made), prints the seven lines, `urgent: 1`, `urgent details:`, `to decide:`, `stale: 1 decisions, 0 shared entries`, and a second run writes `classes-2.jsonl`; `urgent: 0` with no details; 6 `the take is unsettled`; 5, 9 (the file) and 9 (the mark); `--take` named, latest, and one that does not exist (exit 2); the outside copy made once when the files changed. The take's case now holds step 10: `classes-1.jsonl` over every resource, the seven lines from it, `urgent.json`, `urgent: N`. The leak test over `classify` was T012's. Recorded failing: 10 failed (these 8, the take's case, and T012's refusal through `classify`; `check` with no take is T062's) |
+| T054 | 2026-12-12: `scripts/account_inventory/data/urgent-rules.yaml`: `rules`, eight `open-to-the-world` lines (each a kind and its `when` in words) and `billing-no-owner`; `blind`, four lines, the bucket's first. No address written (reading AD). `just scripts/test`, then `just test` at the root: below, T059 |
+| T055 | 2026-12-12: the seven rules in `scripts/account_inventory/classify.py`: `mark_value`, `read_config_id`, `TakeView`, `read_take`, `apply_rules` (the mark check; `place` first; rules 1 to 5; rule 6 through each part's parents, a chain followed, a cycle cut; rule 7), the `unread` decisions (C1a, B1) and the stale entries, `write_run` and `to_decide` (readings AC, AE). `records.read_names` gives the names (reading AC). T050's cases pass |
+| T056 | 2026-12-12: `scripts/account_inventory/urgent.py`: `read_rules`, `CHECKS` (one check to a kind), `find`, `counted`, `document`. T051's cases pass |
+| T057 | 2026-12-12: `scripts/account_inventory/teardown.py`: `derive` and `from_store`; it writes nothing. T052's cases pass |
+| T058 | 2026-12-12: `classify` and step 10 of `take` in `scripts/account_inventory/cli.py`: the operator's files read (an unwritten `shared.yaml` empty), the outside copy, the rules, the urgent findings, `classes-<n>.jsonl`, `to-decide.yaml`, `findings.json`, `urgent.json`; then the seven lines, `urgent: N`, `urgent details:`, `to decide:`, `stale:`. **unread** is counted from the latest classification (reading AC). `compare` prints `urgent: N` from the take's `urgent.json` (`urgent: -` when none was written). T053's cases pass |
+| T059 | 2026-12-12, synthetic data only, no cloud account called. `just scripts/test`: lint clean; 0 type errors; the fast tests 621 passed, 1 failed, 0 skipped: the failure is by design, `check` with no take, which passes only when T062 builds `check`; `catalogue: matches`. From `scripts/tests/test_classify.py`: every resource of the synthetic take has exactly one class and one line of evidence once settled, in one of the ten forms; 0 resources are "this configuration's" without a record in the sense `made` (its own, or its parent's under rule 6) or a decision (SC-002); a mark alone places nothing (rule 5 proposes; another configuration's mark leaves it unplaced). `just test` at the root: exit 0 (validate and public-safe, 354 files) | Passed 2026-12-12 at T066's run, once T065 built `check`: `just scripts/test` passed whole (660 passed, 0 failed, 0 skipped) |
+| T060 | 2026-12-12: `scripts/tests/test_compare.py`, 10 cases added: with no classified inventory, `compare` prints `differences: -` and writes no `comparison.json`; `accept` freezes `classified/<take-id>/` (`classes.jsonl`, and `decisions.yaml` and `shared.yaml` byte for byte), adds one line to `history.jsonl` (`take`, `accepted_on`, `replaces`, `counts`) and writes `current`; the inventory it replaces is byte for byte the same and `history.jsonl` only grows; a re-take with nothing changed has 0 differences, a resource made since is added; refused, exit 6: `the take is unsettled`, `that is not the latest take`, `2 unclassified, 1 unconfirmed`, `1 unclassified, 0 unconfirmed` (a resource with no row), with nothing under `classified/`; no subcommand but `accept` writes under `classified/`. Recorded failing: 10 failed (no `compare.current`, no `compare.accept`) |
+| T061 | 2026-12-12: `scripts/tests/test_classify.py`, 10 cases added: an unchanged resource keeps its class and evidence, `carried_from` the classified take; an added one has no class until placed; a changed one is `unconfirmed`, the rules' class proposed, settled by a `confirm` of the latest take, still held by one naming another take (stale); a `confirm` of what did not change is stale; D6's line confirms the 2 that were and stay "not this configuration's" and not the one whose class by the rules moved or the recorded one; a count one too low and one too high are each refused, exit 9, `decisions.yaml does not read: line N`, no count printed; D6's line naming another take is stale; `read_classified` reads the store; `to-decide.yaml` gives each changed resource as a `confirm` entry with the fields that changed, and D6's line with its count, which completed and copied whole confirm them all. Not run before T064's code was written, against the plan's order: the first run was after it, 117 passed. Before T064 they could not have passed: `classify.Classified`, `classify.read_classified` and the `classified` argument did not exist |
+| T062 | 2026-12-12: `scripts/tests/test_cli.py`, 18 cases added: `compare` beside the classified inventory exits 0 with its number and `comparison: <path>`; `accept TAKE-ID` prints the seven lines with `unclassified: 0` and `differences: 0`, and `urgent: N`, freezes the files, its `counts` are the printed values, the outside copy holds the new pointer (D7), and accepted again it writes nothing; `accept` refused: unclassified (exit 6), not the latest, unsettled, and with no id (exit 2, silent); `check` makes no call and leaves the store and the outside copy byte for byte the same; `check` passes with exactly `urgent: 0` and `check: passed` on standard error; one case for each of the seven reasons, named and never counted, the status line last; `teardown-list` refused (exit 1, the check's reasons) and written (`teardown: <path>`, the recorded resource alone); the whole flow on the synthetic clouds. `teardown: ` joins the leak test's path shapes; the leak test runs over every subcommand. Recorded failing: 17 failed (16 of these, and T012's `check` with no take), 96 passed |
+| T063 | 2026-12-12: `scripts/account_inventory/compare.py`: `current`, `how_many` and `accept` (reading AF). `accept` refuses, exit 6, an unsettled take, a take that is not the latest, and any resource unclassified or unconfirmed, saying how many; then writes `classified/<take-id>/classes.jsonl` and the two files as they stand, the history line (`replaces`: the earlier take or none), and `current` last; the take that already is the classified inventory writes nothing. T060's cases pass, 17 in the file |
+| T064 | 2026-12-12: `scripts/account_inventory/classify.py`: `Classified`, `read_classified`, and `apply_rules(..., classified=)`. Beside the classified inventory, by `compare_resources`' six fields: an unchanged resource carries its frozen row (`carried_from`), a `place` coming first; a changed one whose rules give a settled class is held `unconfirmed` (the class proposed) until a `confirm` of the latest take names it, or D6's line covers it (were and stay "not this configuration's"); D6's count checked after the run, a wrong one exit 9; unused `confirm` entries stale. A part follows a held parent under rule 6. `to-decide.yaml` gains the `confirm` entries and D6's line (reading AF). T061's cases pass |
+| T065 | 2026-12-12: `scripts/account_inventory/cli.py`: `accept`, `check` and `teardown-list` built (no subcommand is left unbuilt, and the stub is gone); step 10 of `take` and `classify` now applies the rules beside the classified inventory, writes `comparison.json` and prints `comparison: <path>`; the seven lines of the classified take come from its frozen classification (reading AF). `check` judges from what is on disk alone; `teardown-list` writes `teardown/teardown-<take-id>.json`. T062's cases pass |
+| T066 | 2026-12-12, synthetic data only, no cloud account called. `just scripts/test`: lint clean, 0 type errors, 660 passed, 0 failed, 0 skipped, `catalogue: matches` (a first run found 3 type errors in a T061 case, mended by asserting the classified inventory was read). `just scripts/full-test`: passed, `catalogue verify` against the pinned public sources `catalogue: matches`. `just test` at the root: exit 0 (validate and public-safe, 354 files: public-safe reads the tracked files, and Phases 2 to 5 are not committed yet, so their files were not among them). From the whole-flow case: the re-take's own `comparison.json`, written by `take` in one command, named the added, the removed and the changed volume (`differences: 3`); `accept` was refused with `N unclassified, 1 unconfirmed` while the made volume was unplaced and the changed one unconfirmed, and the unchanged ones came over with `carried_from`; after the decisions, `classify` and `accept`, `check` exited 0 with `check: passed` (SC-005). The leak test passed for all eight subcommands (FR-012): `take`, `proof` and `compare` over the synthetic clouds, `classify`, `compare`, `accept`, `check` and `teardown-list` over a synthetic take holding the marker strings, and `catalogue verify --offline`, whose streams `scripts/tests/test_catalogue.py` holds to their exact fixed lines |
+| T067 | 2026-12-12: `README.md`. Its first sentence now says the repository is a configuration, not a program, with one exception: a command of its own under `scripts/`, not the release's, never run in CI. "How it is driven": the parts are the release's byte for byte "all but the last row of the table, which is this repository's own"; the new last row, `scripts/`, names `scripts/inventory`, specification 002 and `scripts/Justfile`'s targets, and says it runs only on the operator's local machine and never in CI or by the release's `Justfile`. A new subsection, "The account inventory (`scripts/`)", says how a take is made and kept (read only; the five classes and the line of evidence; `_private/account-inventory/`, never committed; only the seven count lines in a public record; the quickstart linked), with four commands, and "This page says how the inventory is taken, never what one found" (FR-008). `just test` at the root: exit 0 |
+| T068 | 2026-12-12: `README.md`, the three places: the `.gitignore` row (`_private/`: the private mirror, and the account inventory beside it); "What a run writes here" (its last sentence, and a paragraph after it: `just mirror-clean` removes all of `_private/`, the inventory with the mirror; the mirror is written again by the next run, the inventory is not; `decisions.yaml` and `shared.yaml` cannot be made again, so they are copied, with the pointer, to `settings.copy_to` outside every repository (D7), and copied back by hand; the recipe is the release's and unchanged); "Credentials, secrets and people" (`_private/` also holds the inventory, and `mirror-clean` removes both). The `Justfile` is not edited. `just test` at the root: exit 0 |
+| T069 (owed elsewhere, not made here) | 2026-12-12. Row 4, owed in cs-image-system: its `docs/GLOSSARY.md` ("mirror": "`just mirror-clean` removes it") and `docs/OPERATIONS.md` (the recipes' table: "`mirror-clean` … remove `_private/`") are incomplete now that `_private/` holds the account inventory as well (and the system's own `_private/state-backups/` already made them so). The change owed: `mirror-clean` removes what the mirror wrote and leaves what else `_private/` holds, or the documents say what else it may hold; to be raised there as a reminder or a specification on the operator's word. Row 7, owed to specification 001's own plan: its edge case that shows emptiness on AWS by the mark is corrected there, after this specification (a re-take shows emptiness; a resource a record names is this configuration's with or without the mark). No file of another repository, and no file of specification 001, was changed |
+| T070 | 2026-12-12, in the linked worktree, each run to a log in the session's scratch directory. `just scripts/full-test` (which runs `just scripts/test` first): lint `All checks passed!`, `0 errors, 0 warnings, 0 informations`, 660 passed, 0 failed, 0 skipped, `catalogue: matches` offline, then `./inventory catalogue verify` against the pinned public sources `catalogue: matches`, exit 0. `just test` at the root: exit 0. `git diff --stat develop -- Justfile .github CI_SETUP.md .githooks .gitignore tfmodules .csis-version` printed nothing (Principle VI). `git diff --stat develop -- cfg groups images instances storages generated meta-state` printed only `cfg/_config.yml | 6 ++++++`: the three `public_safe.allow` lines for the committed data files, made on the operator's word of 2026-12-12 ("allow the three data files"; Principles IV and VII). `git ls-files _private | wc -l` printed `0` (FR-008, SC-006). `git status --short` listed `README.md`, `cfg/_config.yml` (the allowance above) and files under `scripts/` and `specs/002-account-inventory/` alone. No task up to here called either cloud account |
+| T071 (first run) | 2026-12-12: `/speckit-converge 002` by an independent reader (a fresh agent that had not written the code, read only, wrap-aware searches, over FR-001 to FR-018, SC-001 to SC-006, every acceptance scenario, D1 to D10, Principles I to X and readings A to AF) and a refuter (a second fresh agent that checked each finding against the code and the design, and ran two offline snippets on the real `AwsSender` with made-up keys and nothing sent). 13 found; 12 stood (R4 and R7 with changes, R4, R5 and R6 lowered); R13 (two AWS offering lists read as resources) refuted: `resources` is research R2's deliberate default and those items fall to rule 7. Appended Phase 7, T090 to T101: 1 CRITICAL (R1: botocore's endpoint discovery for five Timestream calls is refused by the guard and every real take would exit 70), 1 HIGH (R2: records joined to resources by bare name across kind and place), 1 MEDIUM, 9 LOW. Not met yet: the converge condition needs T090 to T101 done, and T070 run again since they change code |
+| T097 | 2026-12-12: the operator's word, "keep format and lint": `scripts/Justfile` keeps `format` and `lint` beside `test-one`; reading N amended to say so. No code changed |
+| T090 | 2026-12-12: `scripts/account_inventory/sender_aws.py`. A request botocore makes from inside a call, of the same service (endpoint discovery's `DescribeEndpoints` for the five Timestream calls), passes the guard only if the catalogue sends it (`timestream-query:DescribeEndpoints` and `timestream-write:DescribeEndpoints` are `send: yes`), on the `catalogue` list, and is written as its own `requests.jsonl` line; another service's request inside a call is refused. A `SendRefused` raised inside a call becomes that call's `CloudError` `NestedRequestRefused`, which the closed table reads as `unread` `unknown-answer`: never a fault. A request that was not sent writes no line (`before-send` marks it sent; `after-call-error` writes only what was sent). S3's redirect `HeadBucket`, looked at the same way: it is no catalogue entry, so a redirect inside an S3 call is refused unsent and becomes that call's unread outcome. Two cases in `scripts/tests/test_sender_aws.py` on a real botocore client with discovery left on, answered at `before-send` so that nothing leaves the machine: discovery passes with both lines; with `DescribeEndpoints` shut, the call's outcome is unread and nothing is written |
+| T091 | 2026-12-12: `scripts/account_inventory/records.py`, reading AG (an in-code table, as reading X's): a record or a declaration names a resource only in its own place, and then only as research R7 allows: an ARN or a self link names the resource whose identifier it is; a value of a form `_LISTED_BY` knows names only that call's kind; any other value names only a resource of a kind its field can name (meta-state by file and field, a state file's resource by its Terraform type, a declaration by file and field; storages name volumes, file systems, buckets, disks and Filestore instances), by identifier, the identifier's last part or name. A field with no line names nothing by a bare value (a bootstrap value such as a region or a profile no longer names anything). `records.link` uses it; every declaration and foundation line now carries its `place` and `calls`, and `classify.declared` and `_foundation` use the same test. Cases: in `scripts/tests/test_records.py`, a role and a Google disk named like the storage, and a volume and a Google instance carrying the recorded instance's identifier as a name, stay unmatched, and the recorded instance, of a listed kind, is reported `recorded-not-found`; a volume of the storage's kind and place named like it is still joined; each declaration's place and calls; in `scripts/tests/test_classify.py`, a declared subnet's identifier as a volume's name, and an AWS role's name on a Google service account, are not "shared, kept". The tests' declaration helpers give each line its place and calls |
+| T092 | 2026-12-12: `places.gcp_regions` hands back the answer that was not a success; when the project's regions or zones cannot be read, `sweep.gcp_places_unread` writes every regional and zonal Google call `unread` at `-` (Google's word for every location), by its own reason when it is not sent (would-bill, not proven), else by the reason the closed table gives that answer when it is an unread one, else `unknown-answer`. Nothing is sent at `-`. Cases: `scripts/tests/test_sweep.py` (access refused, would-bill kept, a global call still made, the unread lines; an answer with no unread reason is `unknown-answer`), `scripts/tests/test_places.py` (the answer handed back), and `scripts/tests/test_cli.py` (a take whose regions answer 403: the regional call is unread `access-refused`, counted in `unread: N`, and the limit is named) |
+| T093 | 2026-12-12: `records.recheck`: an expired-session answer (the closed table's `held`) is waited for as the sweep waits, through the new `sweep.wait_for_session` (which the sweep's own wait now uses), and the request is made again on a fresh sender; the wait running out ends the take `session lost`. Only a changed entity tag or an object that is gone (`NoSuchKey`, `NotFound`, 404) counts as `records moved`; any other answer leaves that file's `etag_end` empty and adds a line to the take's limits. Three cases in `scripts/tests/test_records.py` |
+| T094 | 2026-12-12: `outcomes.region_status` gives `changing` when `account:ListRegions` and `ec2:DescribeRegions` disagree (reading K); a region only one of them lists is read by that one. `scripts/tests/test_sweep.py`'s case (`DISABLED`, `opted-in`) now expects `changing`, with the opposite pair added |
+| T095 | 2026-12-12: `classify.to_decide`: a state file left unread as `would-bill` gets no `unread` entry by `resource:`; `to-decide.yaml` offers instead one `allow` entry for `state-files`, with the state files it would read beside it as comments. A case in `scripts/tests/test_classify.py` copies the entry as written, gives it its why, and `decisions.yaml` reads |
+| T096 | 2026-12-12: `scripts/account_inventory/cli.py`: `progress: NN% HH:MM:SS` on standard error during `take`, only when standard error is a terminal: each place an equal share, the sweep telling each call it ends (`Sweep(progress=)`), a line when the whole percentage moves, the time since the take began. Cases: `scripts/tests/test_sweep.py` (the sweep tells `(done, of)`), `scripts/tests/test_cli.py` (on a terminal the lines match the contract's shape and never go back; piped, none). The leak test still asserts no `progress:` line, standard error not being a terminal there |
+| T098 | 2026-12-12: `Sweep.run`: on an interrupt (or any exception) while the groups run, a stop flag is set, the queued groups are cancelled (`shutdown(cancel_futures=True)`), and a running group stops before its next call; then the interrupt goes on to `take`, which writes `interrupted`. A call already being made ends its own pages. A case in `scripts/tests/test_sweep.py`: one worker, six groups, Ctrl-C in the first: one call made, nothing after |
+| T099 | 2026-12-12: `AwsSender.call`: a botocore error while the client is made (`ProfileNotFound` for a `settings.aws_profile` that names no profile) is a `CloudError`, so the probe refuses `no session: aws`, exit 7. A case in `scripts/tests/test_sender_aws.py` with the machine's AWS config out of reach |
+| T101 | 2026-12-12: `README.md`: every AWS request passes an allow-list of list, describe and get operations, the state files' reads and the sign-in checks, or, for `scripts/inventory proof` alone, the audit record's event lookup (`cloudtrail:LookupEvents`) |
+| T070 (second run) | 2026-12-12, after T090 to T101, in the linked worktree, each run to a log in the session's scratch directory. `just scripts/test`: lint `All checks passed!`, `0 errors, 0 warnings, 0 informations`, 676 passed, 0 failed, 0 skipped, `catalogue: matches`. `just scripts/full-test`: the same, then `./inventory catalogue verify` against the pinned public sources `catalogue: matches`, exit 0. `just test` at the root: exit 0, `public-safe: 354 files … hold nothing that must not be public`. The scan reads tracked files and untracked files that are not ignored (`git ls-files -co --exclude-standard`): the 354 are 275 tracked and 79 untracked, `scripts/account_inventory/data/`'s 11 files among them; T066's note that the uncommitted files were not among them was mistaken. `git diff --stat develop -- Justfile .github CI_SETUP.md .githooks .gitignore tfmodules .csis-version` printed nothing (Principle VI). `git diff --stat develop -- cfg groups images instances storages generated meta-state` printed only `cfg/_config.yml | 6 ++++++`, the allowance made on the operator's word (Principles IV and VII). `git ls-files _private | wc -l` printed `0` (FR-008, SC-006). `git status --short` listed `README.md`, `cfg/_config.yml` and files under `scripts/` and `specs/002-account-inventory/` alone. No task up to here called either cloud account |
+| T100 | 2026-12-12: T024 and T049 closed from T066's and T070's runs, as T059 was; each record gains its last cell. T024: the catalogues were built at its record; `just scripts/test` has passed whole since T066 (660, then 676 at T070's second run, 0 failed, 0 skipped), `just scripts/full-test` passed with `catalogue: matches` against the public reference, and `just test` at the root passed over `scripts/account_inventory/data/` (T070's second run). T049: `just scripts/test` passed whole and `just test` at the root passed; its SC-001, SC-003 and SC-004 cases are those its record names, all passing. Both ticked |
+| T071 (condition met) | 2026-12-12: every task its first run appended, T090 to T101, is done and recorded; they changed code, so T070 was run again and recorded (its second run). The condition T071 names, "Appended tasks all done is the condition met", is met. Ticked |
+| T072 | 2026-12-12: `spec.md`'s status line: in progress, 85 of 101 tasks, the converge run and what remains. `specs/README.md` row 002: State `in progress (85 of 101 tasks) 2026-12-12`, linked to its history entry; Tasks 101; Converged ❌ (the run appended tasks); Last converge check 2026-12-12; the history entry gains the implementation and the converge run with what it appended. Counts of tasks only, nothing of an inventory. `just test` at the root: exit 0 (validate, and public-safe over 354 files) |
 
 ## Phase 1: Setup
 
@@ -260,7 +366,7 @@ catalogue with its tables. Nothing here calls a cloud.
 
 **⚠️ CRITICAL**: no user story starts before T024.
 
-- [ ] T008 Write the synthetic fixtures every test reads, under
+- [X] T008 Write the synthetic fixtures every test reads, under
   `scripts/tests/fixtures/`, and their helpers in
   `scripts/tests/conftest.py`. Nothing in them comes from an account.
   - A small configuration tree, `scripts/tests/fixtures/tree/`:
@@ -309,7 +415,7 @@ catalogue with its tables. Nothing here calls a cloud.
 
 ### Tests for the foundations (written first)
 
-- [ ] T009 [P] Write first, in `scripts/tests/test_store.py`, the
+- [X] T009 [P] Write first, in `scripts/tests/test_store.py`, the
   store's guards (research R10; contracts/cli.md "What every
   subcommand refuses first"; FR-008, FR-007, SC-006). Each case runs
   in a scratch checkout and asserts the exit code and the fixed
@@ -341,7 +447,7 @@ catalogue with its tables. Nothing here calls a cloud.
 
   Verify: `just scripts/test`; record the new cases failing and
   nothing else
-- [ ] T010 Write first, in the same `scripts/tests/test_store.py`
+- [X] T010 Write first, in the same `scripts/tests/test_store.py`
   (after T009: one file), the outside copy (decision D7; research
   R10; FR-008).
   - When `decisions.yaml`, `shared.yaml` or the name
@@ -365,7 +471,7 @@ catalogue with its tables. Nothing here calls a cloud.
     `copy_to` into the store.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T011 [P] Write first, in `scripts/tests/test_classify.py`, the
+- [X] T011 [P] Write first, in `scripts/tests/test_classify.py`, the
   reading of the operator's two files (data model "Decision", "The
   decisions file's settings", "The operator's list of shared things";
   contracts/files.md; reading A). "The script reads the file and never
@@ -417,7 +523,7 @@ catalogue with its tables. Nothing here calls a cloud.
   - Neither file is ever opened for writing.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T012 [P] Write first, in `scripts/tests/test_cli.py`, the
+- [X] T012 [P] Write first, in `scripts/tests/test_cli.py`, the
   terminal's contract (contracts/cli.md "Rules every subcommand
   keeps"; research R11; FR-012, FR-013, FR-010).
   - Standard output carries these seven lines, "all seven, in this
@@ -462,7 +568,7 @@ catalogue with its tables. Nothing here calls a cloud.
     T006's sentence.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T013 [P] Write first, in `scripts/tests/test_catalogue.py`, the
+- [X] T013 [P] Write first, in `scripts/tests/test_catalogue.py`, the
   catalogue's derivation over T008's small models (research R2, R3;
   contracts/catalogue.md; FR-002, FR-001; decision D2).
   - AWS: an operation is in the catalogue "when its name starts with
@@ -507,7 +613,7 @@ catalogue with its tables. Nothing here calls a cloud.
 
 ### Implementation of the foundations
 
-- [ ] T014 Build `scripts/account_inventory/store.py`, "the only
+- [X] T014 Build `scripts/account_inventory/store.py`, "the only
   writer" (plan), to T009's cases.
   - The store is `_private/account-inventory/` under the root that
     `git rev-parse --show-toplevel` gives.
@@ -522,17 +628,17 @@ catalogue with its tables. Nothing here calls a cloud.
     or a directory."
 
   Verify: `just scripts/test`; T009's cases pass
-- [ ] T015 Add the outside copy to `scripts/account_inventory/store.py`
+- [X] T015 Add the outside copy to `scripts/account_inventory/store.py`
   (decision D7), to T010's cases. The function is given the directory
   and does not read `decisions.yaml` itself. Verify:
   `just scripts/test`; T010's cases pass
-- [ ] T016 [P] Build the reader of the operator's two files in
+- [X] T016 [P] Build the reader of the operator's two files in
   `scripts/account_inventory/classify.py`, to T011's cases (reading
   A). It parses and checks `decisions.yaml` (its `settings` and its
   five kinds of entry) and `shared.yaml`, hands them back, and opens
   neither for writing. The rules themselves are T055's. Verify:
   `just scripts/test`; T011's cases pass
-- [ ] T017 Build the terminal's contract in
+- [X] T017 Build the terminal's contract in
   `scripts/account_inventory/cli.py`, with
   `scripts/account_inventory/__main__.py` calling it, to T012's cases
   (after T014: it calls the store's proofs).
@@ -548,7 +654,7 @@ catalogue with its tables. Nothing here calls a cloud.
 
   Verify: `just scripts/test`; T012's cases pass, but those of
   subcommands not yet built
-- [ ] T018 [P] Write `scripts/account_inventory/data/not-a-listing.yaml`
+- [X] T018 [P] Write `scripts/account_inventory/data/not-a-listing.yaml`
   (research R2, rule 4; contracts/catalogue.md), each line with its
   reason: the STS operations that return credentials (`GetSessionToken`
   and its like), `ecr:GetAuthorizationToken`,
@@ -556,7 +662,7 @@ catalogue with its tables. Nothing here calls a cloud.
   `secretsmanager:GetRandomPassword`, `iot:GetRegistrationCode`. "They
   list nothing, so leaving them out leaves nothing unread." Verify:
   `just scripts/test`, then `just test` at the root
-- [ ] T019 [P] Write `scripts/account_inventory/data/would-bill.yaml`
+- [X] T019 [P] Write `scripts/account_inventory/data/would-bill.yaml`
   (decision D3; research R2; FR-002). Each entry has `call`, `price`,
   `source` and `read_on`. "A call is here when the service's pricing
   page prices the request itself, whether or not a monthly allowance
@@ -579,7 +685,7 @@ catalogue with its tables. Nothing here calls a cloud.
 
   "Nothing on this list is sent unless `decisions.yaml` allows it by
   name." Verify: `just scripts/test`, then `just test` at the root
-- [ ] T089 Derive the rest of the would-bill list by rule, into
+- [X] T089 Derive the rest of the would-bill list by rule, into
   `scripts/account_inventory/data/would-bill.yaml` (decision C3 of
   the analysis; research R2 "The rest of the list, by rule";
   contracts/catalogue.md "An entry of `would-bill.yaml`"; after T019
@@ -605,7 +711,7 @@ catalogue with its tables. Nothing here calls a cloud.
   Verify: `just scripts/test` (the new test passes; the catalogue leg
   may print `catalogue: differs` until T024 builds the catalogue again
   with these entries), then `just test` at the root
-- [ ] T020 Build `scripts/account_inventory/catalogue.py`, and the
+- [X] T020 Build `scripts/account_inventory/catalogue.py`, and the
   `catalogue` subcommand in `scripts/account_inventory/cli.py` (after
   T017: one file), to T013's cases.
   - `catalogue build` "derives the catalogue from the pinned service
@@ -636,7 +742,7 @@ catalogue with its tables. Nothing here calls a cloud.
 
   Verify: `just scripts/test`; T013's cases pass; the recipe's
   catalogue leg still fails until T021
-- [ ] T021 Run `scripts/inventory catalogue build`. It reads public
+- [X] T021 Run `scripts/inventory catalogue build`. It reads public
   documents over the network (AWS's Service Authorization Reference),
   with no account and no sign-in; time: I don't know how long this
   will take. It writes
@@ -656,7 +762,7 @@ catalogue with its tables. Nothing here calls a cloud.
   `just scripts/test` (the catalogue leg prints `catalogue: matches`)
   and `just test` at the root over the two files; a refusal by the
   gate is handled as in T007
-- [ ] T022 [P] Write `scripts/account_inventory/data/aws-overrides.yaml`,
+- [X] T022 [P] Write `scripts/account_inventory/data/aws-overrides.yaml`,
   the table of answer kinds (decision D2; research R2 "What an
   answer's items are"; contracts/catalogue.md "An entry of the
   overrides"). Time: I don't know how long this will take; it is some
@@ -689,7 +795,7 @@ catalogue with its tables. Nothing here calls a cloud.
     `HidePassword=true`; `ec2:DescribeRegions` with `AllRegions=true`.
 
   Verify: `just scripts/test`
-- [ ] T023 [P] Write `scripts/account_inventory/data/gcp-overrides.yaml`,
+- [X] T023 [P] Write `scripts/account_inventory/data/gcp-overrides.yaml`,
   the same table for Google Cloud (decision D2; research R2, R3), with
   the same keys and the same rule: the default is `resources`, and
   each other line has `why`, `source` and `read_on`. The candidates
@@ -700,7 +806,7 @@ catalogue with its tables. Nothing here calls a cloud.
   candidates were found and their count; research gives no figure for
   them. Time: I don't know how long this will take. Verify:
   `just scripts/test`
-- [ ] T024 Run `scripts/inventory catalogue build` again, so that both
+- [X] T024 Run `scripts/inventory catalogue build` again, so that both
   catalogues carry T022's and T023's answer kinds and T089's
   would-bill entries. Then the
   checkpoint: `just scripts/test` passes whole;
@@ -730,7 +836,7 @@ by the walk (T077 to T079).
 
 ### Tests for User Story 1 (written first)
 
-- [ ] T025 [P] [US1] Write first, in `scripts/tests/test_outcomes.py`,
+- [X] T025 [P] [US1] Write first, in `scripts/tests/test_outcomes.py`,
   the closed table of answers (contracts/catalogue.md
   "`outcomes.yaml`: the closed table", its one source; research R5;
   FR-002, FR-004, FR-018).
@@ -749,7 +855,7 @@ by the walk (T077 to T079).
   - Every line of the file names where its meaning comes from.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T026 [P] [US1] Write first, in `scripts/tests/test_places.py`,
+- [X] T026 [P] [US1] Write first, in `scripts/tests/test_places.py`,
   the two places and the sign-in (data model "Place"; research R2
   "Which AWS sign-in a take uses"; decision D5).
   - The fixture tree gives exactly two places, `aws:111122223333` and
@@ -777,7 +883,7 @@ by the walk (T077 to T079).
     (`sections.gcp.project_number`).
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T027 [P] [US1] Write first, in
+- [X] T027 [P] [US1] Write first, in
   `scripts/tests/test_sender_aws.py`, over botocore's stubber
   (research R2, R13 proof 1; FR-001, FR-002, FR-003; SC-004; decision
   D2).
@@ -826,7 +932,7 @@ by the walk (T077 to T079).
     else a digest of the item, flagged".
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T028 [P] [US1] Write first, in
+- [X] T028 [P] [US1] Write first, in
   `scripts/tests/test_sender_gcp.py`, over a fake HTTP transport
   (research R3, R4; FR-001, FR-002; SC-004).
   - "it can send GET and nothing else": a POST, PUT, PATCH or DELETE
@@ -849,7 +955,7 @@ by the walk (T077 to T079).
     `allow_list` `get`; the Service Usage probe too.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T029 [P] [US1] Write first, in `scripts/tests/test_sweep.py`,
+- [X] T029 [P] [US1] Write first, in `scripts/tests/test_sweep.py`,
   the sweep (data model "Region", "Listing-call outcome", "Resource";
   research R4, R5, R12; FR-002, FR-003, FR-004, FR-018; SC-001). The
   clock is injected: no case sleeps.
@@ -911,7 +1017,7 @@ by the walk (T077 to T079).
     `session_pauses`, `regions`, `limits`, `took`.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T030 [P] [US1] Write first, in `scripts/tests/test_ci_guard.py`,
+- [X] T030 [P] [US1] Write first, in `scripts/tests/test_ci_guard.py`,
   the CI guard (research R8; FR-017), with T008's fake `gh` named by
   `INVENTORY_GH`.
   - The call is `gh api --method GET
@@ -933,7 +1039,7 @@ by the walk (T077 to T079).
   - The guard sends nothing but that GET.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T031 [P] [US1] Write first, in `scripts/tests/test_records.py`,
+- [X] T031 [P] [US1] Write first, in `scripts/tests/test_records.py`,
   the reading of the records (research R6, R7; FR-006, FR-014, FR-016;
   SC-003; decisions D3, D4, D5, and C1b of the analysis).
   - `meta-state/` is read by `record-fields.yaml`: one synthetic
@@ -1000,7 +1106,7 @@ by the walk (T077 to T079).
     nothing else.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T032 [P] [US1] Write first, in `scripts/tests/test_compare.py`,
+- [X] T032 [P] [US1] Write first, in `scripts/tests/test_compare.py`,
   the comparison of two takes (data model "Comparison"; research R9;
   FR-007; SC-001).
   - A resource's identity is its `key`,
@@ -1020,7 +1126,7 @@ by the walk (T077 to T079).
   - The result is written to `comparison-against-<take-id>.json`.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T033 [P] [US1] Write first, in `scripts/tests/test_proof.py`,
+- [X] T033 [P] [US1] Write first, in `scripts/tests/test_proof.py`,
   the read-only proof (research R13; contracts/cli.md "`proof`";
   decision D10; FR-001; SC-004).
   - Step 1, the take's own record, `requests.jsonl` (C5). An AWS line
@@ -1058,7 +1164,7 @@ by the walk (T077 to T079).
     POST, which the sender cannot send."
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T034 [P] [US1] Add to `scripts/tests/test_cli.py` the
+- [X] T034 [P] [US1] Add to `scripts/tests/test_cli.py` the
   subcommands of this story (contracts/cli.md "`take`", "`proof`",
   "`compare`"; data model "Take"; FR-017, FR-012; SC-001).
   - `take` over the synthetic clouds does the contract's steps 1 to 9
@@ -1095,7 +1201,7 @@ by the walk (T077 to T079).
 
 ### The tables of User Story 1
 
-- [ ] T035 [P] [US1] Write
+- [X] T035 [P] [US1] Write
   `scripts/account_inventory/data/outcomes.yaml`, the closed table,
   from its one source, contracts/catalogue.md "`outcomes.yaml`: the
   closed table" (the analysis's finding A1; research R5 gives the
@@ -1108,7 +1214,7 @@ by the walk (T077 to T079).
   of `service-not-enabled` start empty: a row enters only with its
   service, its code and its documented sentence. Verify:
   `just scripts/test`, then `just test` at the root
-- [ ] T036 [P] [US1] Write
+- [X] T036 [P] [US1] Write
   `scripts/account_inventory/data/record-fields.yaml`: which fields of
   which file of `meta-state/` name a cloud resource, and in which
   sense (contracts/catalogue.md "An entry of `record-fields.yaml`";
@@ -1134,7 +1240,7 @@ by the walk (T077 to T079).
   "Getting this wrong would put the account's shared networking on the
   teardown list, so the map has a test for each file" (T031). Verify:
   `just scripts/test`
-- [ ] T037 [P] [US1] Write
+- [X] T037 [P] [US1] Write
   `scripts/account_inventory/data/parents.yaml`: which field of which
   kind names its parent (contracts/catalogue.md "An entry of
   `parents.yaml`"; research R7 "Things inside things"; FR-003). Its
@@ -1145,7 +1251,7 @@ by the walk (T077 to T079).
   devices name its snapshots; a disk's `users` name its instance". A
   kind is written as a Resource's `kind`, for example
   `aws:ec2:DescribeVolumes:Volumes`. Verify: `just scripts/test`
-- [ ] T038 [P] [US1] Write
+- [X] T038 [P] [US1] Write
   `scripts/account_inventory/data/billing.yaml`: which kinds bill
   (contracts/catalogue.md "An entry of `billing.yaml`"; research R9;
   FR-003). Its keys are `kind`, `bills` (`yes` or `no`), `source` and
@@ -1160,7 +1266,7 @@ by the walk (T077 to T079).
 
 First block: five modules, none needing another.
 
-- [ ] T039 [P] [US1] Build `scripts/account_inventory/outcomes.py` to
+- [X] T039 [P] [US1] Build `scripts/account_inventory/outcomes.py` to
   T025's cases (after T035). It reads `outcomes.yaml` and maps an
   answer to the data model's "Listing-call outcome".
   - Fields: `call`; `region`; `outcome`, "exactly one"; `reason`,
@@ -1183,7 +1289,7 @@ First block: five modules, none needing another.
     own documented sentence."
 
   Verify: `just scripts/test`; T025's cases pass
-- [ ] T040 [P] [US1] Build `scripts/account_inventory/places.py` to
+- [X] T040 [P] [US1] Build `scripts/account_inventory/places.py` to
   T026's cases (decision D5). The entity is the data model's "Place":
   - `id`: "`aws:<account id>` or `gcp:<project id>`";
   - `cloud`: "`aws` or `gcp`";
@@ -1203,10 +1309,10 @@ First block: five modules, none needing another.
   are built, T026's fakes stand for them, and T048 wires the real
   ones.
   Verify: `just scripts/test`; T026's cases pass
-- [ ] T041 [P] [US1] Build `scripts/account_inventory/ci_guard.py` to
+- [X] T041 [P] [US1] Build `scripts/account_inventory/ci_guard.py` to
   T030's cases (FR-017). It only reads: one GET, to GitHub, about a
   public repository. Verify: `just scripts/test`; T030's cases pass
-- [ ] T042 [P] [US1] Build `scripts/account_inventory/records.py` to
+- [X] T042 [P] [US1] Build `scripts/account_inventory/records.py` to
   T031's cases (after T036; decisions D3, D4; readings B and C).
   - It reads `meta-state/` by the field map, the state files (and the
     bootstrap root's) by handing `s3:GetObject` to the guarded sender
@@ -1229,7 +1335,7 @@ First block: five modules, none needing another.
   - It is given its session; it makes no sign-in.
 
   Verify: `just scripts/test`; T031's cases pass
-- [ ] T043 [P] [US1] Build the comparison of two takes in
+- [X] T043 [P] [US1] Build the comparison of two takes in
   `scripts/account_inventory/compare.py`, to T032's cases. The entity
   is the data model's "Comparison":
   - `newer`, `older`: take ids;
@@ -1246,7 +1352,7 @@ First block: five modules, none needing another.
 Second block: after T039 and T040. T044 and T045 together; T046
 after both.
 
-- [ ] T044 [P] [US1] Build `scripts/account_inventory/sender_aws.py`
+- [X] T044 [P] [US1] Build `scripts/account_inventory/sender_aws.py`
   to T027's cases: the guarded sender, with its four allow-lists
   (`catalogue`, `state-files`, `audit-record`, `session-probe`;
   research R2, F1) and no other way out, writing each request it
@@ -1279,7 +1385,7 @@ after both.
   are a named limit of the proof (research R13), the counterpart of
   the Google token refresh (T045). Verify: `just scripts/test`;
   T027's cases pass
-- [ ] T045 [P] [US1] Build `scripts/account_inventory/sender_gcp.py`
+- [X] T045 [P] [US1] Build `scripts/account_inventory/sender_gcp.py`
   to T028's cases: it "sends GET only" (plan), pages, and digests, and
   builds the same "Resource" as T044 from each item, its labels as
   `marks`. Each request it sends is written as one line of the take's
@@ -1290,7 +1396,7 @@ after both.
   with `google-auth`'s own credential file, it is a named limit of
   the proof (research R13). Verify: `just scripts/test`; T028's cases
   pass
-- [ ] T046 [US1] Build `scripts/account_inventory/proof.py` to T033's
+- [X] T046 [US1] Build `scripts/account_inventory/proof.py` to T033's
   cases (decision D10; after T042, whose state-file reads it must
   know, and after T044 and T045, whose request record it reads). Step
   1 reads the take's `requests.jsonl` and checks each line against
@@ -1302,7 +1408,7 @@ after both.
 
 Then, in order:
 
-- [ ] T047 [US1] Build `scripts/account_inventory/sweep.py` to T029's
+- [X] T047 [US1] Build `scripts/account_inventory/sweep.py` to T029's
   cases (after T044 and T045; readings B, I, J, K): the regions, the
   workers, the wait for a session, the throttling, and the resources'
   assembly. The entity it builds is the data model's "Region":
@@ -1318,7 +1424,7 @@ Then, in order:
   ("the call, the region, the reason from the closed table, and what
   the cloud said"), `unread.jsonl`, `resources.jsonl` and
   `settings.jsonl`. Verify: `just scripts/test`; T029's cases pass
-- [ ] T048 [US1] Build `take` (steps 1 to 9), `proof` and
+- [X] T048 [US1] Build `take` (steps 1 to 9), `proof` and
   `compare --against` in `scripts/account_inventory/cli.py`, to T034's
   cases (after T017, T020 and every module of this story).
   - `take [--session-wait MINUTES] [--workers N]`: defaults 30 and 24.
@@ -1338,7 +1444,7 @@ Then, in order:
   - Step 10 is T058's and T065's.
 
   Verify: `just scripts/test`; T034's cases pass
-- [ ] T049 [US1] Checkpoint for User Story 1, on synthetic data only:
+- [X] T049 [US1] Checkpoint for User Story 1, on synthetic data only:
   `just scripts/test` passes whole, and `just test` at the root
   passes. Record, from the cases of `scripts/tests/test_cli.py`: two
   takes compare to `differences: 0` (SC-001); every recorded resource
@@ -1367,7 +1473,7 @@ it (T059). Against the accounts, the walk shows it (T080).
 
 ### Tests for User Story 2 (written first)
 
-- [ ] T050 [P] [US2] Add to `scripts/tests/test_classify.py` the seven
+- [X] T050 [P] [US2] Add to `scripts/tests/test_classify.py` the seven
   rules, in order: "the first that settles a resource gives its class
   and its one line of evidence" (research R7; data model "Class",
   "Evidence"; FR-005, FR-014, FR-016; SC-002; decision D4, and C1a,
@@ -1466,7 +1572,7 @@ it (T059). Against the accounts, the walk shows it (T080).
     in (B1); `findings.json` with the stale entries.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T051 [P] [US2] Write first, in `scripts/tests/test_urgent.py`,
+- [X] T051 [P] [US2] Write first, in `scripts/tests/test_urgent.py`,
   the urgent findings (data model "Urgent finding"; FR-010).
   - `rule` is `billing-no-owner` or `open-to-the-world`.
   - `billing-no-owner`: "`bills` is `yes`, and the resource has no
@@ -1486,7 +1592,7 @@ it (T059). Against the accounts, the walk shows it (T080).
     refuse.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T052 [P] [US2] Write first, in `scripts/tests/test_teardown.py`,
+- [X] T052 [P] [US2] Write first, in `scripts/tests/test_teardown.py`,
   the derivation of specification 001's list (FR-009; data model
   "Class", "Classified inventory"; reading H), over a synthetic frozen
   classification.
@@ -1502,7 +1608,7 @@ it (T059). Against the accounts, the walk shows it (T080).
     else": changing the latest take's files does not change it.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T053 [P] [US2] Add to `scripts/tests/test_cli.py` the
+- [X] T053 [P] [US2] Add to `scripts/tests/test_cli.py` the
   subcommand of this story (contracts/cli.md "`classify`", `take` step
   10; FR-010, FR-012).
   - `classify [--take TAKE-ID]` "Makes no call": the synthetic clouds
@@ -1522,7 +1628,7 @@ it (T059). Against the accounts, the walk shows it (T080).
 
 ### The table of User Story 2
 
-- [ ] T054 [P] [US2] Write
+- [X] T054 [P] [US2] Write
   `scripts/account_inventory/data/urgent-rules.yaml`
   (contracts/catalogue.md "An entry of `urgent-rules.yaml`"; FR-010):
   the two rules of T051, each `open-to-the-world` line with its `kind`
@@ -1534,7 +1640,7 @@ it (T059). Against the accounts, the walk shows it (T080).
 
 ### Implementation for User Story 2
 
-- [ ] T055 [P] [US2] Build the seven rules in
+- [X] T055 [P] [US2] Build the seven rules in
   `scripts/account_inventory/classify.py`, to T050's cases (after
   T016: one file; decision D4). A resource's classification is the
   data model's:
@@ -1569,18 +1675,18 @@ it (T059). Against the accounts, the walk shows it (T080).
   the system's, written again here (plan, Complexity Tracking); the
   script imports none of the system's code. Verify:
   `just scripts/test`; T050's cases pass
-- [ ] T056 [P] [US2] Build `scripts/account_inventory/urgent.py` to
+- [X] T056 [P] [US2] Build `scripts/account_inventory/urgent.py` to
   T051's cases (after T054). The entity is the data model's "Urgent
   finding": `resource` (a Resource key); `rule` (`billing-no-owner` or
   `open-to-the-world`); `detail` ("what the rule saw; kept in the
   store only"); `found_in` (a take id); `decision` (a decision's `ref`
   or none). "`urgent: N` is not a public count". Verify:
   `just scripts/test`; T051's cases pass
-- [ ] T057 [P] [US2] Build the derivation in
+- [X] T057 [P] [US2] Build the derivation in
   `scripts/account_inventory/teardown.py`, to T052's cases (reading
   H). It reads a frozen classification and hands back the list; its
   subcommand is T065's. Verify: `just scripts/test`; T052's cases pass
-- [ ] T058 [US2] Build `classify`, and step 10 of `take` as far as the
+- [X] T058 [US2] Build `classify`, and step 10 of `take` as far as the
   rules, the urgent findings and what awaits the operator, in
   `scripts/account_inventory/cli.py`, to T053's cases (after T048 and
   T055 to T057). `classify` reads the take, `decisions.yaml`,
@@ -1588,7 +1694,7 @@ it (T059). Against the accounts, the walk shows it (T080).
   the take's directory beside the earlier ones (`classes-<n>.jsonl`),
   `to-decide.yaml`, `urgent.json`". The comparison with the classified
   inventory is T065's. Verify: `just scripts/test`; T053's cases pass
-- [ ] T059 [US2] Checkpoint for User Story 2, on synthetic data only:
+- [X] T059 [US2] Checkpoint for User Story 2, on synthetic data only:
   `just scripts/test` passes whole, and `just test` at the root
   passes. Record, from the cases of `scripts/tests/test_classify.py`:
   every resource of the synthetic take has exactly one class and one
@@ -1616,7 +1722,7 @@ accounts, the walk shows it (T081, T082, T084).
 
 ### Tests for User Story 3 (written first)
 
-- [ ] T060 [P] [US3] Add to `scripts/tests/test_compare.py` the
+- [X] T060 [P] [US3] Add to `scripts/tests/test_compare.py` the
   classified inventory and its acceptance (data model "Classified
   inventory"; research R9 "The acceptance flow"; FR-015, FR-007;
   SC-005).
@@ -1641,7 +1747,7 @@ accounts, the walk shows it (T081, T082, T084).
     `classified/`.
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T061 [P] [US3] Add to `scripts/tests/test_classify.py` what a
+- [X] T061 [P] [US3] Add to `scripts/tests/test_classify.py` what a
   re-take carries over and what the operator confirms (FR-015;
   research R9; decision D6; contracts/files.md).
   - "An unchanged resource keeps its class and evidence";
@@ -1663,7 +1769,7 @@ accounts, the walk shows it (T081, T082, T084).
   - The refusal prints no count of "not this configuration's".
 
   Verify: `just scripts/test`; record the new cases failing
-- [ ] T062 [P] [US3] Add to `scripts/tests/test_cli.py` the
+- [X] T062 [P] [US3] Add to `scripts/tests/test_cli.py` the
   subcommands of this story (contracts/cli.md "`compare`", "`accept`",
   "`check`", "`teardown-list`"; FR-013, FR-009, FR-010, FR-012;
   SC-005).
@@ -1705,7 +1811,7 @@ accounts, the walk shows it (T081, T082, T084).
 
 ### Implementation for User Story 3
 
-- [ ] T063 [US3] Add the classified inventory and its acceptance to
+- [X] T063 [US3] Add the classified inventory and its acceptance to
   `scripts/account_inventory/compare.py`, to T060's cases (after
   T043: one file). The entity is the data model's "Classified
   inventory":
@@ -1720,12 +1826,12 @@ accounts, the walk shows it (T081, T082, T084).
   "A stopped or unsettled take is never continued and never accepted".
   "nothing else resets the differences". Verify: `just scripts/test`;
   T060's cases pass
-- [ ] T064 [US3] Add to `scripts/account_inventory/classify.py` the
+- [X] T064 [US3] Add to `scripts/account_inventory/classify.py` the
   carrying over of classes, the `unconfirmed` status and the `confirm`
   decisions, the counted line of decision D6 among them, to T061's
   cases (after T055 and T063). Verify: `just scripts/test`; T061's
   cases pass
-- [ ] T065 [US3] Build `compare` (beside the classified inventory),
+- [X] T065 [US3] Build `compare` (beside the classified inventory),
   `accept`, `check` and `teardown-list`, and the comparison in step 10
   of `take` and in `classify`, in `scripts/account_inventory/cli.py`,
   to T062's cases (after T058, T063 and T064; readings D and H).
@@ -1733,7 +1839,7 @@ accounts, the walk shows it (T081, T082, T084).
   `take` and `classify` now print `comparison: <path>` when a
   comparison was written. Verify: `just scripts/test`; T062's cases
   pass
-- [ ] T066 [US3] Checkpoint for User Story 3, on synthetic data only:
+- [X] T066 [US3] Checkpoint for User Story 3, on synthetic data only:
   `just scripts/test` passes whole; `just scripts/full-test` passes
   (network to AWS's public reference; no account); `just test` at the
   root passes. Record, from the whole-flow case of
@@ -1752,7 +1858,7 @@ account has been called.
 
 ### What this change makes untrue (Principle X)
 
-- [ ] T067 Correct `README.md` (Principle X, rows 1 and 2 of the
+- [X] T067 Correct `README.md` (Principle X, rows 1 and 2 of the
   plan's table).
   - Its first line, "This repository is a configuration, not a
     program.", now says that the repository also holds one command of
@@ -1767,7 +1873,7 @@ account has been called.
     (FR-008).
 
   Verify: `just test` at the root
-- [ ] T068 Correct `README.md` (Principle X, row 3; decision D7; after
+- [X] T068 Correct `README.md` (Principle X, row 3; decision D7; after
   T067: one file). Wherever the page calls `_private/` only "the
   private mirror", it now says that `_private/` also holds the account
   inventory, that `just mirror-clean` removes all of `_private/` and
@@ -1778,7 +1884,7 @@ account has been called.
   here", which says the same and which the plan's row does not list.
   The `mirror-clean` recipe is the release's and is not edited.
   Verify: `just test` at the root
-- [ ] T069 [P] Record what is owed elsewhere and is not made here
+- [X] T069 [P] Record what is owed elsewhere and is not made here
   (Principle X, rows 4 and 7), in the Records table of
   `specs/002-account-inventory/tasks.md`, and tell the operator in the
   report.
@@ -1798,7 +1904,7 @@ account has been called.
 
 ### Before the walk
 
-- [ ] T070 The gate on the finished code, each run to a log: in the
+- [X] T070 The gate on the finished code, each run to a log: in the
   linked worktree before T074; when it is run again for a fix made
   during the walk (reading M), in the main checkout, on
   `feature/002-inventory`, where that fix is made (F10):
@@ -1817,7 +1923,7 @@ account has been called.
 
   Record each line, and that no task up to here called either cloud
   account
-- [ ] T071 Run `/speckit-converge 002` after the last implementation
+- [X] T071 Run `/speckit-converge 002` after the last implementation
   task (T070), by an independent reader and a refuter (reading M).
   - The reader has not written this code. It reads only, and checks
     against the tree every requirement (FR-001 to FR-018), every
@@ -1830,7 +1936,7 @@ account has been called.
     Appended tasks all done is the condition met.
   - If an appended task changes code or a committed table, T070 is run
     again and recorded.
-- [ ] T072 Bring the specification's own records up to date after the
+- [X] T072 Bring the specification's own records up to date after the
   converge run: the status line of
   `specs/002-account-inventory/spec.md`, and row 002 of
   `specs/README.md` (State `in progress (N of M tasks)` with its date
@@ -2389,3 +2495,82 @@ build or show it.
   seven count lines.
 - A fault found in a design file is reported, not fixed, by these
   tasks.
+
+## Phase 7: Convergence
+
+Appended 2026-12-12 by T071's converge run: an independent reader that did
+not write the code, then a refuter that checked each finding (13 found, 12
+stood, R13 refuted). Each task names the reader's finding.
+
+- [X] T090 CRITICAL: let botocore's own nested requests pass the AWS guard
+  as the calls they are, so that a take never ends in a fault, per US1/AC1,
+  SC-001, FR-002 and contracts/cli.md "`take`" exits (contradicts; R1). The
+  five catalogue calls that need endpoint discovery
+  (`timestream-query:DescribeAccountSettings`, `ListScheduledQueries`;
+  `timestream-write:ListBatchLoadTasks`, `ListDatabases`, `ListTables`)
+  make botocore send `DescribeEndpoints` from inside the call, which
+  `AwsSender._guard` refuses as "not handed to the sender", and nothing
+  catches `SendRefused`: every real take exits 70 with no `take.json`.
+  Let the nested `DescribeEndpoints` (a catalogue `send: yes` call) pass
+  and write its own `requests.jsonl` line; turn any other `SendRefused`
+  raised inside a call into that call's recorded outcome, never a fault;
+  write no `requests.jsonl` line for a request that was not sent; and test
+  it on a real botocore client with discovery left on (not the Stubber),
+  with nothing leaving the machine. Look at S3's redirect `HeadBucket` the
+  same way
+- [X] T091 Join a record to a resource only within the record's own place
+  and by what the record's field can name, per FR-009, SC-002, SC-003,
+  research R7 ("A match is exact: an identifier, or a kind and a name";
+  the spec's "Removing something on the strength of a name … could remove
+  another project's resource") (contradicts, HIGH; R2). `records.link`
+  matches every record value against a resource's identifier, the
+  identifier's last segment and its name in any place and of any kind, so
+  another project's resource named like a storage becomes "recorded" and
+  reaches the teardown list. Apply the same limit to `classify.declared`
+  and `_foundation` (which only lead to "shared, kept"). Test that a
+  same-named resource of another kind or another place stays unmatched,
+  and that the real recorded thing missing is then reported
+  (`recorded-not-found`)
+- [X] T092 Write an unread line, with a fixed reason, for every regional
+  and zonal Google call when the place's regions or zones cannot be read,
+  per FR-004 and SC-001 (partial, MEDIUM; R3). Today they get no task and
+  no outcome, and the take settles with `unread: 0`
+- [X] T093 In `records.recheck`, treat an expired-session answer as the
+  sweep does (wait for a session, or end the take `session lost`) and
+  count as `records moved` only a changed entity tag or an object that is
+  gone, per data-model "Take" unsettled reasons and FR-017 (partial, LOW;
+  R4)
+- [X] T094 Make `outcomes.region_status` give `changing` when the two
+  readings of research R4 disagree, and correct the case in
+  `scripts/tests/test_sweep.py` that asserts `on`, per reading K
+  (contradicts, LOW; R5)
+- [X] T095 Stop `to-decide.yaml` offering a `resource:` entry for a state
+  file left unread as `would-bill` (no decision form covers it, and the
+  copied entry is refused, exit 9); point to the `allow` entry for
+  `state-files` instead, per contracts/files.md "to-decide.yaml" and the
+  `unread` forms (contradicts, LOW; R6)
+- [X] T096 Print `progress: NN% HH:MM:SS` during `take`, only when
+  standard error is a terminal, per contracts/cli.md "What reaches the
+  terminal" and research R11 (reading AB left it for later; no task built
+  it) (missing, LOW; R7)
+- [X] T097 Settle `scripts/Justfile`'s `format` and `lint` targets
+  against reading N ("one target beyond D1's five, `test-one`"): keep them
+  on the operator's word and record that, or remove them, per reading N
+  and D1 (unrequested, LOW; R8)
+- [X] T098 On Ctrl-C during a take, stop the sweep: cancel the queued
+  groups (a stop flag the workers check, `shutdown(cancel_futures=True)`)
+  so that no request is sent after the interrupt, then write
+  `interrupted`, per reading AA and FR-018 (partial, LOW; R9)
+- [X] T099 Treat a botocore error raised while a client is made (a
+  `settings.aws_profile` that names no profile: `ProfileNotFound`) as a
+  `CloudError`, so that it is refused `no session: aws`, exit 7, not a
+  fault, per contracts/files.md `settings.aws_profile`, contracts/cli.md
+  exit 7 and D5 (partial, LOW; R10)
+- [X] T100 Close T024 and T049 from T066's and T070's evidence (660
+  passed, 0 failed, 0 skipped; `full-test` passed; `just test` exit 0),
+  as T059 was, and tick them, per the converge condition (partial, LOW;
+  R11)
+- [X] T101 Correct `README.md`'s sentence that "every AWS request passes
+  an allow-list of list, describe and get operations": it also names the
+  audit record's event lookup that `proof` makes (`cloudtrail:
+  LookupEvents`), per Principle X (partial, LOW; R12)

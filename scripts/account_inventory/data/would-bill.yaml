@@ -1,0 +1,2275 @@
+# The calls that bill when made, and the services that price no request
+# (decision D3; research R2; FR-002; contracts/catalogue.md "An entry of
+# `would-bill.yaml`"). A call is here when the service's pricing page prices the
+# request itself, whether or not a monthly allowance might cover it: the script cannot
+# see the bill, and the account's bill is shared. Nothing under `bills` is sent unless
+# `decisions.yaml` allows it by name.
+#
+# `call` is a catalogue id (`aws:<botocore service>:<Operation>`,
+# `gcp:<api>.<version>:<method id>`); `aws:<service>:*` stands for every listing call
+# of that service's catalogue. `state-files` stands for the S3 reads of the state
+# files (research R6); it is not a listing call.
+#
+# These lines are the seeded ones (task T019), each read on its public pricing page
+# with no account; prices are those the page gives for US East (N. Virginia), or
+# for Google Cloud's Standard storage. Where a page shows its table from its own
+# price data, the figure is the one that table shows. The rest of both lists is
+# derived by rule from the clouds' public price lists (task T089, decision C3).
+#
+# T089, read 2026-12-12 with no account: AWS's Price List index names 276 offers. Each offer of
+# 50 MB or less was read whole; seven larger ones were read in their US East (Ohio) file;
+# Amazon EC2's (9.2 GB; 442 MB for US East (Ohio)) was read in its 72 smallest region
+# files (Local and Wavelength Zones and Asia Pacific (Taipei); the largest, Taipei's,
+# 52.2 MB); its 36 larger region files were not read. 19 offers price an API Request product: AWSBCMPricingCalculator, AWSCostExplorer, AWSElementalMediaStore, AWSQueueService, AWSSecretsManager, AWSSystemsManager, AmazonCloudDirectory, AmazonCloudSearch, AmazonCloudWatch, AmazonDynamoDB, AmazonGlacier, AmazonMCS, AmazonMedicalImaging, AmazonPrometheus, AmazonS3, AmazonSNS, AmazonTextract, PaymentCryptography, awskms.
+# A catalogue service was matched to its offer by the offer's service name against the
+# service model's full name, then by hand where the names differ (Pricing Calculator,
+# Systems Manager, Keyspaces, Managed Service for Prometheus, Payment Cryptography), the
+# data-plane and streams services with their offer. Glacier's offer prices requests, but
+# no Glacier call is in the catalogue (each needs an account id).
+# Google Cloud: each API's pricing page was read, as its `source` says.
+bills:
+  - call: "aws:ce:*"
+    price: "$0.01 for each request"
+    source: "https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/"
+    read_on: 2026-12-12
+  - call: "aws:s3:ListBuckets"
+    price: "$0.005 per 1,000 LIST requests (S3 Standard's PUT, COPY, POST, LIST rate; LIST requests for any storage class are charged at that rate)"
+    source: "https://aws.amazon.com/s3/pricing/"
+    read_on: 2026-12-12
+  - call: "aws:s3:ListDirectoryBuckets"
+    price: "$0.00113 per 1,000 LIST requests (S3 Express One Zone's PUT, COPY, POST, LIST rate; directory buckets hold S3 Express One Zone alone)"
+    source: "https://aws.amazon.com/s3/pricing/"
+    read_on: 2026-12-12
+  - call: "state-files"
+    price: "$0.0004 per 1,000 GET requests (S3 Standard's GET rate)"
+    source: "https://aws.amazon.com/s3/pricing/"
+    read_on: 2026-12-12
+  - call: "aws:kms:*"
+    price: "$0.03 per 10,000 requests, beyond a free tier of 20,000 requests a month"
+    source: "https://aws.amazon.com/kms/pricing/"
+    read_on: 2026-12-12
+  - call: "aws:secretsmanager:*"
+    price: "$0.05 per 10,000 API calls"
+    source: "https://aws.amazon.com/secrets-manager/pricing/"
+    read_on: 2026-12-12
+  - call: "aws:sqs:*"
+    price: "$0.40 per million requests (Standard queues), beyond 1 million requests free a month; every Amazon SQS action counts as a request"
+    source: "https://aws.amazon.com/sqs/pricing/"
+    read_on: 2026-12-12
+  - call: "aws:sns:*"
+    price: "$0.50 per million API requests, beyond the first million a month; every topic owner and subscription owner operation counts as a request"
+    source: "https://aws.amazon.com/sns/pricing/"
+    read_on: 2026-12-12
+  - call: "aws:cloudwatch:*"
+    price: "$0.01 per 1,000 API requests (GetMetricStatistics, ListMetrics and the other API requests), beyond 1 million API requests a month; the page prices every API request, the metric and dashboard calls among them"
+    source: "https://aws.amazon.com/cloudwatch/pricing/"
+    read_on: 2026-12-12
+  - call: "aws:glue:*"
+    price: "$1.00 per million Data Catalog requests, beyond the first million a month; the page does not say which listing calls are Data Catalog requests, so every Glue listing call is held here"
+    source: "https://aws.amazon.com/glue/pricing/"
+    read_on: 2026-12-12
+  - call: "gcp:storage.v1:storage.buckets.list"
+    price: "$0.005 per 1,000 operations (Class A, Standard storage, a bucket in a single region; $0.01 in a dual-region or multi-region), beyond 5,000 Class A operations a month free in three US regions"
+    source: "https://cloud.google.com/storage/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:storage.v1:storage.projects.hmacKeys.list"
+    price: "$0.005 per 1,000 operations (Class A, Standard storage, a bucket in a single region; $0.01 in a dual-region or multi-region), beyond 5,000 Class A operations a month free in three US regions"
+    source: "https://cloud.google.com/storage/pricing"
+    read_on: 2026-12-12
+  # By rule (task T089, decision C3): every catalogue service whose offer in AWS's
+  # public Price List has a product of the family "API Request" priced above zero.
+  - call: "aws:amp:*"
+    price: "$0.10 per 1B query samples processed  in Africa (Cape Town) (one of the offer AmazonPrometheus's 36 priced API Request products, usage type AFS1-AMP:QuerySamplesProcessed)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonPrometheus/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:bcm-pricing-calculator:*"
+    price: "$2.00 per CreateBillEstimate API operation (one of the offer AWSBCMPricingCalculator's 1 priced API Request products, usage type USE1-BillEstimate)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSBCMPricingCalculator/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:clouddirectory:*"
+    price: "Amazon Cloud Directory Write Request and Strongly Consistent Read Request (APS-1) (one of the offer AmazonCloudDirectory's 18 priced API Request products, usage type APS1-Requests-Tier1)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudDirectory/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:cloudsearch:*"
+    price: "$0.10 per 1000 document batch upload requests running CloudSearch 2011 - APN1 (one of the offer AmazonCloudSearch's 36 priced API Request products, usage type APN1-DocumentBatchUpload)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudSearch/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:dynamodb:*"
+    price: "$0.0000002694 per DynamoDB Streams read request unit beyond free tier in Africa (Cape Town (one of the offer AmazonDynamoDB's 36 priced API Request products, usage type AFS1-Streams-Requests)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDynamoDB/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:dynamodbstreams:*"
+    price: "$0.0000002694 per DynamoDB Streams read request unit beyond free tier in Africa (Cape Town (one of the offer AmazonDynamoDB's 36 priced API Request products, usage type AFS1-Streams-Requests)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDynamoDB/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:keyspaces:*"
+    price: "$0.000000269 per Requests for AFS1-Streams-Requests in Africa (Cape Town) (one of the offer AmazonMCS's 34 priced API Request products, usage type AFS1-Streams-Requests)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMCS/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:keyspacesstreams:*"
+    price: "$0.000000269 per Requests for AFS1-Streams-Requests in Africa (Cape Town) (one of the offer AmazonMCS's 34 priced API Request products, usage type AFS1-Streams-Requests)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMCS/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:mediastore:*"
+    price: "Infrequent Access DELETE Requests $0.01 Per 1,000 (one of the offer AWSElementalMediaStore's 132 priced API Request products, usage type APN1-APIRequest-DeleteIA)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSElementalMediaStore/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:mediastore-data:*"
+    price: "Infrequent Access DELETE Requests $0.01 Per 1,000 (one of the offer AWSElementalMediaStore's 132 priced API Request products, usage type APN1-APIRequest-DeleteIA)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSElementalMediaStore/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:medical-imaging:*"
+    price: "$0.005 per 1,000 Requests for API Requests in Asia Pacific (Sydney) (one of the offer AmazonMedicalImaging's 5 priced API Request products, usage type APS2-API-Requests-Core)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMedicalImaging/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:payment-cryptography:*"
+    price: "$0.10 per 10,000 Requests in Africa (Cape Town) (one of the offer PaymentCryptography's 16 priced API Request products, usage type AFS1-Requests)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/PaymentCryptography/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:ssm:*"
+    price: "$0.05 per 10,000 API Requests for PS-Param-Processed-Tier1 in Africa (Cape Town) (one of the offer AWSSystemsManager's 73 priced API Request products, usage type AFS1-PS-Param-Processed-Tier1)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSystemsManager/current/index.json"
+    read_on: 2026-12-12
+  - call: "aws:textract:*"
+    price: "$0.04 per page from 1M pages onwards for AsyncFormsPagesProcessed in Asia Pacific (Tokyo) (one of the offer AmazonTextract's 522 priced API Request products, usage type APN1-AsyncFormsPagesProcessed)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonTextract/current/index.json"
+    read_on: 2026-12-12
+  # By rule for Google Cloud (task T089, decision C3): each API whose pricing page
+  # prices its own requests or operations and does not name its list calls free.
+  - call: "gcp:cloudtasks.v2:*"
+    price: "$0.40 per million billable operations beyond 1 million a month; a billable operation is an API call, and a list request is charged one operation for each task it returns"
+    source: "https://cloud.google.com/tasks/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:datastore.v1:*"
+    price: "read operations are charged per operation; the page does not say the admin calls (indexes, operations) are free"
+    source: "https://cloud.google.com/datastore/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:firebasedataconnect.v1:*"
+    price: "SQL Connect $0.90 per million operations beyond 250,000 a month; the page does not say the admin calls are free"
+    source: "https://firebase.google.com/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:firebasestorage.v1beta:*"
+    price: "upload operations $0.05 per 10,000 and download operations $0.004 per 10,000 beyond the daily allowance; the page does not say the admin calls are free"
+    source: "https://firebase.google.com/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:firestore.v1:*"
+    price: "read operations are charged per operation; the page does not say the admin calls (databases, backups) are free"
+    source: "https://cloud.google.com/firestore/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:healthcare.v1:*"
+    price: "standard requests priced per 100,000 beyond the first 25,000 a month; all operations not named otherwise are standard requests"
+    source: "https://cloud.google.com/healthcare-api/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:jobs.v3:*"
+    price: "Job Search Requests $1.50 per 1,000 beyond 10,000 a month; the page prices the API's requests and does not say its list calls are free"
+    source: "https://cloud.google.com/talent-solution/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:jobs.v4:*"
+    price: "Job Search Requests $1.50 per 1,000 beyond 10,000 a month; the page prices the API's requests and does not say its list calls are free"
+    source: "https://cloud.google.com/talent-solution/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:servicedirectory.v1:*"
+    price: "Service Directory API calls $1.00 per 1,000,000"
+    source: "https://cloud.google.com/service-directory/pricing"
+    read_on: 2026-12-12
+  - call: "gcp:webrisk.v1:*"
+    price: "the page prices the API's calls by type (uris.search $0.50 per 1,000 beyond 100,000 a month) and does not name its other calls free"
+    source: "https://cloud.google.com/web-risk/pricing"
+    read_on: 2026-12-12
+not_priced:
+  - service: "aws:abuse-signal"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:accessanalyzer"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:account"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:account-access"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:acm"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:acm-pca"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:agent-registry-control"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:aiops"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:amplify"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:amplifybackend"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:amplifygen3"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:apigateway"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:apigatewayv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:apiportal"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:appconfig"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:appfabric"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:appflow"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:appintegrations"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:application-insights"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:application-signals"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:applicationcostprofiler"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:appmesh"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:appmonetization"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:apprunner"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:appstream"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:appsync"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:arc-region-switch"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:arc-zonal-shift"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:artifact"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:assurance"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:athena"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:auditmanager"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:autoscaling"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:autoscaling-plans"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:b2bi"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:backup"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:backup-external"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:backup-gateway"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:backupsearch"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:batch"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bcm-dashboards"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bcm-data-exports"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bcm-recommended-actions"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bedrock"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bedrock-agent"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bedrock-agent-runtime"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bedrock-agentcore"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bedrock-agentcore-control"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bedrock-data-automation"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:bedrock-runtime"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:billing"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:billingconductor"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:chatbot"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:chime"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:chime-sdk-identity"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:chime-sdk-media-pipelines"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:chime-sdk-messaging"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:chime-sdk-voice"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cleanrooms"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cleanroomsml"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cloud9"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cloudcontrol"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cloudextensions"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cloudformation"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cloudfront"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cloudhsm"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cloudhsmv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cloudtrail"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cloudwatchomni"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codeartifact"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codebuild"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codecatalyst"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codecommit"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codeconnections"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codedeploy"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codeguru-reviewer"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codeguru-security"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codeguruprofiler"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codepipeline"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codestar-connections"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:codestar-notifications"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cognito-sync"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:comprehend"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:comprehendmedical"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:compute-optimizer"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:compute-optimizer-automation"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:config"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:connect"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:connectcampaigns"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:connectcampaignsv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:connectcases"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:connecthealth"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:context"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:continuum"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:controlcatalog"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:controltower"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cost-optimization-hub"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:credentialbroker-control"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:cur"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:customer-profiles"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:databrew"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:dataexchange"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:datapipeline"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:datasync"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:datazone"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:dax"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:deadline"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:detective"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:devicefarm"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:devops-agent"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:devops-guru"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:directconnect"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:discovery"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:dlm"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:dms"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:docdb"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:docdb-elastic"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:drs"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ds"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:dsql"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ec2"
+    why: "not priced per request: none of the 72 smallest of the 108 region files of Amazon EC2's offer (the 36 larger ones were not read) has an API Request product; its one request-priced family is 'EBS direct API Requests', the EBS direct APIs, none of which is in the catalogue (each needs a snapshot id)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/region_index.json"
+    read_on: 2026-12-12
+  - service: "aws:ecr"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ecr-public"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ecs"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:efs"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:eks"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:elasticache"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:elasticbeanstalk"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:elb"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:elb-proxy"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:elbv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:elementalinference"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:emr"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:emr-containers"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:emr-serverless"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:endusermessaging"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:entityresolution"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:es"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:eventbridgev2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:events"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:evs"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:firehose"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:fis"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:fms"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:forecast"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:frauddetector"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:freetier"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:fsx"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:gamelift"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:gameliftstreams"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:globalaccelerator"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:grafana"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:greengrass"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:greengrassv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:groundstation"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:guardduty"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:health"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:healthlake"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iam"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:identitystore"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:imagebuilder"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:importexport"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:inspector"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:inspector2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:interconnect"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:internetmonitor"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:invoicing"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iot"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iot-data"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iot-managed-integrations"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iotdeviceadvisor"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iotfleetwise"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iotsecuretunneling"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iotsitewise"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iotthingsgraph"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iottwinmaker"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:iotwireless"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ivs"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ivs-realtime"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ivschat"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:kafka"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:kafkaconnect"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:kendra"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:kendra-ranking"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:kinesis"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:kinesis-video-archived-media"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:kinesisanalytics"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:kinesisanalyticsv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:kinesisvideo"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:lakeformation"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:lambda"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:lambda-core"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:lambda-microvms"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:lambda-web"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:launch-wizard"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:lex-models"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:lexv2-models"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:license-manager"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:license-manager-linux-subscriptions"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:license-manager-user-subscriptions"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:lightsail"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:location"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:logs"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:lookoutequipment"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:m2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:machinelearning"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:macie2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mailmanager"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:managedblockchain"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:marketplace-agreement"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:marketplace-discovery"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:marketplace-reporting"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mediaconnect"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mediaconvert"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:medialive"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mediapackage"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mediapackage-vod"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mediapackagev2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mediatailor"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:memorydb"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mgh"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mgn"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:migration-hub-refactor-spaces"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:migrationhub-config"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:migrationhuborchestrator"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:migrationhubstrategy"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mpa"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mq"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mturk"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mwaa"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:mwaa-serverless"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:neptune"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:neptune-graph"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:neptunedata"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:network-firewall"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:network-security-manager"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:networkflowmonitor"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:networkmanager"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:networkmonitor"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:notifications"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:notificationscontacts"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:nova-act"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:oam"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:observabilityadmin"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:odb"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:omics"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:opensearch"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:opensearchmemory"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:opensearchserverless"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:organizations"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:osis"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:outposts"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:payments"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pca-connector-ad"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pca-connector-scep"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pcs"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:personalize"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:personalize-runtime"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pinpoint"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pinpoint-email"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pinpoint-sms-voice"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pinpoint-sms-voice-v2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pipes"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:polly"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pricing"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:pricing-plan-manager"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:proton"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:qbusiness"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:qconnect"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:quicksight"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ram"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:rds"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:redshift"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:redshift-data"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:redshift-serverless"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:rekognition"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:repostspace"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:resiliencehub"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:resiliencehubv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:resource-explorer-2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:resource-groups"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:resourcegroupstaggingapi"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:rolesanywhere"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:route53"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:route53-recovery-cluster"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:route53-recovery-control-config"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:route53-recovery-readiness"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:route53domains"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:route53globalresolver"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:route53profiles"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:route53resolver"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:rtbfabric"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:rum"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:s3files"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:s3outposts"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:s3tables"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:s3vectors"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:sagemaker"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:sagemaker-geospatial"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:savingsplans"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:scheduler"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:schemas"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:sdb"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:security-ir"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:securityagent"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:securityhub"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:securitylake"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:serverlessrepo"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:service-quotas"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:servicecatalog"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:servicecatalog-appregistry"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:servicediscovery"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ses"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:sesv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:shield"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:signer"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:signin"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:simpledbv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:sms-voice"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:snow-device-management"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:snowball"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:socialmessaging"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ssm-contacts"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ssm-guiconnect"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ssm-incidents"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ssm-quicksetup"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:ssm-sap"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:sso-admin"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:startups"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:stepfunctions"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:storagegateway"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:sts"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:supplychain"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:support"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:support-app"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:supportauthz"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:synthetics"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:taxsettings"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:timestream-influxdb"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:timestream-query"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:timestream-write"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:transcribe"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:transfer"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:translate"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:trustedadvisor"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:uxc"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:verifiedpermissions"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:voice-id"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:vpc-lattice"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:waf"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:waf-regional"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:wafv2"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:wellarchitected"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:wickr"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:wisdom"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:workdocs"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:workmail"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:workspaces"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:workspaces-instances"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:workspaces-thin-client"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:workspaces-web"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "aws:xray"
+    why: "not priced per request: none of the 19 offers in AWS's Price List that price an API Request product is this service's (they are listed at the head of this file)"
+    source: "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json"
+    read_on: 2026-12-12
+  - service: "gcp:accessapproval.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/assured-workloads/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:advisorynotifications.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:agentidentity.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:agentregistry.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:aiplatform.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/vertex-ai/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:alloydb.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/alloydb/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:analyticshub.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/bigquery/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:apigateway.v1"
+    why: "not priced per request: the page prices calls to the gateways you deploy, not calls to this API"
+    source: "https://cloud.google.com/api-gateway/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:apigeeregistry.v1"
+    why: "not priced per request: the page prices calls through API proxies, not calls to this API"
+    source: "https://cloud.google.com/apigee/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:apihub.v1"
+    why: "not priced per request: the page prices calls through API proxies, not calls to this API"
+    source: "https://cloud.google.com/apigee/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:apikeys.v2"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:apim.v1alpha"
+    why: "not priced per request: the page prices calls through API proxies, not calls to this API"
+    source: "https://cloud.google.com/apigee/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:apphub.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/app-hub/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:artifactregistry.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/artifact-registry/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:auditmanager.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/audit-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:backupdr.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/backup-disaster-recovery/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:baremetalsolution.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/bare-metal/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:batch.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/batch/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:beyondcorp.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/beyondcorp-enterprise/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:biglake.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/biglake/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:bigquery.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/bigquery/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:bigqueryconnection.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/bigquery/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:bigquerydatapolicy.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/bigquery/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:bigquerydatapolicy.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/bigquery/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:bigquerydatatransfer.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/bigquery-transfer/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:bigqueryreservation.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/bigquery/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:bigtableadmin.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/bigtable/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:binaryauthorization.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/binary-authorization/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:blockchainnodeengine.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/blockchain-node-engine/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:certificatemanager.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/certificate-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:ces.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:cloudbuild.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/build/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:cloudbuild.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/build/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:clouddeploy.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/deploy/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:cloudfunctions.v1"
+    why: "not priced per request: the page prices requests to the functions you deploy, not calls to this API"
+    source: "https://cloud.google.com/functions/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:cloudfunctions.v2"
+    why: "not priced per request: the page prices requests to the functions you deploy, not calls to this API"
+    source: "https://cloud.google.com/functions/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:cloudiot.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:cloudkms.v1"
+    why: "not priced per request: the page prices cryptographic key operations and names admin key operations, listing among them, free"
+    source: "https://cloud.google.com/kms/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:cloudlocationfinder.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:cloudnumberregistry.v1alpha"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:cloudprofiler.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/profiler/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:cloudresourcemanager.v3"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/resource-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:cloudscheduler.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/scheduler/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:cloudtrace.v1"
+    why: "not priced per request: the page prices spans ingested, and names no price for API calls"
+    source: "https://cloud.google.com/stackdriver/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:composer.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/composer/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:compute.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/compute/all-pricing/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:config.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/infrastructure-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:connectors.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/integration-connectors/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:contactcenteraiplatform.v1alpha1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/contact-center/ccai-platform/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:contactcenterinsights.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/contact-center/insights/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:container.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/kubernetes-engine/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:containeranalysis.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/artifact-analysis/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:contentwarehouse.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/document-ai-warehouse/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:datacatalog.v1"
+    why: "not priced per request: the page says API calls are free of charge"
+    source: "https://cloud.google.com/data-catalog/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:dataflow.v1b3"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/dataflow/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:dataform.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/dataform/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:datafusion.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/data-fusion/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:datalabeling.v1beta1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/ai-platform-data-labeling/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:datalineage.v1"
+    why: "not priced per request: the page says API calls, lineage among them, are free of charge"
+    source: "https://cloud.google.com/dataplex/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:datamigration.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/database-migration/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:datapipelines.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/dataflow/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:dataplex.v1"
+    why: "not priced per request: the page says API calls are free of charge"
+    source: "https://cloud.google.com/dataplex/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:dataproc.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/dataproc/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:datastream.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/datastream/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:deploymentmanager.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/deployment-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:developerconnect.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/developer-connect/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:devicerun.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:dialogflow.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/dialogflow/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:dialogflow.v3"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/dialogflow/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:discoveryengine.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/generative-ai-app-builder/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:dlp.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/sensitive-data-protection/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:dns.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/dns/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:documentai.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/document-ai/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:domains.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/domains/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:essentialcontacts.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:eventarc.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/eventarc/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:file.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/filestore/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:firebase.v1beta1"
+    why: "not priced per request: the Firebase pricing page prices storage, transfer and usage, and names no price for this API's requests"
+    source: "https://firebase.google.com/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:firebaseappcheck.v1"
+    why: "not priced per request: the Firebase pricing page prices storage, transfer and usage, and names no price for this API's requests"
+    source: "https://firebase.google.com/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:firebaseappdistribution.v1"
+    why: "not priced per request: the Firebase pricing page prices storage, transfer and usage, and names no price for this API's requests"
+    source: "https://firebase.google.com/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:firebaseapphosting.v1"
+    why: "not priced per request: the Firebase pricing page prices storage, transfer and usage, and names no price for this API's requests"
+    source: "https://firebase.google.com/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:firebasedatabase.v1beta"
+    why: "not priced per request: the Firebase pricing page prices storage, transfer and usage, and names no price for this API's requests"
+    source: "https://firebase.google.com/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:firebaserules.v1"
+    why: "not priced per request: the Firebase pricing page prices storage, transfer and usage, and names no price for this API's requests"
+    source: "https://firebase.google.com/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:ftp.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:gameservices.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:gkebackup.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/kubernetes-engine/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:gkehub.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/kubernetes-engine/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:gkehub.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/kubernetes-engine/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:gkeonprem.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/kubernetes-engine/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:health.v4"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:hypercomputecluster.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:iam.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/iam/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:iap.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/iap/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:identitytoolkit.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/identity-platform/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:ids.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/intrusion-detection-system/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:integrations.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/application-integration/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:kmsinventory.v1"
+    why: "not priced per request: Cloud KMS's page prices cryptographic key operations and names admin operations free"
+    source: "https://cloud.google.com/kms/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:lifesciences.v2beta"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:logging.v2"
+    why: "not priced per request: the page prices log ingestion and storage, and names no price for API calls"
+    source: "https://cloud.google.com/stackdriver/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:looker.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/looker/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:managedidentities.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/managed-microsoft-ad/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:managedkafka.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/managed-service-for-apache-kafka/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:memcache.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/memorystore/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:metastore.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/dataproc-metastore/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:metastore.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/dataproc-metastore/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:migrationcenter.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/migration-center/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:ml.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:monitoring.v1"
+    why: "not priced per request: the page prices only read API calls that return time series, which no catalogue call is, and says there is no charge for other read API calls"
+    source: "https://cloud.google.com/stackdriver/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:monitoring.v3"
+    why: "not priced per request: the page prices only read API calls that return time series, which no catalogue call is, and says there is no charge for other read API calls"
+    source: "https://cloud.google.com/stackdriver/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:netapp.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/netapp/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:networkconnectivity.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/network-connectivity/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:networkmanagement.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/network-intelligence-center/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:networksecurity.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/firewall/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:networkservices.v1"
+    why: "not priced per request: the page prices requests through the load balancers you make, not calls to this API"
+    source: "https://cloud.google.com/load-balancing/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:notebooks.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/vertex-ai/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:notebooks.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/vertex-ai/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:observability.v1"
+    why: "not priced per request: the page prices ingestion and storage, and names no price for API calls"
+    source: "https://cloud.google.com/stackdriver/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:ondemandscanning.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/artifact-analysis/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:oracledatabase.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/oracle/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:orgpolicy.v2"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:osconfig.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/compute/vm-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:osconfig.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/compute/vm-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:parallelstore.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/parallelstore/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:parametermanager.v1"
+    why: "not priced per request: the page prices access operations (get and render) only"
+    source: "https://cloud.google.com/secret-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:privateca.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/certificate-authority-service/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:pubsub.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/pubsub/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:pubsublite.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/pubsub/lite/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:rapidmigrationassessment.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:recaptchaenterprise.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/recaptcha/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:recommendationengine.v1beta1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/recommendations/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:redis.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/memorystore/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:resourcesettings.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:retail.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/retail/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:run.v1"
+    why: "not priced per request: the page prices requests to the services you deploy, not calls to this API"
+    source: "https://cloud.google.com/run/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:run.v2"
+    why: "not priced per request: the page prices requests to the services you deploy, not calls to this API"
+    source: "https://cloud.google.com/run/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:saasservicemgmt.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:secretmanager.v1"
+    why: "not priced per request: the page prices access operations (reading a secret's value) and names management operations, listing among them, free"
+    source: "https://cloud.google.com/secret-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:securesourcemanager.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/secure-source-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:securitycenter.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/security-command-center/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:sourcerepo.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/source-repositories/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:spanner.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/spanner/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:speech.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/speech-to-text/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:sqladmin.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/sql/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:storagebatchoperations.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/storage/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:storagetransfer.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/storage-transfer/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:testing.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:texttospeech.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/text-to-speech/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:threatintelligence.v1beta"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:toolresults.v1beta3"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:tpu.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/tpu/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:tpu.v2"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/tpu/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:transcoder.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/transcoder/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:translate.v3"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/translate/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:videointelligence.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/video-intelligence/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:vision.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/vision/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:vmmigration.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/migrate/compute-engine/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:vmwareengine.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/vmware-engine/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:vpcaccess.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/vpc/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:websecurityscanner.v1"
+    why: "not priced per request: it has no pricing page of its own, and Google Cloud's price list names none for it"
+    source: "https://cloud.google.com/pricing/list"
+    read_on: 2026-12-12
+  - service: "gcp:workflows.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/workflows/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:workloadmanager.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/workload-manager/pricing"
+    read_on: 2026-12-12
+  - service: "gcp:workstations.v1"
+    why: "not priced per request: its pricing page prices resources and usage, and names no price for this API's requests"
+    source: "https://cloud.google.com/workstations/pricing"
+    read_on: 2026-12-12

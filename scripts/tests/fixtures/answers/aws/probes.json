@@ -1,0 +1,133 @@
+{
+  "caller-identity": {
+    "service": "sts",
+    "operation": "GetCallerIdentity",
+    "region": "us-east-2",
+    "pages": [
+      {
+        "response": {
+          "UserId": "AROAEXAMPLEROLE00002:persona@example.invalid",
+          "Account": "111122223333",
+          "Arn": "arn:aws:sts::111122223333:assumed-role/ExampleReadOnly/persona@example.invalid"
+        }
+      }
+    ]
+  },
+  "caller-identity-other-account": {
+    "service": "sts",
+    "operation": "GetCallerIdentity",
+    "region": "us-east-2",
+    "pages": [
+      {
+        "response": {
+          "UserId": "AROAEXAMPLEROLE00003:persona@example.invalid",
+          "Account": "123456789012",
+          "Arn": "arn:aws:sts::123456789012:assumed-role/ExampleReadOnly/persona@example.invalid"
+        }
+      }
+    ]
+  },
+  "list-regions": {
+    "service": "account",
+    "operation": "ListRegions",
+    "region": "us-east-2",
+    "note": "the account's own list (research R4); xx-future-1 is a region the pinned botocore does not know",
+    "pages": [
+      {
+        "response": {
+          "Regions": [
+            {
+              "RegionName": "us-east-1",
+              "RegionOptStatus": "ENABLED_BY_DEFAULT"
+            },
+            {
+              "RegionName": "us-east-2",
+              "RegionOptStatus": "ENABLED_BY_DEFAULT"
+            },
+            {
+              "RegionName": "me-central-1",
+              "RegionOptStatus": "ENABLED"
+            },
+            {
+              "RegionName": "af-south-1",
+              "RegionOptStatus": "DISABLED"
+            },
+            {
+              "RegionName": "ap-east-1",
+              "RegionOptStatus": "ENABLING"
+            },
+            {
+              "RegionName": "eu-south-2",
+              "RegionOptStatus": "DISABLING"
+            },
+            {
+              "RegionName": "xx-future-1",
+              "RegionOptStatus": "ENABLED"
+            },
+            {
+              "RegionName": "il-central-1",
+              "RegionOptStatus": "DISABLED"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "describe-regions-all": {
+    "service": "ec2",
+    "operation": "DescribeRegions",
+    "region": "us-east-2",
+    "parameters": {
+      "AllRegions": true
+    },
+    "note": "the second reading (research R4); il-central-1 is opted in here and DISABLED in the first: the two disagree (reading K)",
+    "pages": [
+      {
+        "response": {
+          "Regions": [
+            {
+              "RegionName": "us-east-1",
+              "Endpoint": "ec2.us-east-1.amazonaws.com",
+              "OptInStatus": "opt-in-not-required"
+            },
+            {
+              "RegionName": "us-east-2",
+              "Endpoint": "ec2.us-east-2.amazonaws.com",
+              "OptInStatus": "opt-in-not-required"
+            },
+            {
+              "RegionName": "me-central-1",
+              "Endpoint": "ec2.me-central-1.amazonaws.com",
+              "OptInStatus": "opted-in"
+            },
+            {
+              "RegionName": "af-south-1",
+              "Endpoint": "ec2.af-south-1.amazonaws.com",
+              "OptInStatus": "not-opted-in"
+            },
+            {
+              "RegionName": "ap-east-1",
+              "Endpoint": "ec2.ap-east-1.amazonaws.com",
+              "OptInStatus": "not-opted-in"
+            },
+            {
+              "RegionName": "eu-south-2",
+              "Endpoint": "ec2.eu-south-2.amazonaws.com",
+              "OptInStatus": "opted-in"
+            },
+            {
+              "RegionName": "xx-future-1",
+              "Endpoint": "ec2.xx-future-1.amazonaws.com",
+              "OptInStatus": "opted-in"
+            },
+            {
+              "RegionName": "il-central-1",
+              "Endpoint": "ec2.il-central-1.amazonaws.com",
+              "OptInStatus": "opted-in"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

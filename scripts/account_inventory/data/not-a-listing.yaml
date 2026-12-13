@@ -1,0 +1,41 @@
+# Operations left out of the AWS catalogue by name (research R2, rule 4;
+# contracts/catalogue.md). Each one is named as a reading and needs no input
+# (rules 1 and 2), but hands out credentials or makes something up. They list
+# nothing, so leaving them out leaves nothing unread. Each line has `call`, in the
+# catalogue's form `aws:<botocore service>:<Operation>`, and `why`. Reviewed and
+# committed one line at a time; the operations' own descriptions in the pinned
+# botocore (1.44.23) are the evidence.
+#
+# STS operations that return credentials but need input (`GetFederationToken`,
+# `GetDelegatedAccessToken`, the `AssumeRole` family) are not here: rules 1 and 2
+# already keep them out of the catalogue.
+- call: "aws:sts:GetSessionToken"
+  why: "it returns a new set of temporary credentials for the caller; it lists nothing"
+- call: "aws:sts:GetScopedCredentials"
+  why: "it returns a new set of temporary credentials scoped down from the caller's; it lists nothing"
+- call: "aws:ecr:GetAuthorizationToken"
+  why: "it returns an authorization token for the registry, valid for 12 hours; it lists nothing"
+- call: "aws:ecr-public:GetAuthorizationToken"
+  why: "it returns an authorization token for the public registry, valid for 12 hours; it lists nothing"
+- call: "aws:secretsmanager:GetRandomPassword"
+  why: "it makes up a random password; it lists nothing"
+- call: "aws:iot:GetRegistrationCode"
+  why: "it makes up a registration code for a CA certificate when there is none; it lists nothing"
+# Added after review (2026-12-12): the other operations of the pinned botocore that
+# pass rules 1 and 2 and hand out credentials or make something up. Each is left out
+# by name whatever the Service Authorization Reference rates it (the conservative
+# reading: a take never mints a credential); T021 reads their levels.
+- call: "aws:lakeformation:GetTemporaryDataLocationCredentials"
+  why: "it returns temporary credentials scoped to an S3 location registered with Lake Formation; it lists nothing"
+- call: "aws:redshift:GetClusterCredentialsWithIAM"
+  why: "it returns a database user name and a temporary password for a Redshift cluster; it lists nothing"
+- call: "aws:redshift-serverless:GetCredentials"
+  why: "it returns a database user name and a temporary password for Redshift Serverless; it lists nothing"
+- call: "aws:waf:GetChangeToken"
+  why: "it makes up a change token for a later WAF Classic change; it lists nothing"
+- call: "aws:waf-regional:GetChangeToken"
+  why: "it makes up a change token for a later regional WAF Classic change; it lists nothing"
+- call: "aws:kinesis-video-archived-media:GetHLSStreamingSessionURL"
+  why: "it hands out a streaming session URL that carries a session token for a video stream; it lists nothing"
+- call: "aws:kinesis-video-archived-media:GetDASHStreamingSessionURL"
+  why: "it hands out a streaming session URL that carries a session token for a video stream; it lists nothing"

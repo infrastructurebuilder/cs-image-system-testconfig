@@ -1,0 +1,333 @@
+{
+  "kind": "discovery#restDescription",
+  "discoveryVersion": "v1",
+  "id": "widgets:v1beta1",
+  "name": "widgets",
+  "version": "v1beta1",
+  "title": "Example Widgets API",
+  "description": "A synthetic API description for the account inventory's fast tests (T008, T013).",
+  "rootUrl": "https://widgets.googleapis.com/",
+  "servicePath": "",
+  "batchPath": "batch",
+  "protocol": "rest",
+  "resources": {
+    "projects": {
+      "resources": {
+        "locations": {
+          "methods": {
+            "list": {
+              "id": "widgets.projects.locations.list",
+              "httpMethod": "GET",
+              "path": "v1beta1/{+name}/locations",
+              "flatPath": "v1beta1/{+name}/locations",
+              "parameters": {
+                "name": {
+                  "location": "path",
+                  "type": "string",
+                  "description": "",
+                  "required": true,
+                  "pattern": "^projects/[^/]+$"
+                },
+                "pageToken": {
+                  "location": "query",
+                  "type": "string",
+                  "description": "A page token."
+                },
+                "pageSize": {
+                  "location": "query",
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "parameterOrder": [
+                "name"
+              ],
+              "response": {
+                "$ref": "ListResponse"
+              },
+              "scopes": [
+                "https://www.googleapis.com/auth/cloud-platform"
+              ]
+            }
+          },
+          "resources": {
+            "widgets": {
+              "methods": {
+                "list": {
+                  "id": "widgets.projects.locations.widgets.list",
+                  "httpMethod": "GET",
+                  "path": "v1beta1/{+parent}/widgets",
+                  "flatPath": "v1beta1/{+parent}/widgets",
+                  "parameters": {
+                    "parent": {
+                      "location": "path",
+                      "type": "string",
+                      "description": "Required. The location. To list widgets in every location, use \"-\" as the location.",
+                      "required": true,
+                      "pattern": "^projects/[^/]+/locations/[^/]+$"
+                    },
+                    "pageToken": {
+                      "location": "query",
+                      "type": "string",
+                      "description": "A page token."
+                    },
+                    "pageSize": {
+                      "location": "query",
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  },
+                  "parameterOrder": [
+                    "parent"
+                  ],
+                  "response": {
+                    "$ref": "ListResponse"
+                  },
+                  "scopes": [
+                    "https://www.googleapis.com/auth/cloud-platform"
+                  ]
+                },
+                "get": {
+                  "id": "widgets.projects.locations.widgets.get",
+                  "httpMethod": "GET",
+                  "path": "v1beta1/{+name}",
+                  "flatPath": "v1beta1/{+name}",
+                  "parameters": {
+                    "name": {
+                      "location": "path",
+                      "type": "string",
+                      "description": "",
+                      "required": true,
+                      "pattern": "^projects/[^/]+/locations/[^/]+/widgets/[^/]+$"
+                    }
+                  },
+                  "parameterOrder": [
+                    "name"
+                  ],
+                  "response": {
+                    "$ref": "ListResponse"
+                  },
+                  "scopes": [
+                    "https://www.googleapis.com/auth/cloud-platform"
+                  ]
+                }
+              },
+              "resources": {
+                "parts": {
+                  "methods": {
+                    "list": {
+                      "id": "widgets.projects.locations.widgets.parts.list",
+                      "httpMethod": "GET",
+                      "path": "v1beta1/{+parent}/parts",
+                      "flatPath": "v1beta1/{+parent}/parts",
+                      "parameters": {
+                        "parent": {
+                          "location": "path",
+                          "type": "string",
+                          "description": "",
+                          "required": true,
+                          "pattern": "^projects/[^/]+/locations/[^/]+/widgets/[^/]+$"
+                        },
+                        "pageToken": {
+                          "location": "query",
+                          "type": "string",
+                          "description": "A page token."
+                        },
+                        "pageSize": {
+                          "location": "query",
+                          "type": "integer",
+                          "format": "int32"
+                        }
+                      },
+                      "parameterOrder": [
+                        "parent"
+                      ],
+                      "response": {
+                        "$ref": "ListResponse"
+                      },
+                      "scopes": [
+                        "https://www.googleapis.com/auth/cloud-platform"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "reports": {
+              "methods": {
+                "list": {
+                  "id": "widgets.projects.locations.reports.list",
+                  "httpMethod": "GET",
+                  "path": "v1beta1/{+parent}/reports",
+                  "flatPath": "v1beta1/{+parent}/reports",
+                  "parameters": {
+                    "parent": {
+                      "location": "path",
+                      "type": "string",
+                      "description": "",
+                      "required": true,
+                      "pattern": "^projects/[^/]+/locations/[^/]+$"
+                    },
+                    "filter": {
+                      "location": "query",
+                      "type": "string",
+                      "description": "Required. A filter (C6).",
+                      "required": true
+                    },
+                    "pageToken": {
+                      "location": "query",
+                      "type": "string",
+                      "description": "A page token."
+                    },
+                    "pageSize": {
+                      "location": "query",
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  },
+                  "parameterOrder": [
+                    "parent",
+                    "filter"
+                  ],
+                  "response": {
+                    "$ref": "ListResponse"
+                  },
+                  "scopes": [
+                    "https://www.googleapis.com/auth/cloud-platform"
+                  ]
+                }
+              }
+            },
+            "exports": {
+              "methods": {
+                "list": {
+                  "id": "widgets.projects.locations.exports.list",
+                  "httpMethod": "POST",
+                  "path": "v1beta1/{+parent}/exports:list",
+                  "flatPath": "v1beta1/{+parent}/exports:list",
+                  "parameters": {
+                    "parent": {
+                      "location": "path",
+                      "type": "string",
+                      "description": "",
+                      "required": true,
+                      "pattern": "^projects/[^/]+/locations/[^/]+$"
+                    }
+                  },
+                  "parameterOrder": [
+                    "parent"
+                  ],
+                  "response": {
+                    "$ref": "ListResponse"
+                  },
+                  "scopes": [
+                    "https://www.googleapis.com/auth/cloud-platform"
+                  ]
+                }
+              }
+            },
+            "jobs": {
+              "methods": {
+                "search": {
+                  "id": "widgets.projects.locations.jobs.search",
+                  "httpMethod": "GET",
+                  "path": "v1beta1/{+parent}/jobs:search",
+                  "flatPath": "v1beta1/{+parent}/jobs:search",
+                  "parameters": {
+                    "parent": {
+                      "location": "path",
+                      "type": "string",
+                      "description": "",
+                      "required": true,
+                      "pattern": "^projects/[^/]+/locations/[^/]+$"
+                    },
+                    "pageToken": {
+                      "location": "query",
+                      "type": "string",
+                      "description": "A page token."
+                    },
+                    "pageSize": {
+                      "location": "query",
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  },
+                  "parameterOrder": [
+                    "parent"
+                  ],
+                  "response": {
+                    "$ref": "ListResponse"
+                  },
+                  "scopes": [
+                    "https://www.googleapis.com/auth/cloud-platform"
+                  ]
+                }
+              }
+            },
+            "previews": {
+              "methods": {
+                "list": {
+                  "id": "widgets.projects.locations.previews.list",
+                  "httpMethod": "GET",
+                  "path": "v1beta1/{+parent}/previews",
+                  "flatPath": "v1beta1/{+parent}/previews",
+                  "parameters": {
+                    "parent": {
+                      "location": "path",
+                      "type": "string",
+                      "description": "",
+                      "required": true,
+                      "pattern": "^projects/[^/]+/locations/[^/]+$"
+                    },
+                    "pageToken": {
+                      "location": "query",
+                      "type": "string",
+                      "description": "A page token."
+                    },
+                    "pageSize": {
+                      "location": "query",
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  },
+                  "parameterOrder": [
+                    "parent"
+                  ],
+                  "response": {
+                    "$ref": "ListResponse"
+                  },
+                  "scopes": [
+                    "https://www.googleapis.com/auth/cloud-platform"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "ListResponse": {
+      "id": "ListResponse",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "unreachable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

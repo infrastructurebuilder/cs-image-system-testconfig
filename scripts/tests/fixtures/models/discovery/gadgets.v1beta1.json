@@ -1,0 +1,80 @@
+{
+  "kind": "discovery#restDescription",
+  "discoveryVersion": "v1",
+  "id": "gadgets:v1beta1",
+  "name": "gadgets",
+  "version": "v1beta1",
+  "title": "Example Gadgets API",
+  "description": "A synthetic API description for the account inventory's fast tests (T008, T013).",
+  "rootUrl": "https://gadgets.googleapis.com/",
+  "servicePath": "",
+  "batchPath": "batch",
+  "protocol": "rest",
+  "resources": {
+    "projects": {
+      "resources": {
+        "gadgets": {
+          "methods": {
+            "list": {
+              "id": "gadgets.projects.gadgets.list",
+              "httpMethod": "GET",
+              "path": "v1beta1/{+parent}/gadgets",
+              "flatPath": "v1beta1/{+parent}/gadgets",
+              "parameters": {
+                "parent": {
+                  "location": "path",
+                  "type": "string",
+                  "description": "",
+                  "required": true,
+                  "pattern": "^projects/[^/]+$"
+                },
+                "pageToken": {
+                  "location": "query",
+                  "type": "string",
+                  "description": "A page token."
+                },
+                "pageSize": {
+                  "location": "query",
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "parameterOrder": [
+                "parent"
+              ],
+              "response": {
+                "$ref": "ListResponse"
+              },
+              "scopes": [
+                "https://www.googleapis.com/auth/cloud-platform"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "ListResponse": {
+      "id": "ListResponse",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "unreachable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

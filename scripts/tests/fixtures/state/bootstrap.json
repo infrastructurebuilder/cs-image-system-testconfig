@@ -1,0 +1,66 @@
+{
+  "version": 4,
+  "terraform_version": "1.8.0",
+  "serial": 1,
+  "lineage": "00000000-0000-4000-8000-000000000003",
+  "outputs": {},
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "read",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/aws\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "example-ci-read",
+            "arn": "arn:aws:iam::111122223333:role/example-ci-read",
+            "name": "example-ci-read",
+            "max_session_duration": 3600
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "apply",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/aws\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "example-ci-apply",
+            "arn": "arn:aws:iam::111122223333:role/example-ci-apply",
+            "name": "example-ci-apply",
+            "max_session_duration": 3600
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "data",
+      "type": "aws_iam_openid_connect_provider",
+      "name": "github",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/aws\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com",
+            "arn": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com",
+            "url": "token.actions.githubusercontent.com"
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}
