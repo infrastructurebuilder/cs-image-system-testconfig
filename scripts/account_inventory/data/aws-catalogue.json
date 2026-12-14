@@ -21144,7 +21144,8 @@
       "level": "Read"
     },
     "scope": "regional",
-    "send": "yes",
+    "send": "excluded",
+    "send_why": "not a listing: it creates the account's IoT endpoint the first time it is called in a region; it lists nothing",
     "sensitive": false
   },
   {

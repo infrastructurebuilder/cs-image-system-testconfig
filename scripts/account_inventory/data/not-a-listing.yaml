@@ -39,3 +39,8 @@
   why: "it hands out a streaming session URL that carries a session token for a video stream; it lists nothing"
 - call: "aws:kinesis-video-archived-media:GetDASHStreamingSessionURL"
   why: "it hands out a streaming session URL that carries a session token for a video stream; it lists nothing"
+# Added 2026-12-14 (T105), found in the walk: the take sent it in 16 regions, and
+# CloudTrail recorded it as not read-only. Its reference says it "returns or
+# creates" the account's endpoint, the first call creating it.
+- call: "aws:iot:DescribeEndpoint"
+  why: "it creates the account's IoT endpoint the first time it is called in a region; it lists nothing"

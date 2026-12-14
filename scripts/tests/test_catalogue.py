@@ -34,10 +34,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import botocore.session
 import pytest
 
 from account_inventory import catalogue, cli
@@ -542,7 +544,6 @@ def test_the_subcommand_refuses_in_ci(
     assert (code, out, err) == (5, "", "refused: this is CI; the inventory is never taken in CI\n")
 
 
-
 # ------------------------------------------------ would-bill: a line that names nothing
 
 
@@ -571,9 +572,7 @@ def test_a_bills_call_the_catalogue_does_not_hold_is_refused(
 ) -> None:
     # As for the overrides and not-a-listing: a line that names no call of the
     # catalogue would hold nothing back, unseen.
-    data = write_tables(
-        tmp_path / "data", would_bill=_bills(W + "ListPricedWidgets", call)
-    )
+    data = write_tables(tmp_path / "data", would_bill=_bills(W + "ListPricedWidgets", call))
     with pytest.raises(ValueError):
         if derive == "aws":
             catalogue.derive_aws(sources_for(data))
@@ -628,3 +627,30 @@ def test_every_committed_catalogue_service_has_a_bills_entry_or_a_not_priced_lin
         services = {_service(entry["id"]) for entry in entries}
         missing[name] = sorted(services - billed - not_priced)
     assert missing == {catalogue.AWS_CATALOGUE: [], catalogue.GCP_CATALOGUE: []}
+
+
+# ------------------------------------------------ the committed catalogue (T105)
+
+CREATES = re.compile(r"\bor creates\b|\bfirst time [^.]{0,60}\bis called\b", re.IGNORECASE)
+
+
+def test_no_call_the_take_sends_creates_what_it_reads() -> None:
+    # T105: `iot:DescribeEndpoint` "returns or creates" the account's endpoint, the
+    # first call creating it; it is left out by name, and no call the committed
+    # catalogue sends says, in the pinned botocore's own text, that it creates
+    committed = (COMMITTED / "aws-catalogue.json").read_text(encoding="utf-8")
+    entries = {str(e["id"]): e for e in json.loads(committed)}
+    assert entries["aws:iot:DescribeEndpoint"]["send"] == "excluded"
+    loader = botocore.session.get_session().get_component("data_loader")
+    models: dict[str, Any] = {}
+    creating = []
+    for call, entry in entries.items():
+        if entry.get("send") != "yes":
+            continue
+        _, service, operation = call.split(":", 2)
+        if service not in models:
+            models[service] = loader.load_service_model(service, "service-2")
+        text = models[service]["operations"][operation].get("documentation", "")
+        if CREATES.search(re.sub(r"<[^>]+>", " ", text)):
+            creating.append(call)
+    assert creating == []
