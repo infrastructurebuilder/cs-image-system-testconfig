@@ -21,6 +21,11 @@
   why: "it lists the Regions AWS offers and their opt-in status"
   source: "https://docs.aws.amazon.com/goto/WebAPI/account-2021-02-01/ListRegions"
   read_on: 2026-12-12
+- call: "aws:acm:ListCertificates"
+  identity: "CertificateArn"
+  why: "the rule finds no identifier of its own; CertificateArn names each certificate (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/acm-2015-12-08/ListCertificates"
+  read_on: 2026-12-14
 - call: "aws:amplifygen3:ListIntegrationTypes"
   answer_kind: "offerings"
   why: "it lists the integrations AWS makes available"
@@ -71,6 +76,16 @@
   why: "it lists the compliance reports AWS makes available"
   source: "https://docs.aws.amazon.com/goto/WebAPI/artifact-2018-05-10/ListReports"
   read_on: 2026-12-12
+- call: "aws:athena:ListApplicationDPUSizes"
+  answer_kind: "offerings"
+  why: "it lists the DPU sizes Athena supports for each application runtime (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/athena-2017-05-18/ListApplicationDPUSizes"
+  read_on: 2026-12-14
+- call: "aws:athena:ListDataCatalogs"
+  identity: "CatalogName"
+  why: "the rule finds no identifier of its own; CatalogName names each data catalog, unique in the account (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/athena-2017-05-18/ListDataCatalogs"
+  read_on: 2026-12-14
 - call: "aws:athena:ListEngineVersions"
   answer_kind: "offerings"
   why: "it lists the engine versions Athena offers"
@@ -81,6 +96,11 @@
   why: "it lists past query executions (a 45-day history)"
   source: "https://docs.aws.amazon.com/goto/WebAPI/athena-2017-05-18/ListQueryExecutions"
   read_on: 2026-12-12
+- call: "aws:athena:ListSystemTableStatuses"
+  identity: "TableName"
+  why: "the rule finds no identifier of its own; TableName names each system table (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/athena-2017-05-18/ListSystemTableStatuses"
+  read_on: 2026-12-14
 - call: "aws:auditmanager:ListControlDomainInsights"
   answer_kind: "view"
   lists_what: "aws:auditmanager:ListAssessments"
@@ -113,6 +133,12 @@
   why: "it lists the metrics Auto Scaling makes available"
   source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeMetricCollectionTypes"
   read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeNotificationConfigurations"
+  answer_kind: "view"
+  lists_what: "aws:autoscaling:DescribeAutoScalingGroups"
+  why: "it reports the notifications set on Auto Scaling groups another call lists (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeNotificationConfigurations"
+  read_on: 2026-12-14
 - call: "aws:autoscaling:DescribeScalingActivities"
   answer_kind: "history"
   why: "it lists past scaling activities"
@@ -123,6 +149,17 @@
   why: "it lists the scaling process types Auto Scaling supports"
   source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeScalingProcessTypes"
   read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeScheduledActions"
+  identity: "ScheduledActionARN"
+  why: "the rule finds no identifier of its own; ScheduledActionARN names each scheduled action (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeScheduledActions"
+  read_on: 2026-12-14
+- call: "aws:autoscaling:DescribeTags"
+  answer_kind: "view"
+  lists_what: "aws:autoscaling:DescribeAutoScalingGroups"
+  why: "it reports the tags of Auto Scaling groups another call lists (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeTags"
+  read_on: 2026-12-14
 - call: "aws:autoscaling:DescribeTerminationPolicyTypes"
   answer_kind: "offerings"
   why: "it lists the termination policies Auto Scaling supports"
@@ -133,6 +170,11 @@
   why: "it lists the resource types Backup supports"
   source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/GetSupportedResourceTypes"
   read_on: 2026-12-12
+- call: "aws:backup:ListBackupJobSummaries"
+  answer_kind: "history"
+  why: "it summarises the backup jobs of the most recent 14 days (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListBackupJobSummaries"
+  read_on: 2026-12-14
 - call: "aws:backup:ListBackupJobs"
   answer_kind: "history"
   why: "it lists backup jobs of the last 30 days"
@@ -143,11 +185,27 @@
   why: "it lists the backup plan templates AWS provides"
   source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListBackupPlanTemplates"
   read_on: 2026-12-12
+- call: "aws:backup:ListBackupPlans"
+  identity: "BackupPlanId"
+  why: "the rule finds no identifier of its own; BackupPlanId names each backup plan (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListBackupPlans"
+  read_on: 2026-12-14
+- call: "aws:backup:ListBackupVaults"
+  identity: "BackupVaultArn"
+  why: "the rule finds no identifier of its own; BackupVaultArn names each backup vault (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListBackupVaults"
+  read_on: 2026-12-14
 - call: "aws:backup:ListCopyJobs"
   answer_kind: "history"
   why: "it lists past copy jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListCopyJobs"
   read_on: 2026-12-12
+- call: "aws:backup:ListProtectedResources"
+  answer_kind: "view"
+  lists_what: "aws:resourcegroupstaggingapi:GetResources"
+  why: "it reports the resources with recovery points, which other calls list (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/backup-2018-11-15/ListProtectedResources"
+  read_on: 2026-12-14
 - call: "aws:backup:ListReportJobs"
   answer_kind: "history"
   why: "it lists past report jobs"
@@ -215,6 +273,18 @@
   why: "it lists past evaluation jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListEvaluationJobs"
   read_on: 2026-12-12
+- call: "aws:bedrock:ListFoundationModels"
+  answer_kind: "offerings"
+  why: "it lists the foundation models Amazon Bedrock makes available (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListFoundationModels"
+  read_on: 2026-12-14
+- call: "aws:bedrock:ListInferenceProfiles"
+  answer_kind: "scoped"
+  parameters: {"typeEquals": "APPLICATION"}
+  identity: "inferenceProfileArn"
+  why: "SYSTEM_DEFINED would list the cross-region profiles Amazon Bedrock provides; APPLICATION gives the account's own; inferenceProfileArn names each (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListInferenceProfiles"
+  read_on: 2026-12-14
 - call: "aws:bedrock:ListModelCopyJobs"
   answer_kind: "history"
   why: "it lists past model copy jobs"
@@ -235,6 +305,13 @@
   why: "it lists past batch inference jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListModelInvocationJobs"
   read_on: 2026-12-12
+- call: "aws:bedrock:ListPromptRouters"
+  answer_kind: "scoped"
+  parameters: {"type": "custom"}
+  identity: "promptRouterArn"
+  why: "default would list the prompt routers Amazon Bedrock provides; custom gives the account's own; promptRouterArn names each (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListPromptRouters"
+  read_on: 2026-12-14
 - call: "aws:billing:ListBusinessSupportSubscriptionHistory"
   answer_kind: "history"
   why: "it lists the history of support subscription contracts"
@@ -275,16 +352,36 @@
   why: "it lists past stack events"
   source: "https://docs.aws.amazon.com/goto/WebAPI/cloudformation-2010-05-15/DescribeEvents"
   read_on: 2026-12-12
+- call: "aws:cloudformation:ListStackSets"
+  identity: "StackSetId"
+  why: "the rule finds no identifier of its own; StackSetId names each StackSet (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cloudformation-2010-05-15/ListStackSets"
+  read_on: 2026-12-14
+- call: "aws:cloudformation:ListStacks"
+  identity: "StackId"
+  why: "the rule finds no identifier of its own; StackId names each stack, a deleted one too (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cloudformation-2010-05-15/ListStacks"
+  read_on: 2026-12-14
 - call: "aws:cloudhsm:ListAvailableZones"
   answer_kind: "offerings"
   why: "it lists the zones where the service is offered"
   source: "https://docs.aws.amazon.com/goto/WebAPI/cloudhsm-2014-05-30/ListAvailableZones"
   read_on: 2026-12-12
+- call: "aws:cloudtrail:ListPublicKeys"
+  answer_kind: "history"
+  why: "it lists the public keys whose private keys signed digest files in a time range (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cloudtrail-2013-11-01/ListPublicKeys"
+  read_on: 2026-12-14
 - call: "aws:cloudwatch:DescribeAlarmHistory"
   answer_kind: "history"
   why: "it lists the history of alarms"
   source: "https://docs.aws.amazon.com/goto/WebAPI/monitoring-2010-08-01/DescribeAlarmHistory"
   read_on: 2026-12-12
+- call: "aws:codebuild:ListCuratedEnvironmentImages"
+  answer_kind: "offerings"
+  why: "it lists the Docker images CodeBuild manages (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/codebuild-2016-10-06/ListCuratedEnvironmentImages"
+  read_on: 2026-12-14
 - call: "aws:codebuild:ListReports"
   answer_kind: "history"
   why: "it lists test and coverage reports of past builds"
@@ -295,6 +392,12 @@
   why: "it lists summaries of analysis findings"
   source: "https://docs.aws.amazon.com/goto/WebAPI/codeguruprofiler-2019-07-18/GetFindingsReportAccountSummary"
   read_on: 2026-12-12
+- call: "aws:codepipeline:ListActionTypes"
+  answer_kind: "scoped"
+  parameters: {"actionOwnerFilter": "Custom"}
+  why: "AWS and ThirdParty would list the action types others provide; Custom gives the account's own; its id is a structure, so its items stay keyed by a digest (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/codepipeline-2015-07-09/ListActionTypes"
+  read_on: 2026-12-14
 - call: "aws:codepipeline:ListRuleTypes"
   answer_kind: "offerings"
   why: "it lists the rule types CodePipeline offers"
@@ -430,6 +533,18 @@
   why: "it lists recommendations the service makes"
   source: "https://docs.aws.amazon.com/goto/WebAPI/compute-optimizer-2019-11-01/GetRDSDatabaseRecommendations"
   read_on: 2026-12-12
+- call: "aws:config:DescribeComplianceByConfigRule"
+  answer_kind: "view"
+  lists_what: "aws:config:DescribeConfigRules"
+  why: "it reports whether each Config rule another call lists is compliant, which changes from one take to the next (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/DescribeComplianceByConfigRule"
+  read_on: 2026-12-14
+- call: "aws:config:DescribeComplianceByResource"
+  answer_kind: "view"
+  lists_what: "aws:resourcegroupstaggingapi:GetResources"
+  why: "it reports whether each resource another call lists is compliant, which changes from one take to the next (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/DescribeComplianceByResource"
+  read_on: 2026-12-14
 - call: "aws:config:DescribeConfigRuleEvaluationStatus"
   answer_kind: "view"
   lists_what: "aws:config:DescribeConfigRules"
@@ -471,6 +586,11 @@
   lists_what: "aws:config:DescribeConfigRules"
   why: "it reports counts of compliant and noncompliant resources, which change from one take to the next; the rules another call lists (T108: found by the same-twice test, 2026-12-14)"
   source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/GetComplianceSummaryByResourceType"
+  read_on: 2026-12-14
+- call: "aws:cost-optimization-hub:ListEnrollmentStatuses"
+  identity: "accountId"
+  why: "the rule finds no identifier of its own; accountId names the account each enrollment status is for (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/cost-optimization-hub-2022-07-26/ListEnrollmentStatuses"
   read_on: 2026-12-14
 - call: "aws:cost-optimization-hub:ListRecommendations"
   answer_kind: "history"
@@ -557,6 +677,11 @@
   why: "it lists past events"
   source: "https://docs.aws.amazon.com/goto/WebAPI/dms-2016-01-01/DescribeEvents"
   read_on: 2026-12-12
+- call: "aws:dms:DescribeOrderableReplicationInstances"
+  answer_kind: "offerings"
+  why: "it lists the replication instance types that can be created in the region (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/dms-2016-01-01/DescribeOrderableReplicationInstances"
+  read_on: 2026-12-14
 - call: "aws:dms:DescribeRecommendations"
   answer_kind: "history"
   why: "it lists recommendations the service makes"
@@ -603,6 +728,16 @@
   why: "it reports on the tables another call lists"
   source: "https://docs.aws.amazon.com/goto/WebAPI/dynamodb-2012-08-10/ListContributorInsights"
   read_on: 2026-12-12
+- call: "aws:ec2:DescribeAccountAttributes"
+  identity: "AttributeName"
+  why: "the rule finds no identifier of its own; AttributeName names each attribute of the account (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeAccountAttributes"
+  read_on: 2026-12-14
+- call: "aws:ec2:DescribeAggregateIdFormat"
+  identity: "Resource"
+  why: "the rule finds no identifier of its own; Resource names the resource type each ID format setting is for (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeAggregateIdFormat"
+  read_on: 2026-12-14
 - call: "aws:ec2:DescribeAvailabilityZones"
   answer_kind: "offerings"
   why: "it lists the zones AWS offers in the Region"
@@ -618,6 +753,11 @@
   why: "it lists past account status reports"
   source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeDeclarativePoliciesReports"
   read_on: 2026-12-12
+- call: "aws:ec2:DescribeDhcpOptions"
+  identity: "DhcpOptionsId"
+  why: "the rule finds no identifier of its own; DhcpOptionsId names each DHCP option set (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeDhcpOptions"
+  read_on: 2026-12-14
 - call: "aws:ec2:DescribeFpgaImages"
   answer_kind: "scoped"
   parameters: {"Owners": ["self"]}
@@ -629,6 +769,16 @@
   why: "it lists the reservations AWS offers for sale"
   source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeHostReservationOfferings"
   read_on: 2026-12-12
+- call: "aws:ec2:DescribeIamInstanceProfileAssociations"
+  identity: "AssociationId"
+  why: "the rule finds no identifier of its own; AssociationId names each instance profile association (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeIamInstanceProfileAssociations"
+  read_on: 2026-12-14
+- call: "aws:ec2:DescribeIdFormat"
+  identity: "Resource"
+  why: "the rule finds no identifier of its own; Resource names the resource type each ID format setting is for (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeIdFormat"
+  read_on: 2026-12-14
 - call: "aws:ec2:DescribeImageUsageReportEntries"
   answer_kind: "history"
   why: "it lists entries of past image usage reports"
@@ -645,6 +795,12 @@
   why: "with no owner it lists every image the account may launch, public ones included"
   source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeImages"
   read_on: 2026-12-12
+- call: "aws:ec2:DescribeInstanceCreditSpecifications"
+  answer_kind: "view"
+  lists_what: "aws:ec2:DescribeInstances"
+  why: "it reports the CPU credit option of instances another call lists (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeInstanceCreditSpecifications"
+  read_on: 2026-12-14
 - call: "aws:ec2:DescribeInstanceImageMetadata"
   answer_kind: "view"
   lists_what: "aws:ec2:DescribeInstances"
@@ -678,6 +834,16 @@
   why: "it lists the instance types AWS offers in the Region"
   source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeInstanceTypes"
   read_on: 2026-12-12
+- call: "aws:ec2:DescribeIpv6Pools"
+  identity: "PoolId"
+  why: "the rule finds no identifier of its own; PoolId names each IPv6 address pool (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeIpv6Pools"
+  read_on: 2026-12-14
+- call: "aws:ec2:DescribePlacementGroups"
+  identity: "GroupId"
+  why: "the rule finds no identifier of its own; GroupId names each placement group (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribePlacementGroups"
+  read_on: 2026-12-14
 - call: "aws:ec2:DescribeRegions"
   answer_kind: "offerings"
   parameters: {"AllRegions": true}
@@ -712,12 +878,32 @@
   why: "it reports the tags of EC2 resources other calls list; the Tagging API's answer joins tags to them (T108: found by the same-twice test, 2026-12-14)"
   source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeTags"
   read_on: 2026-12-14
+- call: "aws:ec2:DescribeTransitGatewayPeeringAttachments"
+  identity: "TransitGatewayAttachmentId"
+  why: "the rule finds no identifier of its own; TransitGatewayAttachmentId names each peering attachment (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeTransitGatewayPeeringAttachments"
+  read_on: 2026-12-14
+- call: "aws:ec2:DescribeTransitGatewayVpcAttachments"
+  identity: "TransitGatewayAttachmentId"
+  why: "the rule finds no identifier of its own; TransitGatewayAttachmentId names each VPC attachment (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeTransitGatewayVpcAttachments"
+  read_on: 2026-12-14
 - call: "aws:ec2:DescribeVolumeStatus"
   answer_kind: "view"
   lists_what: "aws:ec2:DescribeVolumes"
   why: "it reports the status checks of the volumes another call lists"
   source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeVolumeStatus"
   read_on: 2026-12-12
+- call: "aws:ec2:DescribeVolumesModifications"
+  answer_kind: "history"
+  why: "it describes the most recent modification request of each volume: a record of a past request (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeVolumesModifications"
+  read_on: 2026-12-14
+- call: "aws:ec2:DescribeVpcEndpointServices"
+  answer_kind: "offerings"
+  why: "it lists the services available for a VPC endpoint, AWS's and other providers'; the account's own endpoint services are DescribeVpcEndpointServiceConfigurations' (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeVpcEndpointServices"
+  read_on: 2026-12-14
 - call: "aws:ec2:GetVpnConnectionDeviceTypes"
   answer_kind: "offerings"
   why: "it lists the customer gateway devices AWS has sample configurations for"
@@ -778,16 +964,31 @@
   why: "it lists the limits AWS sets on the account, not resources"
   source: "https://docs.aws.amazon.com/goto/WebAPI/elasticloadbalancing-2012-06-01/DescribeAccountLimits"
   read_on: 2026-12-12
+- call: "aws:elb:DescribeLoadBalancerPolicies"
+  answer_kind: "offerings"
+  why: "with no load balancer named, it describes the sample policies AWS provides (the ELBSample- ones) (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticloadbalancing-2012-06-01/DescribeLoadBalancerPolicies"
+  read_on: 2026-12-14
 - call: "aws:elb:DescribeLoadBalancerPolicyTypes"
   answer_kind: "offerings"
   why: "it lists the policy types the service defines"
   source: "https://docs.aws.amazon.com/goto/WebAPI/elasticloadbalancing-2012-06-01/DescribeLoadBalancerPolicyTypes"
   read_on: 2026-12-12
+- call: "aws:elb:DescribeLoadBalancers"
+  identity: "LoadBalancerName"
+  why: "the rule finds no identifier of its own; LoadBalancerName names each Classic Load Balancer (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticloadbalancing-2012-06-01/DescribeLoadBalancers"
+  read_on: 2026-12-14
 - call: "aws:elbv2:DescribeAccountLimits"
   answer_kind: "offerings"
   why: "it lists the limits AWS sets on the account, not resources"
   source: "https://docs.aws.amazon.com/goto/WebAPI/elasticloadbalancingv2-2015-12-01/DescribeAccountLimits"
   read_on: 2026-12-12
+- call: "aws:emr:GetSystemTablesConfiguration"
+  identity: "Platform"
+  why: "the rule finds no identifier of its own; it gives one configuration for each Amazon EMR platform, which Platform names (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/elasticmapreduce-2009-03-31/GetSystemTablesConfiguration"
+  read_on: 2026-12-14
 - call: "aws:emr:ListNotebookExecutions"
   answer_kind: "history"
   why: "it lists past notebook executions"
@@ -798,6 +999,11 @@
   why: "it lists asynchronous jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/endusermessaging-2026-09-21/ListJobs"
   read_on: 2026-12-12
+- call: "aws:es:DescribePackages"
+  identity: "PackageID"
+  why: "the rule finds no identifier of its own; PackageID names each package (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/es-2015-01-01/DescribePackages"
+  read_on: 2026-12-14
 - call: "aws:es:DescribeReservedElasticsearchInstanceOfferings"
   answer_kind: "offerings"
   why: "it lists the reserved instance offerings AWS sells"
@@ -929,6 +1135,12 @@
   why: "with no scope it lists every AWS managed policy too; Local gives the customer managed ones"
   source: "https://docs.aws.amazon.com/goto/WebAPI/iam-2010-05-08/ListPolicies"
   read_on: 2026-12-12
+- call: "aws:imagebuilder:ListImageScanFindingAggregations"
+  answer_kind: "view"
+  lists_what: "aws:imagebuilder:ListImageScanFindings"
+  why: "it reports counts of the image scan findings another call lists (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/imagebuilder-2019-12-02/ListImageScanFindingAggregations"
+  read_on: 2026-12-14
 - call: "aws:imagebuilder:ListImageScanFindings"
   answer_kind: "history"
   why: "it lists scan findings"
@@ -939,6 +1151,11 @@
   why: "it lists past jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/importexport-2010-06-01/ListJobs"
   read_on: 2026-12-12
+- call: "aws:inspector2:ListAccountPermissions"
+  answer_kind: "offerings"
+  why: "it lists what Amazon Inspector lets the account configure, by service and operation: permissions, not resources (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/inspector2-2020-06-08/ListAccountPermissions"
+  read_on: 2026-12-14
 - call: "aws:inspector2:ListCoverageStatistics"
   answer_kind: "history"
   why: "it lists coverage statistics"
@@ -969,6 +1186,11 @@
   why: "it lists internet events"
   source: "https://docs.aws.amazon.com/goto/WebAPI/internetmonitor-2021-06-03/ListInternetEvents"
   read_on: 2026-12-12
+- call: "aws:invoicing:ListProcurementPortals"
+  answer_kind: "offerings"
+  why: "it lists the procurement portals AWS supports for e-invoice delivery (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/invoicing-2024-12-01/ListProcurementPortals"
+  read_on: 2026-12-14
 - call: "aws:iot:ListAuditFindings"
   answer_kind: "history"
   why: "it lists audit findings, kept for 90 days"
@@ -1019,6 +1241,11 @@
   why: "it lists the versions the service offers"
   source: "https://docs.aws.amazon.com/goto/WebAPI/kafka-2018-11-14/ListKafkaVersions"
   read_on: 2026-12-12
+- call: "aws:lambda-microvms:ListManagedMicrovmImages"
+  answer_kind: "offerings"
+  why: "it lists the AWS managed MicroVM images available as base images (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/lambda-microvms-2025-09-09/ListManagedMicrovmImages"
+  read_on: 2026-12-14
 - call: "aws:lex-models:GetBuiltinSlotTypes"
   answer_kind: "offerings"
   why: "it lists the built-in slot types the service provides"
@@ -1235,6 +1462,11 @@
   why: "it lists past import jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/omics-2022-11-28/ListVariantImportJobs"
   read_on: 2026-12-12
+- call: "aws:opensearch:DescribePackages"
+  identity: "PackageID"
+  why: "the rule finds no identifier of its own; PackageID names each package (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/opensearch-2021-01-01/DescribePackages"
+  read_on: 2026-12-14
 - call: "aws:opensearch:DescribeReservedInstanceOfferings"
   answer_kind: "offerings"
   why: "it lists the reserved instance offerings AWS sells"
@@ -1408,6 +1640,11 @@
   why: "it lists the status of past table restores"
   source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-serverless-2021-04-21/ListTableRestoreStatus"
   read_on: 2026-12-12
+- call: "aws:redshift:DescribeAccountAttributes"
+  identity: "AttributeName"
+  why: "the rule finds no identifier of its own; AttributeName names each attribute of the account (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/redshift-2012-12-01/DescribeAccountAttributes"
+  read_on: 2026-12-14
 - call: "aws:redshift:DescribeClusterVersions"
   answer_kind: "offerings"
   why: "it lists the cluster versions the service offers"
@@ -1486,6 +1723,11 @@
   why: "it lists the resource types the service supports"
   source: "https://docs.aws.amazon.com/goto/WebAPI/resource-explorer-2-2022-07-28/ListSupportedResourceTypes"
   read_on: 2026-12-12
+- call: "aws:resource-groups:ListGroups"
+  identity: "GroupArn"
+  why: "the rule finds no identifier of its own; GroupArn names each resource group (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/resource-groups-2017-11-27/ListGroups"
+  read_on: 2026-12-14
 - call: "aws:resourcegroupstaggingapi:GetResources"
   answer_kind: "tags"
   why: "it lists the tagged resources of the region: every page is read and joined to the resources the other calls list by ARN; never a resource itself (decision C4)"
@@ -1541,6 +1783,11 @@
   why: "it lists past recommendation jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListAIRecommendationJobs"
   read_on: 2026-12-12
+- call: "aws:sagemaker:ListArtifacts"
+  identity: "ArtifactArn"
+  why: "the rule finds no identifier of its own; ArtifactArn names each lineage artifact (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListArtifacts"
+  read_on: 2026-12-14
 - call: "aws:sagemaker:ListAutoMLJobs"
   answer_kind: "history"
   why: "it lists past AutoML jobs"
@@ -1556,6 +1803,11 @@
   why: "it lists past packaging jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListEdgePackagingJobs"
   read_on: 2026-12-12
+- call: "aws:sagemaker:ListHubs"
+  identity: "HubArn"
+  why: "the rule finds no identifier of its own; HubArn names each hub (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListHubs"
+  read_on: 2026-12-14
 - call: "aws:sagemaker:ListHyperParameterTuningJobs"
   answer_kind: "history"
   why: "it lists past tuning jobs"
@@ -1571,6 +1823,16 @@
   why: "it lists past labeling jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListLabelingJobs"
   read_on: 2026-12-12
+- call: "aws:sagemaker:ListLineageGroups"
+  identity: "LineageGroupArn"
+  why: "the rule finds no identifier of its own; LineageGroupArn names each lineage group (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListLineageGroups"
+  read_on: 2026-12-14
+- call: "aws:sagemaker:ListModelMetadata"
+  answer_kind: "offerings"
+  why: "it lists standard machine learning models found in common model zoos (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListModelMetadata"
+  read_on: 2026-12-14
 - call: "aws:sagemaker:ListMonitoringAlertHistory"
   answer_kind: "history"
   why: "it lists past alerts"
@@ -1601,6 +1863,11 @@
   why: "it lists past transform jobs"
   source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListTransformJobs"
   read_on: 2026-12-12
+- call: "aws:sagemaker:ListTrialComponents"
+  identity: "TrialComponentArn"
+  why: "the rule finds no identifier of its own; TrialComponentArn names each trial component (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListTrialComponents"
+  read_on: 2026-12-14
 - call: "aws:savingsplans:DescribeSavingsPlansOfferingRates"
   answer_kind: "offerings"
   why: "it lists the rates of the Savings Plans AWS sells"
@@ -1647,6 +1914,11 @@
   why: "it lists the free trials the service offers and their state"
   source: "https://docs.aws.amazon.com/goto/WebAPI/securityhub-2018-10-26/ListFreeTrialStatusesV2"
   read_on: 2026-12-12
+- call: "aws:securityhub:ListSecurityControlDefinitions"
+  answer_kind: "offerings"
+  why: "it lists the security controls that apply to a standard: definitions Security Hub offers (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/securityhub-2018-10-26/ListSecurityControlDefinitions"
+  read_on: 2026-12-14
 - call: "aws:service-quotas:ListRequestedServiceQuotaChangeHistory"
   answer_kind: "history"
   why: "it lists past quota increase requests"
@@ -1738,6 +2010,11 @@
   why: "it lists the exemption types AWS supports"
   source: "https://docs.aws.amazon.com/goto/WebAPI/taxsettings-2018-05-10/GetTaxExemptionTypes"
   read_on: 2026-12-12
+- call: "aws:taxsettings:ListTaxRegistrations"
+  identity: "accountId"
+  why: "the rule finds no identifier of its own; accountId names the account each tax registration is for (T109: found keyed by a digest, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/taxsettings-2018-05-10/ListTaxRegistrations"
+  read_on: 2026-12-14
 - call: "aws:textract:ListBlueprints"
   answer_kind: "scoped"
   parameters: {"ResourceOwner": "ACCOUNT"}

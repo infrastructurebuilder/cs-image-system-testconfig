@@ -42,7 +42,7 @@ from typing import Any
 import botocore.session
 import pytest
 
-from account_inventory import catalogue, cli
+from account_inventory import catalogue, cli, sender_aws
 from tests.conftest import MODELS, git, store_of
 
 READ_ON = "2026-12-12"
@@ -671,3 +671,93 @@ def test_the_answers_the_same_twice_test_found_moving_are_views() -> None:
     ):
         assert entries[call]["answer_kind"] == "view", call
         assert entries[call]["lists_what"], call
+
+
+# T109: the kinds a take of the reference keyed by a digest of the whole item, as
+# <call>:<list member>; a digest moves whenever any field of the item moves.
+KEYED_BY_A_DIGEST = (
+    "aws:securityhub:ListSecurityControlDefinitions:SecurityControlDefinitions",
+    "aws:ec2:DescribeVpcEndpointServices:ServiceDetails",
+    "aws:dms:DescribeOrderableReplicationInstances:OrderableReplicationInstances",
+    "aws:opensearch:DescribePackages:PackageDetailsList",
+    "aws:es:DescribePackages:PackageDetailsList",
+    "aws:bedrock:ListFoundationModels:modelSummaries",
+    "aws:bedrock:ListInferenceProfiles:inferenceProfileSummaries",
+    "aws:config:DescribeComplianceByConfigRule:ComplianceByConfigRules",
+    "aws:config:DescribeComplianceByResource:ComplianceByResources",
+    "aws:codepipeline:ListActionTypes:actionTypes",
+    "aws:ec2:DescribeIdFormat:Statuses",
+    "aws:ec2:DescribeAggregateIdFormat:Statuses",
+    "aws:sagemaker:ListModelMetadata:ModelMetadataSummaries",
+    "aws:elb:DescribeLoadBalancerPolicies:PolicyDescriptions",
+    "aws:codebuild:ListCuratedEnvironmentImages:platforms",
+    "aws:inspector2:ListAccountPermissions:permissions",
+    "aws:ec2:DescribeAccountAttributes:AccountAttributes",
+    "aws:autoscaling:DescribeTags:Tags",
+    "aws:invoicing:ListProcurementPortals:ProcurementPortals",
+    "aws:autoscaling:DescribeNotificationConfigurations:NotificationConfigurations",
+    "aws:ec2:DescribeIamInstanceProfileAssociations:IamInstanceProfileAssociations",
+    "aws:emr:GetSystemTablesConfiguration:Configurations",
+    "aws:athena:ListApplicationDPUSizes:ApplicationDPUSizes",
+    "aws:bedrock:ListPromptRouters:promptRouterSummaries",
+    "aws:ec2:DescribeInstanceCreditSpecifications:InstanceCreditSpecifications",
+    "aws:xray:GetSamplingRules:SamplingRuleRecords",
+    "aws:sagemaker:ListHubs:HubSummaries",
+    "aws:redshift:DescribeAccountAttributes:AccountAttributes",
+    "aws:lambda-microvms:ListManagedMicrovmImages:items",
+    "aws:imagebuilder:ListImageScanFindingAggregations:responses",
+    "aws:ec2:DescribeDhcpOptions:DhcpOptions",
+    "aws:cloudtrail:ListPublicKeys:PublicKeyList",
+    "aws:athena:ListSystemTableStatuses:Items",
+    "aws:athena:ListDataCatalogs:DataCatalogsSummary",
+    "aws:cloudformation:ListStacks:StackSummaries",
+    "aws:backup:ListProtectedResources:Results",
+    "aws:ec2:DescribePlacementGroups:PlacementGroups",
+    "aws:sagemaker:ListArtifacts:ArtifactSummaries",
+    "aws:resource-groups:ListGroups:GroupIdentifiers",
+    "aws:sagemaker:ListTrialComponents:TrialComponentSummaries",
+    "aws:ec2:DescribeVolumesModifications:VolumesModifications",
+    "aws:ec2:DescribeTransitGatewayVpcAttachments:TransitGatewayVpcAttachments",
+    "aws:ec2:DescribeTransitGatewayPeeringAttachments:TransitGatewayPeeringAttachments",
+    "aws:backup:ListBackupVaults:BackupVaultList",
+    "aws:backup:ListBackupPlans:BackupPlansList",
+    "aws:taxsettings:ListTaxRegistrations:accountDetails",
+    "aws:sagemaker:ListLineageGroups:LineageGroupSummaries",
+    "aws:elb:DescribeLoadBalancers:LoadBalancerDescriptions",
+    "aws:ec2:DescribeIpv6Pools:Ipv6Pools",
+    "aws:cost-optimization-hub:ListEnrollmentStatuses:items",
+    "aws:cloudformation:ListStackSets:Summaries",
+    "aws:backup:ListBackupJobSummaries:BackupJobSummaries",
+    "aws:autoscaling:DescribeScheduledActions:ScheduledUpdateGroupActions",
+    "aws:acm:ListCertificates:CertificateSummaryList",
+)
+# The kinds left keyed by a digest: `identity` names a member of the item itself,
+# and these items' identifiers are inside one (xray's RuleARN in SamplingRule;
+# codepipeline's id is a structure of category, owner, provider and version).
+STILL_A_DIGEST = frozenset(
+    {
+        "aws:xray:GetSamplingRules:SamplingRuleRecords",
+        "aws:codepipeline:ListActionTypes:actionTypes",
+    }
+)
+
+
+def test_no_kind_the_take_keyed_by_a_digest_still_is() -> None:
+    # T109: each such kind is now a kind whose items are not resources, or its
+    # items (the account's own, for a scoped call) have an identifier of their own:
+    # an item built from the call's own output shape gets that member's value as
+    # its identifier, never a digest
+    committed = (COMMITTED / "aws-catalogue.json").read_text(encoding="utf-8")
+    entries = {str(e["id"]): e for e in json.loads(committed)}
+    session = botocore.session.get_session()
+    for kind in KEYED_BY_A_DIGEST:
+        cloud, service, operation, member = kind.split(":")
+        entry = entries[f"{cloud}:{service}:{operation}"]
+        if kind in STILL_A_DIGEST or entry["answer_kind"] not in ("resources", "scoped"):
+            continue
+        shape: Any = session.get_service_model(service).operation_model(operation).output_shape
+        item = {name: f"value-of-{name}" for name in shape.members[member].member.members}
+        identifier, flagged = sender_aws.identifier_of(item, member, entry.get("identity"), b"key")
+        assert not flagged, kind
+        assert identifier == item[entry["identity"]], kind
+    assert len(KEYED_BY_A_DIGEST) == 54

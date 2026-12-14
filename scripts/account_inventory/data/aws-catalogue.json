@@ -199,6 +199,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:acm:ListCertificates",
+    "identity": "CertificateArn",
     "items_at": "CertificateSummaryList",
     "paging": "model",
     "proof": {
@@ -209,7 +210,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; CertificateArn names each certificate (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -1786,7 +1788,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:athena:ListApplicationDPUSizes",
     "items_at": "ApplicationDPUSizes",
     "paging": "token",
@@ -1802,7 +1804,8 @@
     "tokens": {
       "input": "NextToken",
       "output": "NextToken"
-    }
+    },
+    "why": "it lists the DPU sizes Athena supports for each application runtime (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -1826,6 +1829,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:athena:ListDataCatalogs",
+    "identity": "CatalogName",
     "items_at": "DataCatalogsSummary",
     "paging": "model",
     "proof": {
@@ -1836,7 +1840,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; CatalogName names each data catalog, unique in the account (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "offerings",
@@ -1892,6 +1897,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:athena:ListSystemTableStatuses",
+    "identity": "TableName",
     "items_at": "Items",
     "paging": "model",
     "proof": {
@@ -1902,7 +1908,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; TableName names each system table (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -2241,9 +2248,10 @@
     "why": "it lists the metrics Auto Scaling makes available"
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:autoscaling:DescribeNotificationConfigurations",
     "items_at": "NotificationConfigurations",
+    "lists_what": "aws:autoscaling:DescribeAutoScalingGroups",
     "paging": "model",
     "proof": {
       "actions": [
@@ -2253,7 +2261,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports the notifications set on Auto Scaling groups another call lists (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -2305,6 +2314,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:autoscaling:DescribeScheduledActions",
+    "identity": "ScheduledActionARN",
     "items_at": "ScheduledUpdateGroupActions",
     "paging": "model",
     "proof": {
@@ -2315,12 +2325,14 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; ScheduledActionARN names each scheduled action (T109: found keyed by a digest, 2026-12-14)"
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:autoscaling:DescribeTags",
     "items_at": "Tags",
+    "lists_what": "aws:autoscaling:DescribeAutoScalingGroups",
     "paging": "model",
     "proof": {
       "actions": [
@@ -2330,7 +2342,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports the tags of Auto Scaling groups another call lists (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "offerings",
@@ -2560,7 +2573,7 @@
     "sensitive": true
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "history",
     "id": "aws:backup:ListBackupJobSummaries",
     "items_at": "BackupJobSummaries",
     "paging": "token",
@@ -2576,7 +2589,8 @@
     "tokens": {
       "input": "NextToken",
       "output": "NextToken"
-    }
+    },
+    "why": "it summarises the backup jobs of the most recent 14 days (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "history",
@@ -2613,6 +2627,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:backup:ListBackupPlans",
+    "identity": "BackupPlanId",
     "items_at": "BackupPlansList",
     "paging": "model",
     "proof": {
@@ -2623,11 +2638,13 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; BackupPlanId names each backup plan (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
     "id": "aws:backup:ListBackupVaults",
+    "identity": "BackupVaultArn",
     "items_at": "BackupVaultList",
     "paging": "model",
     "proof": {
@@ -2638,7 +2655,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; BackupVaultArn names each backup vault (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -2725,9 +2743,10 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:backup:ListProtectedResources",
     "items_at": "Results",
+    "lists_what": "aws:resourcegroupstaggingapi:GetResources",
     "paging": "model",
     "proof": {
       "actions": [
@@ -2737,7 +2756,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports the resources with recovery points, which other calls list (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "history",
@@ -3882,7 +3902,7 @@
     "why": "it lists past evaluation jobs"
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:bedrock:ListFoundationModels",
     "items_at": "modelSummaries",
     "paging": "none",
@@ -3895,7 +3915,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists the foundation models Amazon Bedrock makes available (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -3929,10 +3950,14 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "scoped",
     "id": "aws:bedrock:ListInferenceProfiles",
+    "identity": "inferenceProfileArn",
     "items_at": "inferenceProfileSummaries",
     "paging": "model",
+    "parameters": {
+      "typeEquals": "APPLICATION"
+    },
     "proof": {
       "actions": [
         "bedrock:CallWithBearerToken",
@@ -3942,7 +3967,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": true
+    "sensitive": true,
+    "why": "SYSTEM_DEFINED would list the cross-region profiles Amazon Bedrock provides; APPLICATION gives the account's own; inferenceProfileArn names each (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -4042,10 +4068,14 @@
     "sensitive": true
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "scoped",
     "id": "aws:bedrock:ListPromptRouters",
+    "identity": "promptRouterArn",
     "items_at": "promptRouterSummaries",
     "paging": "model",
+    "parameters": {
+      "type": "custom"
+    },
     "proof": {
       "actions": [
         "bedrock:CallWithBearerToken",
@@ -4055,7 +4085,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": true
+    "sensitive": true,
+    "why": "default would list the prompt routers Amazon Bedrock provides; custom gives the account's own; promptRouterArn names each (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -5383,6 +5414,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:cloudformation:ListStackSets",
+    "identity": "StackSetId",
     "items_at": "Summaries",
     "paging": "model",
     "proof": {
@@ -5393,11 +5425,13 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; StackSetId names each StackSet (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
     "id": "aws:cloudformation:ListStacks",
+    "identity": "StackId",
     "items_at": "StackSummaries",
     "paging": "model",
     "proof": {
@@ -5408,7 +5442,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; StackId names each stack, a deleted one too (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -6118,7 +6153,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "history",
     "id": "aws:cloudtrail:ListPublicKeys",
     "items_at": "PublicKeyList",
     "paging": "model",
@@ -6130,7 +6165,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists the public keys whose private keys signed digest files in a time range (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -6587,7 +6623,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:codebuild:ListCuratedEnvironmentImages",
     "items_at": "platforms",
     "paging": "none",
@@ -6599,7 +6635,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists the Docker images CodeBuild manages (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -7037,10 +7074,13 @@
     }
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "scoped",
     "id": "aws:codepipeline:ListActionTypes",
     "items_at": "actionTypes",
     "paging": "model",
+    "parameters": {
+      "actionOwnerFilter": "Custom"
+    },
     "proof": {
       "actions": [
         "codepipeline:ListActionTypes"
@@ -7049,7 +7089,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "AWS and ThirdParty would list the action types others provide; Custom gives the account's own; its id is a structure, so its items stay keyed by a digest (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -7977,9 +8018,10 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:config:DescribeComplianceByConfigRule",
     "items_at": "ComplianceByConfigRules",
+    "lists_what": "aws:config:DescribeConfigRules",
     "paging": "model",
     "proof": {
       "actions": [
@@ -7989,12 +8031,14 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports whether each Config rule another call lists is compliant, which changes from one take to the next (T109: found keyed by a digest, 2026-12-14)"
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:config:DescribeComplianceByResource",
     "items_at": "ComplianceByResources",
+    "lists_what": "aws:resourcegroupstaggingapi:GetResources",
     "paging": "model",
     "proof": {
       "actions": [
@@ -8004,7 +8048,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports whether each resource another call lists is compliant, which changes from one take to the next (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "view",
@@ -8870,6 +8915,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:cost-optimization-hub:ListEnrollmentStatuses",
+    "identity": "accountId",
     "items_at": "items",
     "paging": "model",
     "proof": {
@@ -8880,7 +8926,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; accountId names the account each enrollment status is for (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "history",
@@ -10528,7 +10575,7 @@
     }
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:dms:DescribeOrderableReplicationInstances",
     "items_at": "OrderableReplicationInstances",
     "paging": "model",
@@ -10540,7 +10587,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists the replication instance types that can be created in the region (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -11429,6 +11477,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:ec2:DescribeAccountAttributes",
+    "identity": "AttributeName",
     "items_at": "AccountAttributes",
     "paging": "none",
     "proof": {
@@ -11439,7 +11488,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; AttributeName names each attribute of the account (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "setting",
@@ -11504,6 +11554,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:ec2:DescribeAggregateIdFormat",
+    "identity": "Resource",
     "items_at": "Statuses",
     "paging": "none",
     "proof": {
@@ -11514,7 +11565,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; Resource names the resource type each ID format setting is for (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "setting",
@@ -11876,6 +11928,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:ec2:DescribeDhcpOptions",
+    "identity": "DhcpOptionsId",
     "items_at": "DhcpOptions",
     "paging": "model",
     "proof": {
@@ -11886,7 +11939,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; DhcpOptionsId names each DHCP option set (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -12082,6 +12136,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:ec2:DescribeIamInstanceProfileAssociations",
+    "identity": "AssociationId",
     "items_at": "IamInstanceProfileAssociations",
     "paging": "model",
     "proof": {
@@ -12092,11 +12147,13 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; AssociationId names each instance profile association (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
     "id": "aws:ec2:DescribeIdFormat",
+    "identity": "Resource",
     "items_at": "Statuses",
     "paging": "none",
     "proof": {
@@ -12107,7 +12164,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; Resource names the resource type each ID format setting is for (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "history",
@@ -12208,9 +12266,10 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:ec2:DescribeInstanceCreditSpecifications",
     "items_at": "InstanceCreditSpecifications",
+    "lists_what": "aws:ec2:DescribeInstances",
     "paging": "model",
     "proof": {
       "actions": [
@@ -12220,7 +12279,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports the CPU credit option of instances another call lists (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "setting",
@@ -12603,6 +12663,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:ec2:DescribeIpv6Pools",
+    "identity": "PoolId",
     "items_at": "Ipv6Pools",
     "paging": "model",
     "proof": {
@@ -12613,7 +12674,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; PoolId names each IPv6 address pool (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -13013,6 +13075,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:ec2:DescribePlacementGroups",
+    "identity": "GroupId",
     "items_at": "PlacementGroups",
     "paging": "none",
     "proof": {
@@ -13023,7 +13086,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; GroupId names each placement group (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -13702,6 +13766,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:ec2:DescribeTransitGatewayPeeringAttachments",
+    "identity": "TransitGatewayAttachmentId",
     "items_at": "TransitGatewayPeeringAttachments",
     "paging": "model",
     "proof": {
@@ -13712,7 +13777,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; TransitGatewayAttachmentId names each peering attachment (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -13762,6 +13828,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:ec2:DescribeTransitGatewayVpcAttachments",
+    "identity": "TransitGatewayAttachmentId",
     "items_at": "TransitGatewayVpcAttachments",
     "paging": "model",
     "proof": {
@@ -13772,7 +13839,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; TransitGatewayAttachmentId names each VPC attachment (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -13996,7 +14064,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "history",
     "id": "aws:ec2:DescribeVolumesModifications",
     "items_at": "VolumesModifications",
     "paging": "model",
@@ -14008,7 +14076,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it describes the most recent modification request of each volume: a record of a past request (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -14158,7 +14227,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:ec2:DescribeVpcEndpointServices",
     "items_at": "ServiceDetails",
     "paging": "model",
@@ -14170,7 +14239,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists the services available for a VPC endpoint, AWS's and other providers'; the account's own endpoint services are DescribeVpcEndpointServiceConfigurations' (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -15690,7 +15760,7 @@
     "why": "it lists the limits AWS sets on the account, not resources"
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:elb:DescribeLoadBalancerPolicies",
     "items_at": "PolicyDescriptions",
     "paging": "none",
@@ -15702,7 +15772,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "with no load balancer named, it describes the sample policies AWS provides (the ELBSample- ones) (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "offerings",
@@ -15723,6 +15794,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:elb:DescribeLoadBalancers",
+    "identity": "LoadBalancerName",
     "items_at": "LoadBalancerDescriptions",
     "paging": "model",
     "proof": {
@@ -15733,7 +15805,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; LoadBalancerName names each Classic Load Balancer (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "offerings",
@@ -16013,6 +16086,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:emr:GetSystemTablesConfiguration",
+    "identity": "Platform",
     "items_at": "Configurations",
     "paging": "none",
     "proof": {
@@ -16023,7 +16097,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; it gives one configuration for each Amazon EMR platform, which Platform names (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -16312,6 +16387,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:es:DescribePackages",
+    "identity": "PackageID",
     "items_at": "PackageDetailsList",
     "paging": "token",
     "proof": {
@@ -16326,7 +16402,8 @@
     "tokens": {
       "input": "NextToken",
       "output": "NextToken"
-    }
+    },
+    "why": "the rule finds no identifier of its own; PackageID names each package (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "offerings",
@@ -20183,9 +20260,10 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:imagebuilder:ListImageScanFindingAggregations",
     "items_at": "responses",
+    "lists_what": "aws:imagebuilder:ListImageScanFindings",
     "paging": "model",
     "proof": {
       "actions": [
@@ -20195,7 +20273,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports counts of the image scan findings another call lists (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "history",
@@ -20395,7 +20474,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:inspector2:ListAccountPermissions",
     "items_at": "permissions",
     "paging": "model",
@@ -20407,7 +20486,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists what Amazon Inspector lets the account configure, by service and operation: permissions, not resources (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -20828,7 +20908,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:invoicing:ListProcurementPortals",
     "items_at": "ProcurementPortals",
     "paging": "model",
@@ -20840,7 +20920,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists the procurement portals AWS supports for e-invoice delivery (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -23868,7 +23949,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:lambda-microvms:ListManagedMicrovmImages",
     "items_at": "items",
     "paging": "model",
@@ -23880,7 +23961,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists the AWS managed MicroVM images available as base images (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -30082,6 +30164,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:opensearch:DescribePackages",
+    "identity": "PackageID",
     "items_at": "PackageDetailsList",
     "paging": "token",
     "proof": {
@@ -30096,7 +30179,8 @@
     "tokens": {
       "input": "NextToken",
       "output": "NextToken"
-    }
+    },
+    "why": "the rule finds no identifier of its own; PackageID names each package (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "offerings",
@@ -32945,6 +33029,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:redshift:DescribeAccountAttributes",
+    "identity": "AttributeName",
     "items_at": "AccountAttributes",
     "paging": "none",
     "proof": {
@@ -32955,7 +33040,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; AttributeName names each attribute of the account (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -34099,6 +34185,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:resource-groups:ListGroups",
+    "identity": "GroupArn",
     "items_at": "GroupIdentifiers",
     "paging": "model",
     "proof": {
@@ -34109,7 +34196,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; GroupArn names each resource group (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -35519,6 +35607,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:sagemaker:ListArtifacts",
+    "identity": "ArtifactArn",
     "items_at": "ArtifactSummaries",
     "paging": "model",
     "proof": {
@@ -35529,7 +35618,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; ArtifactArn names each lineage artifact (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -35852,6 +35942,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:sagemaker:ListHubs",
+    "identity": "HubArn",
     "items_at": "HubSummaries",
     "paging": "token",
     "proof": {
@@ -35866,7 +35957,8 @@
     "tokens": {
       "input": "NextToken",
       "output": "NextToken"
-    }
+    },
+    "why": "the rule finds no identifier of its own; HubArn names each hub (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -36009,6 +36101,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:sagemaker:ListLineageGroups",
+    "identity": "LineageGroupArn",
     "items_at": "LineageGroupSummaries",
     "paging": "model",
     "proof": {
@@ -36019,7 +36112,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; LineageGroupArn names each lineage group (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -36097,7 +36191,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:sagemaker:ListModelMetadata",
     "items_at": "ModelMetadataSummaries",
     "paging": "model",
@@ -36109,7 +36203,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists standard machine learning models found in common model zoos (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -36465,6 +36560,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:sagemaker:ListTrialComponents",
+    "identity": "TrialComponentArn",
     "items_at": "TrialComponentSummaries",
     "paging": "model",
     "proof": {
@@ -36475,7 +36571,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the rule finds no identifier of its own; TrialComponentArn names each trial component (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -37330,7 +37427,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:securityhub:ListSecurityControlDefinitions",
     "items_at": "SecurityControlDefinitions",
     "paging": "model",
@@ -37342,7 +37439,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists the security controls that apply to a standard: definitions Security Hub offers (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "setting",
@@ -40197,6 +40295,7 @@
   {
     "answer_kind": "resources",
     "id": "aws:taxsettings:ListTaxRegistrations",
+    "identity": "accountId",
     "items_at": "accountDetails",
     "paging": "model",
     "proof": {
@@ -40207,7 +40306,8 @@
     },
     "scope": "global",
     "send": "yes",
-    "sensitive": true
+    "sensitive": true,
+    "why": "the rule finds no identifier of its own; accountId names the account each tax registration is for (T109: found keyed by a digest, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
