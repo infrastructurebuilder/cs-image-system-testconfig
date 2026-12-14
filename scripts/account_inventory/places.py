@@ -11,7 +11,9 @@ R5; decision D5; reading W (tasks.md).
 - ``probe_aws`` and ``probe_gcp``: the start-of-take probes, also the probes of a
   paused sweep. Each asks a fresh sender (a fresh reading of the sign-in cache on
   disk). The script never signs in for the operator.
-- ``read_regions(sender, place)``: the account's own list of its regions.
+- ``read_regions(sender, place)``: the account's own list of its regions; a reading
+  refused is handed back, the regions are read by the other (T102), and None when
+  both are refused.
 - ``enabled_services(getter, place)`` and ``gcp_regions(getter, place)``: the
   project's enabled services (the probe's own question, every page) and its regions
   with their zones; a Google region is always ``on``.
@@ -239,23 +241,51 @@ def _all_pages(
         seen.add(token)
 
 
-def read_regions(sender: AwsSend, place: Place, *, when: str = "") -> list[dict[str, Any]]:
-    """Every region the account lists, with its ``status`` (reading K)."""
-    listed = {
-        str(r["RegionName"]): str(r.get("RegionOptStatus"))
-        for r in _all_pages(sender, "account", "ListRegions", None)
-    }
-    described = {
-        str(r["RegionName"]): str(r.get("OptInStatus"))
-        for r in _all_pages(sender, "ec2", "DescribeRegions", {"AllRegions": True})
-    }
+def _reading(
+    sender: AwsSend,
+    service: str,
+    operation: str,
+    parameters: dict[str, Any] | None,
+    status_key: str,
+    refused: list[tuple[str, CloudError]],
+) -> dict[str, str] | None:
+    """One of the two region readings, by name; None, with the refusal handed back in
+    ``refused``, when the account does not answer it (T102)."""
+    try:
+        pages = _all_pages(sender, service, operation, parameters)
+    except CloudError as error:
+        refused.append((f"{service}:{operation}", error))
+        return None
+    return {str(r["RegionName"]): str(r.get(status_key)) for r in pages}
+
+
+def read_regions(
+    sender: AwsSend,
+    place: Place,
+    *,
+    when: str = "",
+    refused: list[tuple[str, CloudError]] | None = None,
+) -> list[dict[str, Any]] | None:
+    """Every region the account lists, with its ``status`` (reading K). A reading the
+    account refuses is added to ``refused`` and the regions are read by the other
+    (T102; FR-004); None when both are refused."""
+    failed: list[tuple[str, CloudError]] = [] if refused is None else refused
+    listed = _reading(sender, "account", "ListRegions", None, "RegionOptStatus", failed)
+    described = _reading(
+        sender, "ec2", "DescribeRegions", {"AllRegions": True}, "OptInStatus", failed
+    )
+    if listed is None and described is None:
+        return None
+    said = {call: f"refused: {error.code}" for call, error in failed}
     regions = []
-    for name in sorted(set(listed) | set(described)):
-        status = outcomes.region_status(listed.get(name), described.get(name))
-        source = (
-            f"account:ListRegions {listed.get(name, 'not listed')}; "
-            f"ec2:DescribeRegions {described.get(name, 'not listed')}"
+    for name in sorted(set(listed or {}) | set(described or {})):
+        status = outcomes.region_status(
+            None if listed is None else listed.get(name),
+            None if described is None else described.get(name),
         )
+        first = said.get("account:ListRegions") or (listed or {}).get(name, "not listed")
+        second = said.get("ec2:DescribeRegions") or (described or {}).get(name, "not listed")
+        source = f"account:ListRegions {first}; ec2:DescribeRegions {second}"
         regions.append(
             {
                 "place": place.id,

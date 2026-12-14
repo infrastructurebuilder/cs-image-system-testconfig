@@ -6,8 +6,10 @@ reading G.
 - ``main(argv)`` parses one command line of the eight subcommands and runs it. A wrong
   command line exits 2. The first refusals, in order: CI, for every subcommand; then,
   for every subcommand but ``catalogue``, the store's proofs (``store.open_store``).
-  A fault inside the script exits 70 and prints nothing, so that no part of a
-  resource reaches either stream.
+  A fault inside the script exits 70 and prints only ``fault_lines``: the type of
+  the error (and of its cause) and the script's own frames, file, line and
+  function, never a message, so that no part of a resource reaches either stream
+  (T103).
 - ``print_seven_lines(store)`` prints the seven lines on standard output from the
   latest take's latest classification, or, for the take that is the classified
   inventory, from its frozen classification.
@@ -18,7 +20,7 @@ reading G.
   ``teardown: <path>``.
 - ``refuse(code, sentence)`` prints ``refused: <sentence>`` on standard error and
   exits with ``code``; a sentence off the contract's closed list, or with another
-  code, is a fault (exit 70) and is not printed.
+  code, is a fault (exit 70): the sentence is not printed, only ``OFF_THE_LIST``.
 
 Standard output carries the seven lines and nothing else; standard error carries
 only the contract's shapes. argparse's own messages (usage, help) are therefore never
@@ -36,6 +38,7 @@ import re
 import sys
 import threading
 import time
+import traceback
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -72,6 +75,9 @@ REFUSED_SESSION = 7
 PROOF_FAILED = 8
 REFUSED_OPERATOR = 9
 FAULT = 70
+FAULT_LINE = "fault: {name}; exit 70"
+OFF_THE_LIST = "fault: a refusal off the closed list; exit 70"
+_OWN = Path(__file__).resolve().parent
 
 # ----------------------------------------------------------- the closed list
 
@@ -114,6 +120,7 @@ def refuse(code: int, sentence: str) -> NoReturn:
     sentence off the closed list, or with another code, is a fault of the script:
     nothing is printed and the exit is 70."""
     if not on_the_closed_list(code, sentence):
+        print(OFF_THE_LIST, file=sys.stderr)
         raise SystemExit(FAULT)
     print(f"refused: {sentence}", file=sys.stderr)
     raise SystemExit(code)
@@ -628,7 +635,7 @@ class _Where:
     regions: list[dict[str, Any]]
     zones: list[str] = field(default_factory=list)
     enabled: set[str] = field(default_factory=set)
-    # the answer that left Google's regions or zones unread (T092)
+    # the answer that left the regions (or Google's zones) unread (T092, T102)
     places_unread: dict[str, Any] | None = None
 
 
@@ -637,14 +644,27 @@ def _read_where(run: _Run, place: Place, sender: Any, clouds: Clouds) -> _Where:
     regions, each on, with their zones, and the project's enabled services."""
     when = _iso(clouds.clock())
     if place.cloud == "aws":
-        regions = places_module.read_regions(sender, place, when=when)
-        regions.append(
-            {"place": place.id, "name": "global", "status": "on", "status_source": "no region"}
-        )
+        refused: list[tuple[str, places_module.CloudError]] = []
+        read = places_module.read_regions(sender, place, when=when, refused=refused)
+        for call, error in refused:
+            run.limits.append(
+                f"{call} could not be read for {place.id}: {error.code}; "
+                + (
+                    "the regions' status is read by the other reading alone"
+                    if read is not None
+                    else "every regional call is unread"
+                )
+            )
+        regions = [
+            *(read or []),
+            {"place": place.id, "name": "global", "status": "on", "status_source": "no region"},
+        ]
         for region in regions:
             region.setdefault("zones", None)
         run.regions.extend(regions)
-        return _Where(regions)
+        # T102: both readings refused; the regional calls are unread at every region
+        unread = sender_aws.answer_of(refused[0][1]) if read is None else None
+        return _Where(regions, places_unread=unread)
     enabled = places_module.enabled_services(sender, place)
     answers: list[dict[str, Any]] = []
     found = places_module.gcp_regions(sender, place, when=when, answers=answers)
@@ -705,12 +725,14 @@ def _sweep_place(
         progress=progress,
     )
     if place.cloud == "aws":
+        if where.places_unread is not None:
+            sweep.places_unread(sweeper, aws_catalogue.values(), where.places_unread)
         swept = sweeper.run(sweep.aws_tasks(aws_catalogue.values(), by_name), by_name)
     else:
         found = [name for name in by_name if name != "global"]
         tasks = sweep.gcp_tasks(gcp_catalogue.values(), found, where.zones)
         if where.places_unread is not None:
-            sweep.gcp_places_unread(sweeper, gcp_catalogue.values(), where.places_unread)
+            sweep.places_unread(sweeper, gcp_catalogue.values(), where.places_unread)
         beta = sum(1 for e in gcp_catalogue.values() if _PRERELEASE.match(str(e["id"])))
         if beta:
             run.limits.append(f"{beta} calls of {place.id} exist only in an API's beta")
@@ -1320,7 +1342,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise
     except Refusal as refusal:
         refuse(refusal.code, refusal.sentence)
-    except Exception:
-        # A fault: nothing of it is printed, so that no part of a resource reaches
-        # either stream (contracts/cli.md, FR-012).
+    except Exception as fault:
+        # A fault: only its type and where it happened are printed, never its
+        # message, so that no part of a resource reaches either stream
+        # (contracts/cli.md, FR-012; T103).
+        for line in fault_lines(fault):
+            print(line, file=sys.stderr)
         return FAULT
+
+
+def fault_lines(fault: BaseException) -> list[str]:
+    """``fault: <type> (caused by <type>); exit 70``, then one line for each of the
+    script's own frames, deepest first: ``  <file>:<line> in <function>``. Type
+    names and the script's own code only; no message, argument or value (T103)."""
+    name = type(fault).__name__
+    cause = fault.__cause__ or fault.__context__
+    if cause is not None:
+        name += f" (caused by {type(cause).__name__})"
+    lines = [FAULT_LINE.format(name=name)]
+    for frame in reversed(traceback.extract_tb(fault.__traceback__)):
+        path = Path(frame.filename).resolve()
+        if path.is_relative_to(_OWN):
+            lines.append(f"  {path.name}:{frame.lineno} in {frame.name}")
+    return lines

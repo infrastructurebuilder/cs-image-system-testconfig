@@ -413,7 +413,7 @@ def test_google_calls_in_places_not_read_are_unread_not_missing() -> None:
         "body": {"error": {"status": "PERMISSION_DENIED", "details": []}},
     }
     entries = [regional, zonal, billed, whole]
-    written = sweep.gcp_places_unread(s, entries, refused_answer)
+    written = sweep.places_unread(s, entries, refused_answer)
     tasks = sweep.gcp_tasks(entries, [], [])
     result = s.run(tasks, {"global": {"status": "on"}})
     pairs = by_pair(result)
@@ -428,7 +428,7 @@ def test_google_calls_in_places_not_read_are_unread_not_missing() -> None:
     assert {(regional["id"], "-"), (zonal["id"], "-"), (billed["id"], "-")} <= unread
     # an answer the table holds no unread reason for is `unknown-answer`
     t, _, _ = make(FakeSender(), cloud="gcp", project_number="111111111111")
-    sweep.gcp_places_unread(t, [regional], {"type": "http", "status": 418, "body": {}})
+    sweep.places_unread(t, [regional], {"type": "http", "status": 418, "body": {}})
     assert by_pair(t.result)[(regional["id"], "-")].reason == "unknown-answer"
 
 

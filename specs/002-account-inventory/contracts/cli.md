@@ -68,6 +68,9 @@ differences: N
 | `catalogue: matches` or `catalogue: differs: <committed file>` | `catalogue` |
 | `no outside copy: settings.copy_to is not set` | from every subcommand that would make the outside copy, when `copy_to` is not set (decision D7) |
 | `refused: <sentence>` | a refusal; the sentences are listed below |
+| `fault: <type>; exit 70` or `fault: <type> (caused by <type>); exit 70` | a fault in the script; `<type>` is the name of the error's class, never its message (T103) |
+| `  <file>:<line> in <function>` | after a `fault:` line, one for each of the script's own frames, deepest first |
+| `fault: a refusal off the closed list; exit 70` | a refusal whose sentence or code is not listed below; the sentence is not printed |
 
 Every `<path>` is inside the store. Every `<reason>` and `<sentence>`
 is fixed wording from this page. No line on either stream is built
@@ -89,7 +92,7 @@ public count and is never copied into a public record (FR-010).
 | 7 | refused: no session for a place, or signed in to another account or project |
 | 8 | `proof` failed |
 | 9 | refused: the operator's files, or the mark |
-| 70 | a fault in the script |
+| 70 | a fault in the script: the `fault:` lines name its type and where in the script it happened, never what it was about |
 
 ### Refusals
 
@@ -181,7 +184,12 @@ scripts/inventory take [--session-wait MINUTES] [--workers N]
 3. Asks GitHub for this repository's workflow runs (exit 3).
 4. Makes the take's directory and writes its start.
 5. Reads the regions and their status, and the project's enabled
-   services.
+   services. An AWS region reading the account refuses
+   (`account:ListRegions` or `ec2:DescribeRegions`) is a limit of the
+   take, and the regions are read by the other; when both are refused,
+   every regional call is unread at `-` (every region) by the
+   refusal's reason, as for a Google project whose regions cannot be
+   read (FR-004; tasks.md, T102).
 6. Reads `meta-state/`, the declarations, and the state files the
    decisions file allows.
 7. Makes every listing call of the catalogue in every region that is

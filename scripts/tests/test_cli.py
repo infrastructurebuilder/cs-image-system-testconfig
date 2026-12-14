@@ -143,6 +143,9 @@ _SHAPES = (
     r"take: settled",
     r"take: unsettled: (" + "|".join(map(re.escape, UNSETTLED_REASONS)) + ")",
     r"proof: failed: (" + "|".join(map(re.escape, PROOF_REASONS)) + ")",
+    r"fault: [A-Za-z_][A-Za-z0-9_]*( \(caused by [A-Za-z_][A-Za-z0-9_]*\))?; exit 70",
+    r"fault: a refusal off the closed list; exit 70",
+    r"  [a-z_]+\.py:[0-9]+ in [A-Za-z_<>][A-Za-z0-9_<>]*",
 )
 
 SUBCOMMANDS: tuple[tuple[str, ...], ...] = (
@@ -430,6 +433,7 @@ def test_a_sentence_off_the_closed_list_is_a_fault_not_a_refusal(
     captured = capsys.readouterr()
     assert MARKER_ID not in captured.out + captured.err
     assert "refused:" not in captured.err
+    assert captured.err == "fault: a refusal off the closed list; exit 70\n"  # T103
 
 
 def test_every_sentence_of_the_closed_list_has_one_code() -> None:
@@ -511,6 +515,13 @@ def test_a_fault_inside_the_script_exits_70_and_prints_no_part_of_a_resource(
     assert code == 70
     assert "Traceback" not in err
     assert_streams(out, err, store_of(checkout))
+    # T103: the fault's type and the script's own frames, deepest first; no message
+    lines = err.splitlines()
+    assert lines[0] == "fault: RuntimeError; exit 70"
+    assert lines[1:] and all(line.startswith("  ") for line in lines[1:])
+    assert "test_cli.py" not in err  # the script's own frames only
+    assert lines[-1].startswith("  cli.py:") and lines[-1].endswith(" in main")
+    assert "broke" not in err
 
 
 def test_the_launcher_with_no_environment_exits_2(tmp_path: Path) -> None:
@@ -665,6 +676,7 @@ class World:
                     self.gcp.setdefault(entry["url"], entry["pages"])
         self.account = ACCOUNT_ID
         self.interrupt_on: str | None = None
+        self.refused: set[str] = set()  # calls the account refuses (T102)
         self.moved = False
 
     def aws(
@@ -672,6 +684,8 @@ class World:
     ) -> dict[str, Any]:
         if f"{service}:{operation}" == self.interrupt_on:
             raise KeyboardInterrupt
+        if f"{service}:{operation}" in self.refused:
+            raise CloudError("AccessDeniedException", 400)
         if (service, operation) == ("sts", "GetCallerIdentity"):
             answer = dict(self.probes["caller-identity"]["pages"][0]["response"])
             answer["Account"] = self.account
@@ -957,6 +971,75 @@ def test_google_calls_where_the_regions_were_not_read_are_unread(
     assert f"unread: {len(unread)}" in out and len(unread) > 0
     take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
     assert any("regions of gcp:example-project" in limit for limit in take["limits"])
+
+
+def test_a_region_reading_the_account_refuses_is_read_by_the_other(
+    checkout: Path,
+    world: World,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T102: `account:ListRegions` refused; the regions are read by
+    # `ec2:DescribeRegions` alone, the take says so, and it settles
+    world.refused = {"account:ListRegions"}
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(ALLOW_STATE_FILES, encoding="utf-8")
+    code, _, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
+    assert take["state"] == "settled"
+    assert any(
+        limit.startswith(f"account:ListRegions could not be read for {PLACES_AWS}: ")
+        and "AccessDeniedException" in limit
+        and limit.endswith("the regions' status is read by the other reading alone")
+        for limit in take["limits"]
+    )
+    aws_regions = [r for r in take["regions"] if r["place"] == PLACES_AWS]
+    assert any(r["name"] != "global" for r in aws_regions)
+    assert all(
+        "account:ListRegions refused: AccessDeniedException" in r["status_source"]
+        for r in aws_regions
+        if r["name"] != "global"
+    )
+    calls = _lines_of(directory / "calls.jsonl")
+    assert not any(c["region"] == "-" and c["call"].startswith("aws:") for c in calls)
+
+
+def test_aws_calls_where_neither_region_reading_answers_are_unread(
+    checkout: Path,
+    world: World,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T102: both region readings refused; the global calls are made, every regional
+    # call is unread at `-` by the refusal's reason, and the take counts them
+    world.refused = {"account:ListRegions", "ec2:DescribeRegions"}
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(ALLOW_STATE_FILES, encoding="utf-8")
+    code, out, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    calls = {(c["call"], c["region"]): c for c in _lines_of(directory / "calls.jsonl")}
+    regional = "aws:ec2:DescribeVolumes"
+    assert (calls[(regional, "-")]["outcome"], calls[(regional, "-")]["reason"]) == (
+        "unread",
+        "access-refused",
+    )
+    assert calls[("aws:iam:ListRoles", "global")]["attempts"] >= 1  # the global call is made
+    assert not any(c["call"] == regional and c["region"] != "-" for c in calls.values())
+    unread = _lines_of(directory / "unread.jsonl")
+    assert any(u["call"] == regional and u["region"] == "-" for u in unread)
+    assert f"unread: {len(unread)}" in out
+    take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
+    assert take["state"] == "settled"
+    assert sum("every regional call is unread" in limit for limit in take["limits"]) == 2
 
 
 class _Terminal(io.StringIO):

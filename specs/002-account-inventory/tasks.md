@@ -263,6 +263,8 @@ copy's directory; never a `ref` or a `why` from the operator's files.
 | T073 | 2026-12-12: the operator's word, "commit the 002 branch": `30724f1` on `feature/002-inventory`, 87 files (Phases 2 to 6, Phase 7, `README.md`, `cfg/_config.yml`'s allowances, the records), the pre-commit public-safe gate passed over every staged file, not bypassed; nothing under `.specify/` or `.claude/` had changed; the message carries nothing of an inventory. This record is its own commit (`cd4be10`). Pushed to `origin` 2026-12-13 on the operator's word, "push the 002 branch", with this line |
 | T074 | 2026-12-13: the operator's word, "move 002 to the main" (the task's "move 002 to the main checkout"). Both checkouts read first (`git reflog -5 --date=iso`, `git status --short`): clean, nothing but this work. `git fetch`; in the main checkout on `develop`, `git merge --ff-only origin/main`: `Already up to date` (`origin/main` is 0 commits beyond `develop`, which is 48 beyond it); in the worktree on `feature/002-inventory`, `git merge develop`: `Already up to date`. Nothing pushed. The worktree detached at `a6bfc4d` (not removed); the main checkout switched to `feature/002-inventory`, up to date with `origin/feature/002-inventory`. Box 1 (v2): `.git`; nothing changed; `feature/002-inventory`; its last line printed 12 files of `meta-state/` (557 insertions, 276 deletions): `origin/main` last moved 2026-11-16 and is an ancestor of the branch, and the difference is `develop`'s own records since (the runs of 2026-11-20, release evidence to 0.1.23.dev1, dry runs to 2026-12-11). Stopped and asked; the operator's word, "walk 002 on the branch's records" (reading AH). `develop` stands at `42207e1`, the branch at `a6bfc4d` before this record |
 | The walk's bound (the operator's word) | 2026-12-13: "we cannot delete or change any resources, especially in AWS or Okta, for this process". As built, 002 holds to it: every AWS request passes one of four allow-lists (the catalogue's list, describe and get calls; the state files' reads; the sign-in checks; `proof`'s `cloudtrail:LookupEvents`) and anything else is refused before it is sent; every Google request is a GET; Okta is not a place and is never called (a state file's Okta resources are skipped, only the AWS and Google providers' kept); `teardown-list` writes a file under `_private/` and deletes nothing. The walk's other commands read: `just state-query --strict` (reality against the records, read-only), `just preflight` (the sessions, from the caches). Nothing in the walk pushes `main`, whose push is what starts CI's `perform` job |
+| T102 | 2026-12-14, found in the walk (T075, box 9): the first take ended in a fault, exit 70, with nothing printed; a diagnostic wrapper (type names and frames only, in the session's scratch directory) showed `account:ListRegions` refused with `AccessDeniedException` by the AWS sign-in the take uses, raised from `places.read_regions` through `_read_where`. The operator's word, "apply both". `places.read_regions` reads each reading on its own: a refused one is handed back and the regions are read by the other (`outcomes.region_status` already reads a region by the one reading it has, T094), its `status_source` naming the refusal; both refused gives None. `cli._read_where` writes one limit for each refused reading (`<call> could not be read for <place>: <code>; …`) and, when both are refused, hands the refusal's answer to `sweep.places_unread` (renamed from `gcp_places_unread`, now for either cloud), so every regional call is unread at `-` by the closed table's reason and the global calls are still made. contracts/cli.md's step 5 says so. Tests: `test_places.py` (each reading refused, both refused), `test_cli.py` (a take with `account:ListRegions` refused settles with its limit; a take with both refused settles with the regional calls unread at `-`, `access-refused`). Nothing was changed in either place: both takes only read |
+| T103 | 2026-12-14: the operator's word, "add a fault line", then "apply both". `cli.main`: a fault prints `fault: <type> (caused by <type>); exit 70`, then one line for each of the script's own frames, deepest first (`  <file>:<line> in <function>`); class names and the script's own code only, never a message, argument or value, so FR-012 and the contract's "no line built from a resource" hold. `cli.refuse` off the closed list prints `fault: a refusal off the closed list; exit 70`, the sentence still unprinted. contracts/cli.md: the three shapes in the standard-error table and the exit-70 row. Tests: `test_cli.py`'s fault case (the type, the frames, no message, no test frame) and off-list case; the leak shapes gain the three. Gate for T102 and T103: `just scripts/test` 679 passed, 0 errors, `catalogue: matches`; `just scripts/full-test` passed; `just test` at the root passed (354 files) |
 
 ## Phase 1: Setup
 
@@ -2578,3 +2580,23 @@ stood, R13 refuted). Each task names the reader's finding.
   an allow-list of list, describe and get operations": it also names the
   audit record's event lookup that `proof` makes (`cloudtrail:
   LookupEvents`), per Principle X (partial, LOW; R12)
+
+## Phase 8: Found in the walk
+
+Found 2026-12-14 in the operator's walk (T075, box 9), fixed on the
+operator's word, "apply both"; code on `feature/002-inventory` only,
+nothing changed in either place.
+
+- [X] T102 Read the AWS regions by the other reading when the account
+  refuses `account:ListRegions` or `ec2:DescribeRegions`, a limit naming
+  the refusal; when both are refused, make the global calls and mark
+  every regional call unread at `-` by the refusal's reason, in
+  `scripts/account_inventory/places.py`, `cli.py` and `sweep.py`, per
+  FR-004, US1/AC2 and research R4 (contradicts: a refusal ended the take
+  in a fault)
+- [X] T103 Print the fault's type and the script's own frames on exit 70
+  (`fault: <type> (caused by <type>); exit 70`, then `  <file>:<line> in
+  <function>`), never a message, and `fault: a refusal off the closed
+  list; exit 70` for an off-list refusal, in
+  `scripts/account_inventory/cli.py` and contracts/cli.md, per the
+  operator's word "add a fault line" and FR-012

@@ -242,7 +242,9 @@ def test_the_region_read_goes_through_the_session_probe_list(two: dict[str, plac
             },
         }
     )
-    regions = {r["name"]: r for r in places.read_regions(sender, two[f"aws:{ACCOUNT_ID}"])}
+    read = places.read_regions(sender, two[f"aws:{ACCOUNT_ID}"])
+    assert read is not None
+    regions = {r["name"]: r for r in read}
     assert {n: r["status"] for n, r in regions.items()} == {
         "us-east-1": "on",
         "af-south-1": "off",
@@ -257,6 +259,50 @@ def test_the_region_read_goes_through_the_session_probe_list(two: dict[str, plac
     }
     described = [p for s, o, _, _, p in sender.calls if o == "DescribeRegions"]
     assert described == [{"AllRegions": True}]
+
+
+def test_a_region_reading_refused_leaves_the_other_to_read_the_regions(
+    two: dict[str, places.Place],
+) -> None:
+    # T102 (FR-004): the account refuses `account:ListRegions`; the regions are read
+    # by `ec2:DescribeRegions` alone and the refusal is handed back, not raised
+    sender = FakeSender(
+        {
+            "account:ListRegions": places.CloudError("AccessDeniedException", 400),
+            "ec2:DescribeRegions": {
+                "Regions": [
+                    {"RegionName": "us-east-1", "OptInStatus": "opt-in-not-required"},
+                    {"RegionName": "af-south-1", "OptInStatus": "not-opted-in"},
+                ]
+            },
+        }
+    )
+    refused: list[tuple[str, places.CloudError]] = []
+    read = places.read_regions(sender, two[f"aws:{ACCOUNT_ID}"], refused=refused)
+    assert read is not None
+    assert {r["name"]: r["status"] for r in read} == {"us-east-1": "on", "af-south-1": "off"}
+    assert [(call, error.code) for call, error in refused] == [
+        ("account:ListRegions", "AccessDeniedException")
+    ]
+    assert all(
+        r["status_source"].startswith("account:ListRegions refused: AccessDeniedException; ")
+        for r in read
+    )
+    # the other way round, and both refused: None, with both refusals handed back
+    sender.answers = {
+        "account:ListRegions": {
+            "Regions": [{"RegionName": "us-east-1", "RegionOptStatus": "ENABLED_BY_DEFAULT"}]
+        },
+        "ec2:DescribeRegions": places.CloudError("UnauthorizedOperation", 403),
+    }
+    refused.clear()
+    read = places.read_regions(sender, two[f"aws:{ACCOUNT_ID}"], refused=refused)
+    assert read is not None and [r["status"] for r in read] == ["on"]
+    assert [call for call, _ in refused] == ["ec2:DescribeRegions"]
+    sender.answers["account:ListRegions"] = places.CloudError("AccessDeniedException", 400)
+    refused.clear()
+    assert places.read_regions(sender, two[f"aws:{ACCOUNT_ID}"], refused=refused) is None
+    assert [call for call, _ in refused] == ["account:ListRegions", "ec2:DescribeRegions"]
 
 
 # ------------------------------------------- the project's services and regions (T048)

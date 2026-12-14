@@ -469,18 +469,19 @@ def gcp_tasks(
     return tasks
 
 
-EVERY_LOCATION = "-"  # Google's own word for every location of a project
+EVERY_LOCATION = "-"  # Google's own word for every location; for AWS, every region
 
 
-def gcp_places_unread(
+def places_unread(
     sweep: Sweep, entries: Iterable[Mapping[str, Any]], answer: Mapping[str, Any]
 ) -> int:
-    """When the project's regions or zones could not be read (T092), each regional
-    and zonal call is unread at ``-``, every location: by its own reason when it is
-    not sent (would-bill, not proven), else by the reason the closed table gives the
-    regions' or zones' list's answer when that is an unread one, else
-    ``unknown-answer``. Gives how many calls it wrote."""
-    verdict = sweep.table.judge("gcp", answer, project_number=sweep.project_number)
+    """When the regions could not be read (a Google project's regions or zones, T092;
+    both of an AWS account's region readings, T102), each regional and zonal call is
+    unread at ``-``, every location: by its own reason when it is not sent
+    (would-bill, not proven), else by the reason the closed table gives the regions'
+    list's answer when that is an unread one, else ``unknown-answer``. Gives how many
+    calls it wrote."""
+    verdict = sweep.table.judge(sweep.cloud, answer, project_number=sweep.project_number)
     unread = verdict.kind == "final" and verdict.outcome == "unread"
     reason = verdict.reason if unread and verdict.reason else outcomes.UNKNOWN
     written = 0
