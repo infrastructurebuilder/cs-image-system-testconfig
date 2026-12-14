@@ -24,7 +24,7 @@ from typing import Any
 
 import pytest
 
-from account_inventory import proof, sender_aws, store
+from account_inventory import catalogue, proof, sender_aws, store
 from account_inventory.places import CloudError, Place
 from account_inventory.store import Refusal
 from tests.conftest import (
@@ -381,6 +381,21 @@ def test_the_committed_table_of_labels_reads_and_holds_no_write(tmp_path: Path) 
     # leaves out (a making-on-read such as iot:DescribeEndpoint is never labelled)
     pairs = proof.read_labels()
     assert ("iot.amazonaws.com", "DescribeEndpoint") not in pairs
+    # every line is an operation the committed catalogue sends, rated List or Read
+    sent = {
+        str(e["id"]): e
+        for e in json.loads((catalogue.DATA / "aws-catalogue.json").read_text(encoding="utf-8"))
+        if e.get("send") == "yes"
+    }
+    for source, name in pairs:
+        prefix = source.removesuffix(".amazonaws.com")
+        found = [
+            sent[call]
+            for call in (f"aws:{prefix}:{name}", f"aws:{prefix.replace('-', '')}:{name}")
+            if call in sent
+        ]
+        assert found, (source, name)
+        assert all(e["proof"]["level"] in ("List", "Read") for e in found), (source, name)
     for name, text in (
         ("not-a-list.yaml", "event: x\n"),
         ("short.yaml", '- {event_source: "a.amazonaws.com", event: "ListA"}\n'),
