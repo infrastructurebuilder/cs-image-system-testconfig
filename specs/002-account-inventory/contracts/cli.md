@@ -316,9 +316,12 @@ The read-only proof of a take (research R13).
 2. Asks CloudTrail's event history, in every region that is on, for
    the events made with the access keys the take used, between the
    take's start and its end: every one that carries the take's id in
-   its user agent must be read-only. Events can take some minutes to
-   appear; `--wait` (default 15) is how long `proof` waits after the
-   take's end before it looks.
+   its user agent must be read-only, or a reading CloudTrail labels
+   otherwise: its source and name a line of the reviewed table
+   `data/cloudtrail-labels.yaml` (research R13; tasks.md T106), and
+   named in `proof.json` under `labelled`. Events can take some
+   minutes to appear; `--wait` (default 15) is how long `proof` waits
+   after the take's end before it looks.
 
 **Writes**: `proof.json` in the take's directory.
 

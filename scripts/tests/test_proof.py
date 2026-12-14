@@ -147,10 +147,12 @@ def event(
     read_only: bool = True,
     agent: str = f"Boto3/1.0 account-inventory/{TAKE}",
     key: str = "example-access-key-1",
+    source: str = "ec2.amazonaws.com",
 ) -> dict[str, Any]:
     return {
         "EventId": f"example-event-{name}",
         "EventName": name,
+        "EventSource": source,
         "ReadOnly": "true" if read_only else "false",
         "AccessKeyId": key,
         "EventTime": datetime.datetime(2026, 12, 12, 0, 0, 30, tzinfo=datetime.UTC),
@@ -261,6 +263,7 @@ def run(
     wait: int = 15,
     late: float = 0,
     allowed: set[str] | None = None,
+    labels: set[tuple[str, str]] | None = None,
     **take: Any,
 ) -> tuple[int, str, Path, Clock, Audit]:
     opened, directory = _take(checkout, **take)
@@ -278,6 +281,7 @@ def run(
         sleep=clock.sleep,
         wait=wait,
         stderr=err,
+        labels=labels,
     )
     return code, err.getvalue(), directory, clock, audit
 
@@ -342,6 +346,57 @@ def test_a_write_of_the_take_fails(checkout: Path) -> None:
         json.loads((directory / "proof.json").read_text(encoding="utf-8"))["result"]
         == "failed: a write in the audit record"
     )
+
+
+def test_a_reading_cloudtrail_labels_otherwise_passes_by_the_reviewed_table(
+    checkout: Path,
+) -> None:
+    # T106: an event not marked read-only passes only when its source and name are a
+    # line of the table; it is named in proof.json all the same
+    labelled = event("ListThings", read_only=False, source="iot.amazonaws.com")
+    labels = {("iot.amazonaws.com", "ListThings")}
+    code, err, directory, _, _ = run(checkout, Audit({"us-east-2": [[labelled]]}), labels=labels)
+    assert (code, err.splitlines()[0]) == (0, "proof: passed")
+    (aws,) = [
+        a for a in json.loads((directory / "proof.json").read_text(encoding="utf-8"))[
+            "audit_record"
+        ] if a.get("read") is not None and "labelled" in a
+    ]  # fmt: skip
+    assert aws["writes"] == []
+    assert [(f["source"], f["event"]) for f in aws["labelled"]] == [
+        ("iot.amazonaws.com", "ListThings")
+    ]
+    # the same name from another source, and an event with no ReadOnly at all, fail
+    other = event("ListThings", read_only=False, source="greengrass.amazonaws.com")
+    code, err, directory, _, _ = run(checkout, Audit({"us-east-2": [[other]]}), labels=labels)
+    assert (code, err.splitlines()[0]) == (8, "proof: failed: a write in the audit record")
+    unmarked = event("ListThings", source="iot.amazonaws.com")
+    del unmarked["ReadOnly"]
+    code, _, _, _, _ = run(checkout, Audit({"us-east-2": [[unmarked]]}), labels=set())
+    assert code == 8
+
+
+def test_the_committed_table_of_labels_reads_and_holds_no_write(tmp_path: Path) -> None:
+    # T106: the table reads by its own rules; no line names an operation the catalogue
+    # leaves out (a making-on-read such as iot:DescribeEndpoint is never labelled)
+    pairs = proof.read_labels()
+    assert ("iot.amazonaws.com", "DescribeEndpoint") not in pairs
+    for name, text in (
+        ("not-a-list.yaml", "event: x\n"),
+        ("short.yaml", '- {event_source: "a.amazonaws.com", event: "ListA"}\n'),
+        (
+            "twice.yaml",
+            "".join(
+                '- {event_source: "a.amazonaws.com", event: "ListA", why: "w", '
+                'source: "s", read_on: 2026-12-14}\n'
+                for _ in range(2)
+            ),
+        ),
+    ):
+        path = tmp_path / name
+        path.write_text(text, encoding="utf-8")
+        with pytest.raises(ValueError):
+            proof.read_labels(path)
 
 
 def test_an_event_without_the_takes_id_is_not_judged(checkout: Path) -> None:

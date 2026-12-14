@@ -1,0 +1,15 @@
+# Readings CloudTrail does not mark read-only (research R13, proof 3; T106).
+#
+# `proof` asks CloudTrail's event history for the take's events and fails on any
+# event whose `ReadOnly` is not "true", unless its `eventSource` and `eventName`
+# are a line here. Each line is a reading that CloudTrail labels otherwise: an
+# operation of the committed catalogue that the Service Authorization Reference
+# rates List or Read, whose own reference text describes a reading and nothing
+# made. An operation that makes something on a reading (`iot:DescribeEndpoint`,
+# T105) is never written here: it is left out of the catalogue instead. A label
+# CloudTrail gives that is not here still fails the proof.
+#
+# Every line has `event_source` and `event` as CloudTrail writes them, `why`,
+# `source` (the operation's page) and `read_on`, and names its pair once.
+# Reviewed and committed one line at a time.
+[]

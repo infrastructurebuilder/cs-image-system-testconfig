@@ -16,8 +16,12 @@ Step 2 asks CloudTrail's event history, through the guarded sender's
 that was on, for the events made with the access keys the take used between its
 start and its end; every event whose user agent carries the take's id must be
 read-only. It waits ``wait`` minutes after the take's end before it looks, and makes
-no more than two lookups a second in a region. Google Cloud has no second step: its
-audit log is read with a POST, which the sender cannot send.
+no more than two lookups a second in a region. An event CloudTrail does not mark
+read-only passes only when its source and name are a line of the reviewed table
+``data/cloudtrail-labels.yaml`` (T106: a reading CloudTrail labels otherwise, each
+line with its reason and source); it is named in ``proof.json`` all the same. Google
+Cloud has no second step: its audit log is read with a POST, which the sender cannot
+send.
 
 ``proof.json`` holds the result, both steps, and ``proof``'s own requests in the form
 of ``requests.jsonl``. The take's own files are not written.
@@ -31,6 +35,8 @@ import sys
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Protocol, TextIO
+
+import yaml
 
 from account_inventory import places as places_module
 from account_inventory.places import CloudError, Place
@@ -53,6 +59,8 @@ UNREADABLE = "the audit record could not be read"
 GOOGLE_WHY = "the audit log is read with a POST, which the sender cannot send"
 GET = "get"
 LOOKUPS_A_SECOND = 2
+LABELS = Path(__file__).resolve().parent / "data" / "cloudtrail-labels.yaml"
+_LABEL_FIELDS = {"event_source", "event", "why", "source", "read_on"}
 MAX_PAGES = 1_000  # a tripwire: an event history that never ends is not read
 
 
@@ -150,6 +158,39 @@ def _read_only(event: Mapping[str, Any]) -> bool:
     return str(event.get("ReadOnly")).lower() == "true"
 
 
+def _source(event: Mapping[str, Any]) -> str:
+    """The event's source (``iot.amazonaws.com``): the lookup's own field, else the
+    event's record."""
+    if event.get("EventSource"):
+        return str(event["EventSource"])
+    try:
+        detail = json.loads(str(event.get("CloudTrailEvent") or "{}"))
+    except json.JSONDecodeError:
+        return ""
+    return str(detail.get("eventSource") or "") if isinstance(detail, Mapping) else ""
+
+
+def read_labels(path: Path = LABELS) -> frozenset[tuple[str, str]]:
+    """The reviewed table of readings CloudTrail does not mark read-only (T106): a
+    set of ``(event_source, event)``. Every line carries ``event_source``, ``event``,
+    ``why``, ``source`` and ``read_on`` and nothing else, and names its pair once; a
+    table that breaks this is a fault of the script."""
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+    if not isinstance(loaded, list):
+        raise ValueError("cloudtrail-labels.yaml is not a list")
+    pairs: set[tuple[str, str]] = set()
+    for line in loaded:
+        if not isinstance(line, Mapping) or set(line) != _LABEL_FIELDS:
+            raise ValueError("a line of cloudtrail-labels.yaml has the wrong fields")
+        if not all(str(line[k]).strip() for k in _LABEL_FIELDS):
+            raise ValueError("a line of cloudtrail-labels.yaml has an empty field")
+        pair = (str(line["event_source"]), str(line["event"]))
+        if pair in pairs:
+            raise ValueError("a pair is named twice in cloudtrail-labels.yaml")
+        pairs.add(pair)
+    return frozenset(pairs)
+
+
 class _Pace:
     """No more than two lookups a second in one region, by the injected clock."""
 
@@ -179,14 +220,27 @@ def read_audit(
     ended: datetime.datetime,
     clock: Callable[[], datetime.datetime],
     sleep: Callable[[float], None],
+    labels: Collection[tuple[str, str]] = frozenset(),
 ) -> tuple[str | None, dict[str, Any]]:
     """Step 2 for one AWS place: the reason it failed, or ``None``; and what was
-    read."""
+    read. An event not marked read-only whose ``(source, name)`` is in ``labels`` is
+    named under ``labelled``, not ``writes`` (T106)."""
     pace = _Pace(clock, sleep)
     seen = of_take = 0
     writes: list[dict[str, Any]] = []
+    labelled: list[dict[str, Any]] = []
+
+    def summary() -> dict[str, Any]:
+        return {
+            "regions": list(regions),
+            "events": seen,
+            "of_the_take": of_take,
+            "writes": writes,
+            "labelled": labelled,
+        }
+
     if not access_keys:
-        return UNREADABLE, {"regions": list(regions), "events": 0, "of_the_take": 0, "writes": []}
+        return UNREADABLE, summary()
     for region in regions:
         for access_key in access_keys:
             token: str | None = None
@@ -211,12 +265,7 @@ def read_audit(
                         page=page,
                     )
                 except CloudError:
-                    return UNREADABLE, {
-                        "regions": list(regions),
-                        "events": seen,
-                        "of_the_take": of_take,
-                        "writes": writes,
-                    }
+                    return UNREADABLE, summary()
                 for event in answer.get("Events") or []:
                     if not isinstance(event, Mapping):
                         continue
@@ -226,27 +275,22 @@ def read_audit(
                     of_take += 1
                     if not _read_only(event):
                         when = event.get("EventTime")
-                        writes.append(
-                            {
-                                "region": region,
-                                "event": str(event.get("EventName")),
-                                "time": when.isoformat()
-                                if isinstance(when, datetime.datetime)
-                                else str(when),
-                            }
-                        )
+                        found = {
+                            "region": region,
+                            "source": _source(event),
+                            "event": str(event.get("EventName")),
+                            "time": when.isoformat()
+                            if isinstance(when, datetime.datetime)
+                            else str(when),
+                        }
+                        pair = (found["source"], found["event"])
+                        (labelled if pair in labels else writes).append(found)
                 token = answer.get("NextToken")
                 if not token:
                     break
             else:
-                return UNREADABLE, {
-                    "regions": list(regions),
-                    "events": seen,
-                    "of_the_take": of_take,
-                    "writes": writes,
-                }
-    summary = {"regions": list(regions), "events": seen, "of_the_take": of_take, "writes": writes}
-    return (A_WRITE if writes else None), summary
+                return UNREADABLE, summary()
+    return (A_WRITE if writes else None), summary()
 
 
 def regions_on(take: Mapping[str, Any], place: str) -> list[str]:
@@ -300,10 +344,12 @@ def prove(
     sleep: Callable[[float], None] = lambda seconds: None,
     wait: int = 15,
     stderr: TextIO | None = None,
+    labels: Collection[tuple[str, str]] | None = None,
 ) -> int:
     """The subcommand ``proof``: 0 passed, 8 failed; ``Refusal(7, ...)`` with no AWS
     session (raised before ``proof.json`` is written)."""
     err = stderr if stderr is not None else sys.stderr
+    known = read_labels() if labels is None else labels
     begun = clock()
     directory = store.take(take_id)
     take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
@@ -355,6 +401,7 @@ def prove(
                 ended=ended,
                 clock=clock,
                 sleep=sleep,
+                labels=known,
             )
             record["audit_record"].append(
                 {"place": place.id, "read": failed != UNREADABLE, **summary}

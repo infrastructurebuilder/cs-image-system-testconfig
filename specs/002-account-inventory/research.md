@@ -1025,7 +1025,16 @@ walk ([quickstart.md](quickstart.md)):
    and is sent by `proof` alone, through the `audit-record`
    allow-list of that one operation; `proof` records its own requests
    in `proof.json`, in the form of `requests.jsonl`. **YOUR DECISION
-   D10**.
+   D10**. CloudTrail does not mark every reading read-only: some
+   services label their List and Get calls otherwise (found in the
+   walk, 2026-12-14). An event not marked read-only therefore passes
+   only when its source and name are a line of a reviewed, committed
+   table, `scripts/account_inventory/data/cloudtrail-labels.yaml`,
+   each line with its reason and the operation's page; it is named in
+   `proof.json` all the same, and any other such event fails the
+   proof. An operation that makes something when it is read is never
+   a line there: it is left out of the catalogue (`iot:DescribeEndpoint`,
+   tasks.md T105). The operator's word, "proof option A" (T106).
 4. **By the system's own query.** `just state-query --strict` passes
    before the take and after it.
 
