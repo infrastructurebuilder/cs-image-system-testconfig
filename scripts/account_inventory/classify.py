@@ -963,7 +963,9 @@ def _rule_seven(resource: dict[str, Any], made_kinds: set[str]) -> dict[str, Any
     return _row(str(resource["key"]), cls=NOT_OURS, status=SETTLED, rule=7, evidence=evidence)
 
 
-def _parents(resource: dict[str, Any], keys: set[str]) -> list[str]:
+def _parents(resource: dict[str, Any], keys: Collection[str]) -> list[str]:
+    """The keys of the take's resources this one belongs to. ``keys`` is looked up,
+    never copied: it is the take's whole set of keys (T104)."""
     belongs = resource.get("belongs_to")
     found = [belongs] if isinstance(belongs, str) else list(belongs or [])
     return [str(p) for p in found if str(p) in keys and str(p) != resource["key"]]
@@ -1095,7 +1097,8 @@ def _classify_all(
         resource = by_key[key]
         got = base[key]
         if got is None:
-            parents = [p for p in _parents(resource, set(by_key)) if p not in seen]
+            # by_key itself, not a copy of its keys for each resource (T104)
+            parents = [p for p in _parents(resource, by_key) if p not in seen]
             got = _rule_six(key, [(p, final(p, seen | {key})) for p in parents])
             if got is None:
                 got = _rule_seven(resource, made_kinds)

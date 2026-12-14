@@ -662,6 +662,26 @@ def rules(
     return classify.apply_rules(view(resources, **kwargs), decisions, listed, mark=mark)
 
 
+def test_the_parents_are_looked_up_in_one_set_of_keys_not_a_copy_per_resource(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # T104: a copy of every key for each unplaced resource made step ten grow with
+    # the square of the take's resources; the keys are handed over once, by reference
+    handed: list[int] = []
+    looked_up = classify._parents
+
+    def counting(resource: dict[str, Any], keys: Any) -> list[str]:
+        handed.append(id(keys))
+        return looked_up(resource, keys)
+
+    monkeypatch.setattr(classify, "_parents", counting)
+    parent = vol("vol-0aaaaaaaaaaaaaaa0")
+    parts = [vol(f"vol-0bbbbbbbbbbbbb{n:03d}", belongs_to=parent["key"]) for n in range(50)]
+    result = rules(tmp_path, [parent, *parts])
+    assert len(field(result, "classes")) == 51
+    assert len(handed) >= 50 and len(set(handed)) == 1
+
+
 def row(result: Any, item: Mapping[str, Any]) -> dict[str, Any]:
     (found,) = [r for r in field(result, "classes") if r["resource"] == item["key"]]
     return found
