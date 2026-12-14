@@ -2161,9 +2161,10 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:autoscaling:DescribeAutoScalingInstances",
     "items_at": "AutoScalingInstances",
+    "lists_what": "aws:ec2:DescribeInstances",
     "paging": "model",
     "proof": {
       "actions": [
@@ -2173,7 +2174,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports the Auto Scaling group of each instance another call lists (T108: found by the same-twice test, 2026-12-14)"
   },
   {
     "answer_kind": "offerings",
@@ -8272,9 +8274,10 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:config:GetComplianceSummaryByResourceType",
     "items_at": "ComplianceSummariesByResourceType",
+    "lists_what": "aws:config:DescribeConfigRules",
     "paging": "none",
     "proof": {
       "actions": [
@@ -8284,7 +8287,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports counts of compliant and noncompliant resources, which change from one take to the next; the rules another call lists (T108: found by the same-twice test, 2026-12-14)"
   },
   {
     "answer_kind": "setting",
@@ -12249,9 +12253,10 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:ec2:DescribeInstanceImageMetadata",
     "items_at": "InstanceImageMetadata",
+    "lists_what": "aws:ec2:DescribeInstances",
     "paging": "model",
     "proof": {
       "actions": [
@@ -12261,7 +12266,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports the AMI each instance another call lists was launched from (T108: found by the same-twice test, 2026-12-14)"
   },
   {
     "answer_kind": "history",
@@ -12320,9 +12326,10 @@
     "why": "it reports the status of the instances another call lists"
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:ec2:DescribeInstanceTopology",
     "items_at": "Instances",
+    "lists_what": "aws:ec2:DescribeInstances",
     "paging": "model",
     "proof": {
       "actions": [
@@ -12332,7 +12339,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports where each instance another call lists is placed (T108: found by the same-twice test, 2026-12-14)"
   },
   {
     "answer_kind": "offerings",
@@ -13513,9 +13521,10 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:ec2:DescribeTags",
     "items_at": "Tags",
+    "lists_what": "aws:resourcegroupstaggingapi:GetResources",
     "paging": "model",
     "proof": {
       "actions": [
@@ -13525,7 +13534,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports the tags of EC2 resources other calls list; the Tagging API's answer joins tags to them (T108: found by the same-twice test, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -33919,9 +33929,10 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "view",
     "id": "aws:resource-explorer-2:ListResources",
     "items_at": "Resources",
+    "lists_what": "aws:resourcegroupstaggingapi:GetResources",
     "paging": "model",
     "proof": {
       "actions": [
@@ -33931,7 +33942,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it reports Resource Explorer's index of resources of every kind, which the catalogue's own calls list (T108: found by the same-twice test, 2026-12-14)"
   },
   {
     "answer_kind": "resources",

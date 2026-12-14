@@ -92,6 +92,12 @@
   why: "it lists the adjustment types Auto Scaling supports"
   source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeAdjustmentTypes"
   read_on: 2026-12-12
+- call: "aws:autoscaling:DescribeAutoScalingInstances"
+  answer_kind: "view"
+  lists_what: "aws:ec2:DescribeInstances"
+  why: "it reports the Auto Scaling group of each instance another call lists (T108: found by the same-twice test, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/autoscaling-2011-01-01/DescribeAutoScalingInstances"
+  read_on: 2026-12-14
 - call: "aws:autoscaling:DescribeAutoScalingNotificationTypes"
   answer_kind: "offerings"
   why: "it lists the notification types Auto Scaling supports"
@@ -460,6 +466,12 @@
   why: "it reports the status of the packs another call lists"
   source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/DescribeOrganizationConformancePackStatuses"
   read_on: 2026-12-12
+- call: "aws:config:GetComplianceSummaryByResourceType"
+  answer_kind: "view"
+  lists_what: "aws:config:DescribeConfigRules"
+  why: "it reports counts of compliant and noncompliant resources, which change from one take to the next; the rules another call lists (T108: found by the same-twice test, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/config-2014-11-12/GetComplianceSummaryByResourceType"
+  read_on: 2026-12-14
 - call: "aws:cost-optimization-hub:ListRecommendations"
   answer_kind: "history"
   why: "it lists recommendations the service makes"
@@ -633,6 +645,12 @@
   why: "with no owner it lists every image the account may launch, public ones included"
   source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeImages"
   read_on: 2026-12-12
+- call: "aws:ec2:DescribeInstanceImageMetadata"
+  answer_kind: "view"
+  lists_what: "aws:ec2:DescribeInstances"
+  why: "it reports the AMI each instance another call lists was launched from (T108: found by the same-twice test, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeInstanceImageMetadata"
+  read_on: 2026-12-14
 - call: "aws:ec2:DescribeInstanceSqlHaHistoryStates"
   answer_kind: "history"
   why: "it lists historical states"
@@ -644,6 +662,12 @@
   why: "it reports the status of the instances another call lists"
   source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeInstanceStatus"
   read_on: 2026-12-12
+- call: "aws:ec2:DescribeInstanceTopology"
+  answer_kind: "view"
+  lists_what: "aws:ec2:DescribeInstances"
+  why: "it reports where each instance another call lists is placed (T108: found by the same-twice test, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeInstanceTopology"
+  read_on: 2026-12-14
 - call: "aws:ec2:DescribeInstanceTypeOfferings"
   answer_kind: "offerings"
   why: "it lists the instance types AWS offers in a location"
@@ -682,6 +706,12 @@
   why: "it lists ninety days of Spot prices"
   source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeSpotPriceHistory"
   read_on: 2026-12-12
+- call: "aws:ec2:DescribeTags"
+  answer_kind: "view"
+  lists_what: "aws:resourcegroupstaggingapi:GetResources"
+  why: "it reports the tags of EC2 resources other calls list; the Tagging API's answer joins tags to them (T108: found by the same-twice test, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/ec2-2016-11-15/DescribeTags"
+  read_on: 2026-12-14
 - call: "aws:ec2:DescribeVolumeStatus"
   answer_kind: "view"
   lists_what: "aws:ec2:DescribeVolumes"
@@ -1445,6 +1475,12 @@
   why: "it lists the test templates AWS recommends"
   source: "https://docs.aws.amazon.com/goto/WebAPI/resiliencehubv2-2026-02-17/ListTestTemplates"
   read_on: 2026-12-12
+- call: "aws:resource-explorer-2:ListResources"
+  answer_kind: "view"
+  lists_what: "aws:resourcegroupstaggingapi:GetResources"
+  why: "it reports Resource Explorer's index of resources of every kind, which the catalogue's own calls list (T108: found by the same-twice test, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/resource-explorer-2-2022-07-28/ListResources"
+  read_on: 2026-12-14
 - call: "aws:resource-explorer-2:ListSupportedResourceTypes"
   answer_kind: "offerings"
   why: "it lists the resource types the service supports"

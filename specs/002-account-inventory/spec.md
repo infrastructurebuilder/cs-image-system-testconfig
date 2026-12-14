@@ -8,12 +8,13 @@ branch name fails the `live` job at the Google Cloud sign-in, as
 
 **Created**: 2026-12-11
 
-**Status**: In progress (93 of 107 tasks), 2026-12-14 ([tasks](tasks.md)):
-T001 to T074 and T089 to T107 done, built and tested on synthetic data
+**Status**: In progress (94 of 108 tasks), 2026-12-14 ([tasks](tasks.md)):
+T001 to T074 and T089 to T108 done, built and tested on synthetic data
 alone, committed, and moved to the main checkout for the walk; its
 converge run of 2026-12-12 appended T090 to T101, all done, and the
-gate was run again; the walk's first takes and its proof found T102 to
-T107, all done, and the proof passed on a new take; the operator's walk and the merge remain. Tasks ready, 2026-12-11 (89, with the operator's answers to
+gate was run again; the walk's takes, its proof and its same-twice test
+found T102 to T108, all done; the proof passed on a new take, and
+the same-twice test is owed again; the operator's walk and the merge remain. Tasks ready, 2026-12-11 (89, with the operator's answers to
 the analysis applied the same day);
 planned ([plan](plan.md)) and clarified the same day
 (Clarifications; its two open questions answered at drafting, the

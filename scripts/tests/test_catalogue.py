@@ -654,3 +654,20 @@ def test_no_call_the_take_sends_creates_what_it_reads() -> None:
         if CREATES.search(re.sub(r"<[^>]+>", " ", text)):
             creating.append(call)
     assert creating == []
+
+
+def test_the_answers_the_same_twice_test_found_moving_are_views() -> None:
+    # T108: six calls whose items follow other calls' resources, or change on every
+    # take, were listed as resources; the same-twice test found them and each is a view
+    committed = (COMMITTED / "aws-catalogue.json").read_text(encoding="utf-8")
+    entries = {str(e["id"]): e for e in json.loads(committed)}
+    for call in (
+        "aws:autoscaling:DescribeAutoScalingInstances",
+        "aws:config:GetComplianceSummaryByResourceType",
+        "aws:ec2:DescribeInstanceImageMetadata",
+        "aws:ec2:DescribeInstanceTopology",
+        "aws:ec2:DescribeTags",
+        "aws:resource-explorer-2:ListResources",
+    ):
+        assert entries[call]["answer_kind"] == "view", call
+        assert entries[call]["lists_what"], call
