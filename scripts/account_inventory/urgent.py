@@ -11,8 +11,11 @@ Data model "Urgent finding"; FR-010; contracts/catalogue.md "An entry of
   ``resource``, ``rule``, ``detail`` (the table's words for what the rule saw; kept in
   the store only), ``found_in`` (the take) and ``decision`` (the ``ref`` of the
   operator's ``urgent`` entry about it, or None).
-- ``counted(findings)`` is N: the findings no decision covers. ``urgent: N`` is not
-  a public count.
+- ``mark(findings, classes)`` says of each finding whether it ``asks`` for the
+  operator (FR-010 as amended on 2026-12-16): one on a resource that is "not this
+  configuration's" is kept and asks for nothing.
+- ``counted(findings)`` is N: the findings that ask and that no decision covers.
+  ``urgent: N`` is not a public count.
 - ``document(take_id, findings, rules)`` is ``urgent.json``: the findings, the rules
   that ran, and what they cannot see.
 
@@ -25,14 +28,21 @@ from __future__ import annotations
 
 import json
 import urllib.parse
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from account_inventory.classify import Decisions, Shared, TakeView, declared, shared_match
+from account_inventory.classify import (
+    NOT_OURS,
+    Decisions,
+    Shared,
+    TakeView,
+    declared,
+    shared_match,
+)
 
 RULES_FILE = Path(__file__).resolve().parent / "data" / "urgent-rules.yaml"
 BILLING_NO_OWNER = "billing-no-owner"
@@ -238,9 +248,25 @@ def find(
     return findings
 
 
+def mark(
+    findings: list[dict[str, Any]], classes: Iterable[Mapping[str, Any]]
+) -> list[dict[str, Any]]:
+    """FR-010 as amended (T121): each finding says whether it ``asks`` for the
+    operator. One on a resource settled as "not this configuration's" does not: it
+    is kept, and it is not counted in N."""
+    rows = {str(row["resource"]): row for row in classes if "resource" in row}
+    for finding in findings:
+        row = rows.get(str(finding["resource"]))
+        finding["asks"] = not (
+            row is not None and row.get("status") == "settled" and row.get("class") == NOT_OURS
+        )
+    return findings
+
+
 def counted(findings: list[dict[str, Any]]) -> int:
-    """N: the findings no decision covers."""
-    return sum(1 for f in findings if f.get("decision") is None)
+    """N: the findings that ask for the operator and that no decision covers. A
+    finding written before ``mark`` existed asks."""
+    return sum(1 for f in findings if f.get("decision") is None and f.get("asks", True))
 
 
 def document(take_id: str, findings: list[dict[str, Any]], rules: Rules) -> dict[str, Any]:

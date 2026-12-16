@@ -10,7 +10,9 @@ research R5; data-model.md "Listing-call outcome"; FR-002, FR-004, FR-018; readi
   ``unknown-answer``. Nothing is inferred from wording: a Google consumer is read from
   the ErrorInfo's ``metadata.consumer``, and only when that is missing from the
   documented sentence "in project N" that the rows of ``service-not-enabled`` and
-  ``quota-project`` name.
+  ``quota-project`` name. Google names a project by its number or by its id (the id
+  when the request was counted against the project by id, as the sender's are): the
+  consumer is this project when it is either (T113).
 - ``CallOutcome`` is one line of ``calls.jsonl``.
 - ``make_resource`` gives the data model's "Resource", the shape the senders, the
   records and the sweep all build.
@@ -52,8 +54,9 @@ _WHEN_KEYS = frozenset(
     }
 )
 _ERROR_INFO = "type.googleapis.com/google.rpc.ErrorInfo"
-# Google's documented sentence for a disabled API names the project by number.
-_IN_PROJECT = re.compile(r"\bin project (\d+)\b")
+# Google's documented sentence for a disabled API names the project, by its number or
+# by its id (6 to 30 lower-case letters, digits and hyphens, a letter first).
+_IN_PROJECT = re.compile(r"\bin project ([a-z][a-z0-9-]{4,28}[a-z0-9]|\d+)(?![a-z0-9-])")
 
 
 def counts_as_unread(outcome: str) -> bool:
@@ -152,8 +155,14 @@ def _google_error(body: Any) -> Mapping[str, Any]:
 
 
 def _consumer(
-    error: Mapping[str, Any], info: Mapping[str, Any], project_number: str | None
+    error: Mapping[str, Any],
+    info: Mapping[str, Any],
+    project_number: str | None,
+    project_id: str | None,
 ) -> str | None:
+    """``this-project`` when the consumer the answer names is this project, by its
+    number or by its id; ``another`` when it names any other; None when it names
+    none."""
     named: str | None = None
     metadata = info.get("metadata")
     if isinstance(metadata, Mapping) and isinstance(metadata.get("consumer"), str):
@@ -164,12 +173,16 @@ def _consumer(
             named = found.group(1)
     if named is None:
         return None
-    return (
-        "this-project" if project_number is not None and named == str(project_number) else "another"
-    )
+    ours = {str(known) for known in (project_number, project_id) if known}
+    return "this-project" if named in ours else "another"
 
 
-def _features(cloud: str, answer: Mapping[str, Any], project_number: str | None) -> _Features:
+def _features(
+    cloud: str,
+    answer: Mapping[str, Any],
+    project_number: str | None,
+    project_id: str | None = None,
+) -> _Features:
     kind = answer.get("type")
     if kind == "error":
         code = answer.get("code")
@@ -193,7 +206,9 @@ def _features(cloud: str, answer: Mapping[str, Any], project_number: str | None)
         values: dict[str, Any] = {"http_status": status, "status": error.get("status")}
         if info.get("domain"):
             values["domain"] = info.get("domain")
-        values["consumer"] = _consumer(error, info, project_number) if cloud == "gcp" else None
+        values["consumer"] = (
+            _consumer(error, info, project_number, project_id) if cloud == "gcp" else None
+        )
         said = f"HTTP {status}" + (f" {sorted(reasons)[0]}" if reasons else "")
         return _Features(values, frozenset(reasons), said)
     if kind == "exception":
@@ -257,9 +272,10 @@ class Table:
         answer: Mapping[str, Any],
         *,
         project_number: str | None = None,
+        project_id: str | None = None,
         refused_before: bool = False,
     ) -> Verdict:
-        features = _features(cloud, answer, project_number)
+        features = _features(cloud, answer, project_number, project_id)
         for line in self.lines:
             if line["cloud"] != cloud or not _matches(line["when"], features):
                 continue
@@ -270,6 +286,7 @@ class Table:
                     cloud,
                     situation("refused-twice-while-the-probe-answers"),
                     project_number=project_number,
+                    project_id=project_id,
                 )
                 return replace(second, cloud_said=features.cloud_said)
             if group in _KIND_OF:

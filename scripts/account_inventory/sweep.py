@@ -45,13 +45,22 @@ from account_inventory.sender_aws import Listing
 
 DATA = Path(__file__).resolve().parent / "data"
 SESSION_LOST = "session lost"
+NETWORK_LOST = "network lost"
 TAGS_CALL = "aws:resourcegroupstaggingapi:GetResources"
 WAITING = "waiting for a session: {cloud}, {minute:02d} of {total:02d} minutes"
+WAITING_FOR_NETWORK = "waiting for the network: {cloud}, {minute:02d} of {total:02d} minutes"
+# The failures that may be this machine's network rather than the cloud (T111): an
+# endpoint not reached at all. Which it is, the control name below tells.
+NETWORK_FAILURES = {
+    "aws": frozenset({"EndpointConnectionError"}),
+    "gcp": frozenset({"ConnectionError"}),
+}
+GCP_CONTROL = "www.googleapis.com"
 NOT_READABLE = "not readable"
 
 
 class SessionLost(Exception):
-    """The wait for a session ran out: the take stops, unsettled."""
+    """The wait for a session, or for the network, ran out: the take stops, unsettled."""
 
 
 def wait_for_session(
@@ -62,17 +71,19 @@ def wait_for_session(
     sleep: Callable[[float], None],
     stderr: TextIO,
     clock: Callable[[], datetime.datetime],
+    told: str = WAITING,
 ) -> tuple[dict[str, Any], bool]:
-    """The wait for a session (FR-018): the probe once a minute, each minute told on
-    standard error, for at most ``minutes``. Gives the pause, as ``take.json`` records
-    it, and whether the session came back."""
+    """The wait for a session (FR-018), or for the network (T111, ``told`` then
+    ``WAITING_FOR_NETWORK``): the probe once a minute, each minute told on standard
+    error, for at most ``minutes``. Gives the pause, as ``take.json`` records it, and
+    whether what was waited for came back."""
 
     def iso() -> str:
         return clock().astimezone(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     began = iso()
     for minute in range(1, minutes + 1):
-        print(WAITING.format(cloud=cloud, minute=minute, total=minutes), file=stderr)
+        print(told.format(cloud=cloud, minute=minute, total=minutes), file=stderr)
         sleep(60)
         if probe():
             return {"cloud": cloud, "started": began, "ended": iso(), "minutes": minute}, True
@@ -93,6 +104,7 @@ class Swept:
     listings: list[tuple[Mapping[str, Any], Listing]] = field(default_factory=list)
     settings: list[dict[str, Any]] = field(default_factory=list)
     session_pauses: list[dict[str, Any]] = field(default_factory=list)
+    network_pauses: list[dict[str, Any]] = field(default_factory=list)
     limits: list[str] = field(default_factory=list)
     stopped: str | None = None
 
@@ -119,6 +131,16 @@ def _resolves(host: str) -> bool:
     return True
 
 
+def _reachable(host: str) -> bool:
+    """Whether this machine reaches ``host`` at all: its name resolves and a connection
+    to its port 443 opens (and is closed at once; nothing is sent on it)."""
+    try:
+        with socket.create_connection((host, 443), timeout=10):
+            return True
+    except OSError:
+        return False
+
+
 def service_of(call: str) -> str:
     return call.split(":")[1]
 
@@ -136,11 +158,14 @@ class Sweep:
         table: outcomes.Table | None = None,
         workers: int = 24,
         session_wait: int = 30,
+        network_wait: int = 60,
         clock: Callable[[], datetime.datetime] | None = None,
         sleep: Callable[[float], None] | None = None,
         stderr: TextIO | None = None,
         project_number: str | None = None,
+        project_id: str | None = None,
         resolves: Callable[[str], bool] = _resolves,
+        reachable: Callable[[str], bool] = _reachable,
         endpoint_host: Callable[[str, str], str | None] | None = None,
         progress: Callable[[int, int], None] | None = None,
     ) -> None:
@@ -153,16 +178,21 @@ class Sweep:
         self.table = table or outcomes.load_table()
         self.workers = max(1, workers)
         self.session_wait = session_wait
+        self.network_wait = network_wait
         self.clock = clock or (lambda: datetime.datetime.now(datetime.UTC))
         self.sleep = sleep or (lambda seconds: None)
         self.stderr = stderr or sys.stderr
         self.project_number = project_number
+        self.project_id = project_id  # Google names the project by either (T113)
         self.resolves = resolves
+        self.reachable = reachable
         self.endpoint_host = endpoint_host
         self.result = Swept()
         self._lock = threading.Lock()
         self._session = threading.Lock()
         self._session_generation = 0
+        self._network = threading.Lock()
+        self._network_generation = 0
         self._put_back: list[Task] = []
 
     # ------------------------------------------------------------------ helpers
@@ -220,6 +250,49 @@ class Sweep:
                 self.result.stopped = SESSION_LOST
             raise SessionLost
 
+    def _control(self, task: Task) -> str:
+        """A name this machine reaches whenever its network works: for AWS the region's
+        STS endpoint (us-east-1's for what belongs to no region), for Google its API
+        host."""
+        if self.cloud == "aws":
+            region = "us-east-1" if task.region == "global" else task.region
+            return f"sts.{region}.amazonaws.com"
+        return GCP_CONTROL
+
+    def _network_lost(self, task: Task, listing: Listing) -> bool:
+        """An endpoint not reached while the control name is not reached either: this
+        machine's network, not the cloud's answer (T111)."""
+        error = listing.error
+        if error is None or error.code not in NETWORK_FAILURES.get(self.cloud, ()):
+            return False
+        return not self.reachable(self._control(task))
+
+    def _wait_for_network(self, generation: int, control: str) -> None:
+        """Pause as for a session (T111): the control name tried once a minute, for at
+        most ``network_wait`` minutes; raises ``SessionLost`` when the wait runs out,
+        the take then ``network lost``."""
+        with self._network:
+            if self._network_generation != generation:
+                return  # another worker already waited, and the network is back
+            if self.result.stopped:
+                raise SessionLost
+            pause, back = wait_for_session(
+                self.cloud,
+                lambda: self.reachable(control),
+                minutes=self.network_wait,
+                sleep=self.sleep,
+                stderr=self.stderr,
+                clock=self.clock,
+                told=WAITING_FOR_NETWORK,
+            )
+            with self._lock:
+                self.result.network_pauses.append(pause)
+                if back:
+                    self._network_generation += 1
+                    return
+                self.result.stopped = NETWORK_LOST
+            raise SessionLost
+
     def _list(self, task: Task) -> Listing:
         if self.cloud == "aws":
             return self.sender.list_call(task.entry, task.region)
@@ -235,11 +308,17 @@ class Sweep:
             if self._stop.is_set():
                 return  # interrupted: nothing more is sent
             generation = self._session_generation
+            network_generation = self._network_generation
             started = self._iso()
             listing = self._list(task)
             if listing.error is None and listing.cloud_answer is None:
                 self._answered(task, listing, started)
                 return
+            if self._network_lost(task, listing):
+                # this machine's network is gone: wait for it, then send the call again;
+                # it never counts as unread because of the loss (T111)
+                self._wait_for_network(network_generation, self._control(task))
+                continue
             answer = listing.cloud_answer or {
                 "type": "exception",
                 "name": listing.error.code if listing.error else "unknown",
@@ -254,6 +333,7 @@ class Sweep:
                 self.cloud,
                 answer,
                 project_number=self.project_number,
+                project_id=self.project_id,
                 refused_before=refused_before,
             )
             if verdict.kind == "held":
@@ -452,7 +532,9 @@ def gcp_tasks(
     entries: Iterable[Mapping[str, Any]], regions: Iterable[str], zones: Iterable[str]
 ) -> list[Task]:
     """Each Google call at the widest place: global once; a location call once, with
-    the wildcard ``-``; a regional call in each region; a zonal call in each zone."""
+    the wildcard ``-``, or at the one location its catalogue entry names when the API
+    refuses the wildcard (T114); a regional call in each region; a zonal call in each
+    zone."""
     tasks = []
     region_names = list(regions)
     zone_names = list(zones)
@@ -463,7 +545,7 @@ def gcp_tasks(
         elif scope == "zonal":
             tasks.extend(Task(entry, name, where=name) for name in zone_names)
         elif scope == "location":
-            tasks.append(Task(entry, "global", where="-"))
+            tasks.append(Task(entry, "global", where=str(entry.get("location") or "-")))
         else:
             tasks.append(Task(entry, "global"))
     return tasks
@@ -481,7 +563,9 @@ def places_unread(
     (would-bill, not proven), else by the reason the closed table gives the regions'
     list's answer when that is an unread one, else ``unknown-answer``. Gives how many
     calls it wrote."""
-    verdict = sweep.table.judge(sweep.cloud, answer, project_number=sweep.project_number)
+    verdict = sweep.table.judge(
+        sweep.cloud, answer, project_number=sweep.project_number, project_id=sweep.project_id
+    )
     unread = verdict.kind == "final" and verdict.outcome == "unread"
     reason = verdict.reason if unread and verdict.reason else outcomes.UNKNOWN
     written = 0
@@ -618,16 +702,31 @@ def assemble(
         by_kind.setdefault(str(resource["kind"]), {})[str(resource["identifier"])] = resource
     for line in parents:
         kind, parent_kind = str(line["kind"]), str(line["parent_kind"])
+        named_by = line.get("named_by")
+        by_identifier = by_kind.get(parent_kind, {})
+        by_field: dict[tuple[str, str, str], dict[str, Any]] = {}
+        if named_by:
+            # the value is a field of the other item, not its identifier (a security
+            # group's identifier is its ARN, and its rule names its GroupId): looked
+            # up in the same place and region (T122)
+            by_field = {
+                (str(other["place"]), str(other["region"]), value): other
+                for other in by_identifier.values()
+                for value in _values(other.get("other") or {}, str(named_by))
+            }
         for resource in by_kind.get(kind, {}).values():
             values = _values(resource.get("other") or {}, str(line["field"]))
+            if named_by:
+                place, region = str(resource["place"]), str(resource["region"])
+                found = [by_field.get((place, region, v)) for v in values]
+            else:
+                found = [by_identifier.get(v) for v in values]
             if line.get("direction") == "parent-names-child":
-                for value in values:
-                    child = by_kind.get(parent_kind, {}).get(value)
+                for child in found:
                     if child is not None and not child.get("belongs_to"):
                         child["belongs_to"] = resource["key"]
             else:
-                for value in values:
-                    parent = by_kind.get(parent_kind, {}).get(value)
+                for parent in found:
                     if parent is not None:
                         resource["belongs_to"] = parent["key"]
                         break

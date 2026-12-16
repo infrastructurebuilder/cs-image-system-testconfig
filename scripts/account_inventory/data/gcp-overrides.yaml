@@ -14,6 +14,14 @@
 # not confirm it got no line.
 #
 # Every line has `why`, `source` and `read_on`.
+#
+# A line with `location` and no answer kind (T114) is of another sort: the
+# method lists resources, and its API refuses the location wildcard `-` and
+# has one location alone, which the line names. The call is sent there. Each
+# was confirmed by the API's own answers on the day in `read_on`, asked once
+# with the wildcard and once with the location; `source` is the API's
+# documentation link, as above. A call whose API refuses the wildcard and has
+# several locations has no line: it is sent with the wildcard and is unread.
 - call: "gcp:advisorynotifications.v1:advisorynotifications.projects.locations.notifications.list"
   answer_kind: "history"
   why: "it lists notifications Google sent about the project"
@@ -590,6 +598,11 @@
   why: "it lists long-running operations, run and finished"
   source: "https://cloud.google.com/database-migration/"
   read_on: 2026-12-12
+- call: "gcp:dataplex.v1:dataplex.projects.locations.dataDomains.list"
+  location: "global"
+  why: "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
+  source: "https://cloud.google.com/dataplex/docs"
+  read_on: 2026-12-15
 - call: "gcp:dataplex.v1:dataplex.projects.locations.list"
   answer_kind: "offerings"
   why: "it lists the locations the service offers"
@@ -875,6 +888,16 @@
   why: "it lists long-running operations, run and finished"
   source: "https://docs.cloud.google.com/cluster-director/docs"
   read_on: 2026-12-12
+- call: "gcp:iam.v1:iam.projects.locations.oauthClients.list"
+  location: "global"
+  why: "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
+  source: "https://cloud.google.com/iam/"
+  read_on: 2026-12-15
+- call: "gcp:iam.v1:iam.projects.locations.workloadIdentityPools.list"
+  location: "global"
+  why: "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
+  source: "https://cloud.google.com/iam/"
+  read_on: 2026-12-15
 - call: "gcp:ids.v1:ids.projects.locations.list"
   answer_kind: "offerings"
   why: "it lists the locations the service offers"
@@ -900,6 +923,11 @@
   why: "it lists the locations the service offers"
   source: "https://cloud.google.com/logging/docs/"
   read_on: 2026-12-12
+- call: "gcp:logging.v2:logging.projects.locations.logScopes.list"
+  location: "global"
+  why: "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
+  source: "https://cloud.google.com/logging/docs/"
+  read_on: 2026-12-15
 - call: "gcp:logging.v2:logging.projects.locations.operations.list"
   answer_kind: "history"
   why: "it lists long-running operations, run and finished"
@@ -1030,6 +1058,11 @@
   why: "it lists the locations the service offers"
   source: "https://cloud.google.com/"
   read_on: 2026-12-12
+- call: "gcp:networkmanagement.v1:networkmanagement.projects.locations.networkMonitoringProviders.list"
+  location: "global"
+  why: "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
+  source: "https://cloud.google.com/"
+  read_on: 2026-12-15
 - call: "gcp:networksecurity.v1:networksecurity.projects.locations.list"
   answer_kind: "offerings"
   why: "it lists the locations the service offers"

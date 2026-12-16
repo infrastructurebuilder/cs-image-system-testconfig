@@ -9,17 +9,33 @@ What these cases ask of ``account_inventory.sender_gcp`` (T045):
   ``request(method, url, ...)`` refuses all but GET; ``get(url, ...)``.
 - ``list_call(entry, where=None)``: a ``Listing``; ``resources(entry, listing)``.
 - ``url_of(document, method, project, where)``: the widest method's URL.
+
+And of the real transport, ``AuthTransport`` (T112), with nothing sent: every send
+of the ``requests`` library is replaced by a fake that records it.
+
+- The sign-in is the access token in ``GOOGLE_OAUTH_ACCESS_TOKEN`` when the
+  environment has that variable, and then ``google-auth``'s default sign-in is not
+  read; without the variable it is the default sign-in.
+- The variable set and blank is ``CloudError("NoToken")``: what was to make the
+  token failed, and the default sign-in is not read in its place.
+- The token is used as it stands: when Google answers 401 nothing is asked of
+  Google's sign-in service, and the answer is ``CloudError("RefreshError")``.
+- ``AuthTransport.sign_in`` and ``GcpSender.sign_in`` name which of the two it is.
 """
 
 from __future__ import annotations
 
+import io
 import json
 from typing import Any
 
 import pytest
+import requests
+import requests.adapters
 
 from account_inventory import catalogue as catalogue_module
 from account_inventory import sender_aws, sender_gcp
+from account_inventory.places import CloudError
 from tests.conftest import MARKER_NAME, MARKER_TAG, PLACES, PROJECT_ID, load_answers
 
 GCP = PLACES[1]
@@ -181,6 +197,32 @@ def test_a_secret_named_member_is_a_keyed_digest(catalogue: dict[str, dict[str, 
     assert image["identifier"] == f"{url}/img"
 
 
+def test_a_call_sent_to_the_location_global_asks_for_that_location(
+    catalogue: dict[str, dict[str, Any]],
+) -> None:
+    # T114: IAM refuses the wildcard `-` for the workload identity pools and has the
+    # one location `global`; the committed entry names it and the sweep sends it there
+    entry = catalogue["gcp:iam.v1:iam.projects.locations.workloadIdentityPools.list"]
+    assert entry["location"] == "global"
+    transport = FakeTransport()
+    url = (
+        "https://iam.googleapis.com/v1/projects/example-project/locations/global"
+        "/workloadIdentityPools"
+    )
+    name = "projects/111111111111/locations/global/workloadIdentityPools/example-pool"
+    transport.pages[url] = [
+        {"status": 200, "body": {"workloadIdentityPools": [{"name": name, "state": "ACTIVE"}]}}
+    ]
+    lines: list[dict[str, Any]] = []
+    sender = _sender(transport, lines)
+    listing = sender.list_call(entry, where=entry["location"])
+    (pool,) = sender.resources(entry, listing)
+    assert [request[0] for request in transport.requests] == [url]
+    assert pool["identifier"] == name
+    assert pool["region"] == "global"
+    assert [line["http_method"] for line in lines] == ["GET"]
+
+
 def test_every_request_is_one_get_line_the_probe_too() -> None:
     transport = FakeTransport("enabled-services", cloud_file="probes")
     lines: list[dict[str, Any]] = []
@@ -205,3 +247,137 @@ def test_every_request_is_one_get_line_the_probe_too() -> None:
         "page",
     }
     assert line["status"] == 200
+
+
+# ----------------------------------------------------- the real transport (T112)
+
+SERVICES = "https://serviceusage.googleapis.com/v1/projects/111111111111/services"
+MADE_UP_TOKEN = "not-a-real-token"
+
+
+class Sends:
+    """Every send of the ``requests`` library, recorded and answered here: nothing
+    leaves the machine, and a request to Google's sign-in service would be seen."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, status: int, body: Any) -> None:
+        self.sent: list[requests.PreparedRequest] = []
+        self.status = status
+        self.body = body
+        sends = self
+
+        def send(
+            adapter: requests.adapters.HTTPAdapter,
+            request: requests.PreparedRequest,
+            **kwargs: Any,
+        ) -> requests.Response:
+            sends.sent.append(request)
+            answer = requests.Response()
+            answer.status_code = sends.status
+            answer.headers["Content-Type"] = "application/json"
+            answer.raw = io.BytesIO(json.dumps(sends.body).encode("utf-8"))
+            answer.request = request
+            answer.url = str(request.url)
+            return answer
+
+        monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
+
+
+def _no_default_sign_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    import google.auth
+
+    def default(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("the default sign-in was read")
+
+    monkeypatch.setattr(google.auth, "default", default)
+
+
+def test_the_token_in_the_environment_is_the_sign_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    _no_default_sign_in(monkeypatch)
+    sends = Sends(monkeypatch, 200, {"services": []})
+    transport = sender_gcp.AuthTransport(environ={sender_gcp.TOKEN_VARIABLE: f" {MADE_UP_TOKEN}\n"})
+    assert sender_gcp.TOKEN_VARIABLE == "GOOGLE_OAUTH_ACCESS_TOKEN"
+    assert transport.sign_in == "the token in GOOGLE_OAUTH_ACCESS_TOKEN"
+    answer = transport.get(
+        SERVICES, params={"pageSize": 200}, headers={"x-goog-user-project": PROJECT_ID}
+    )
+    assert answer == (200, {"services": []})
+    (request,) = sends.sent
+    assert request.method == "GET"
+    assert str(request.url).startswith(SERVICES)
+    assert request.headers["authorization"] == f"Bearer {MADE_UP_TOKEN}"
+    assert request.headers["x-goog-user-project"] == PROJECT_ID
+
+
+def test_the_token_is_read_from_the_process_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    _no_default_sign_in(monkeypatch)
+    monkeypatch.setenv(sender_gcp.TOKEN_VARIABLE, MADE_UP_TOKEN)
+    assert sender_gcp.AuthTransport().sign_in == sender_gcp.TOKEN_SIGN_IN
+
+
+def test_a_token_google_stops_taking_is_an_ended_sign_in_and_nothing_renews_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _no_default_sign_in(monkeypatch)
+    sends = Sends(monkeypatch, 401, {"error": {"code": 401, "status": "UNAUTHENTICATED"}})
+    transport = sender_gcp.AuthTransport(environ={sender_gcp.TOKEN_VARIABLE: MADE_UP_TOKEN})
+    with pytest.raises(CloudError) as ended:
+        transport.get(SERVICES, params={}, headers={})
+    assert ended.value.code == "RefreshError"
+    assert [request.method for request in sends.sent] == ["GET"]
+    assert all(str(request.url).startswith(SERVICES) for request in sends.sent)
+
+
+@pytest.mark.parametrize("blank", ["", "  ", "\n"])
+def test_the_variable_set_and_blank_is_no_sign_in_not_the_default_one(
+    monkeypatch: pytest.MonkeyPatch, blank: str
+) -> None:
+    """``VARIABLE="$(a command that failed)" scripts/inventory take`` hands the script a
+    blank variable: the take must stop there, not read with another sign-in."""
+    _no_default_sign_in(monkeypatch)
+    sends = Sends(monkeypatch, 200, {})
+    with pytest.raises(CloudError) as missing:
+        sender_gcp.AuthTransport(environ={sender_gcp.TOKEN_VARIABLE: blank})
+    assert missing.value.code == "NoToken"
+    assert sends.sent == []
+
+
+def test_without_the_variable_the_sign_in_is_the_default_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import google.auth
+    from google.auth.credentials import AnonymousCredentials
+
+    asked: list[Any] = []
+
+    def default(*args: Any, **kwargs: Any) -> Any:
+        asked.append(kwargs.get("scopes"))
+        return AnonymousCredentials(), None
+
+    monkeypatch.setattr(google.auth, "default", default)
+    transport = sender_gcp.AuthTransport(environ={})
+    assert transport.sign_in == "the application-default sign-in"
+    assert asked == [list(sender_gcp.AuthTransport.SCOPES)]
+
+
+def test_no_token_and_no_default_sign_in_is_no_sign_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    import google.auth
+    from google.auth.exceptions import DefaultCredentialsError
+
+    def default(*args: Any, **kwargs: Any) -> Any:
+        raise DefaultCredentialsError("none")
+
+    monkeypatch.setattr(google.auth, "default", default)
+    with pytest.raises(CloudError) as missing:
+        sender_gcp.AuthTransport(environ={})
+    assert missing.value.code == "DefaultCredentialsError"
+
+
+def test_the_sender_names_its_transports_sign_in() -> None:
+    quiet = FakeTransport("enabled-services", cloud_file="probes")
+    assert _sender(quiet, []).sign_in is None
+
+    class Named(FakeTransport):
+        sign_in = sender_gcp.TOKEN_SIGN_IN
+
+    named = Named("enabled-services", cloud_file="probes")
+    assert _sender(named, []).sign_in == "the token in GOOGLE_OAUTH_ACCESS_TOKEN"

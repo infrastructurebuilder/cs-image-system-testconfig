@@ -4789,13 +4789,15 @@
     "answer_kind": "resources",
     "id": "gcp:dataplex.v1:dataplex.projects.locations.dataDomains.list",
     "items_at": "dataDomains",
+    "location": "global",
     "paging": "token",
     "proof": {
       "http": "GET"
     },
     "scope": "location",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
   },
   {
     "answer_kind": "resources",
@@ -6885,25 +6887,29 @@
     "answer_kind": "resources",
     "id": "gcp:iam.v1:iam.projects.locations.oauthClients.list",
     "items_at": "oauthClients",
+    "location": "global",
     "paging": "token",
     "proof": {
       "http": "GET"
     },
     "scope": "location",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
   },
   {
     "answer_kind": "resources",
     "id": "gcp:iam.v1:iam.projects.locations.workloadIdentityPools.list",
     "items_at": "workloadIdentityPools",
+    "location": "global",
     "paging": "token",
     "proof": {
       "http": "GET"
     },
     "scope": "location",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
   },
   {
     "answer_kind": "resources",
@@ -7217,13 +7223,15 @@
     "answer_kind": "resources",
     "id": "gcp:logging.v2:logging.projects.locations.logScopes.list",
     "items_at": "logScopes",
+    "location": "global",
     "paging": "token",
     "proof": {
       "http": "GET"
     },
     "scope": "location",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
   },
   {
     "answer_kind": "history",
@@ -8155,13 +8163,15 @@
     "answer_kind": "resources",
     "id": "gcp:networkmanagement.v1:networkmanagement.projects.locations.networkMonitoringProviders.list",
     "items_at": "networkMonitoringProviders",
+    "location": "global",
     "paging": "token",
     "proof": {
       "http": "GET"
     },
     "scope": "location",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "the API refuses the location wildcard and has the one location `global`: asked with `-` it answered HTTP 400 INVALID_ARGUMENT, asked with `global` it answered"
   },
   {
     "answer_kind": "resources",

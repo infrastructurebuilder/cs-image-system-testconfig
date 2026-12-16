@@ -12,7 +12,11 @@ What these cases ask of ``account_inventory.urgent`` (T056):
 - ``urgent.find(view, decisions, shared, rules=None)`` gives the findings of a take
   (``view`` is ``classify.TakeView``), each with ``resource``, ``rule``, ``detail``,
   ``found_in`` and ``decision``.
-- ``urgent.counted(findings)`` is N: the findings no decision covers.
+- ``urgent.mark(findings, classes)`` says of each finding whether it ``asks``
+  (FR-010 as amended on 2026-12-16; T116): one on a resource that is "not this
+  configuration's" is kept and asks for nothing.
+- ``urgent.counted(findings)`` is N: the findings that ask and that no decision
+  covers.
 - ``urgent.document(take_id, findings, rules)`` is ``urgent.json``.
 
 The every-address values are built when the tests run, so that no file holds an
@@ -326,6 +330,49 @@ def test_a_finding_counts_until_a_decision_about_it_is_recorded() -> None:
     # a decision about the other rule decides nothing here
     other = find([open_rule], decisions=_urgent_decision(open_rule, "billing-no-owner"))
     assert urgent.counted(other) == 1
+
+
+def _classed(item: Mapping[str, Any], cls: str | None, status: str = "settled") -> dict[str, Any]:
+    return {"resource": item["key"], "class": cls, "status": status}
+
+
+def test_a_finding_on_what_is_not_this_configurations_is_kept_and_not_counted() -> None:
+    # FR-010 as amended on 2026-12-16: "N counts ... only the findings on a resource
+    # that is this configuration's (recorded, foundation or unrecorded), is "shared,
+    # kept", or is not yet classified; a finding on a resource that is "not this
+    # configuration's" is in the same file, marked as such, and asks for nothing"
+    open_rule = OPEN["an ingress rule from every v4 address"]
+    unowned = billing()
+    for cls in (
+        "this configuration's, recorded",
+        "this configuration's foundation, kept",
+        "this configuration's, unrecorded",
+        "shared, kept",
+    ):
+        findings = urgent.mark(find([open_rule, unowned]), [_classed(open_rule, cls)])
+        assert [f["asks"] for f in findings] == [True, True]  # the other has no row yet
+        assert urgent.counted(findings) == 2
+    theirs = urgent.mark(
+        find([open_rule, unowned]),
+        [_classed(open_rule, "not this configuration's"), _classed(unowned, None, "proposed")],
+    )
+    by_resource = {f["resource"]: f for f in theirs}
+    assert by_resource[open_rule["key"]]["asks"] is False  # kept, marked
+    assert by_resource[unowned["key"]]["asks"] is True  # not yet classified
+    assert urgent.counted(theirs) == 1
+    # a class that is only proposed, or held unconfirmed, has settled nothing
+    held = urgent.mark(find([open_rule]), [_classed(open_rule, None, "unconfirmed")])
+    assert urgent.counted(held) == 1
+    # the unread marks of a classification are no resource's row
+    mixed = urgent.mark(find([open_rule]), [{"unread": 0, "ref": None, "asks": True}])
+    assert urgent.counted(mixed) == 1
+    document = urgent.document(TAKE, theirs, urgent.read_rules())
+    assert [f["asks"] for f in document["findings"]] == [f["asks"] for f in theirs]
+
+
+def test_a_finding_written_before_the_amendment_asks() -> None:
+    findings = find([OPEN["an ingress rule from every v4 address"]])
+    assert "asks" not in findings[0] and urgent.counted(findings) == 1
 
 
 def test_urgent_json_holds_the_findings_the_rules_and_what_they_cannot_see() -> None:

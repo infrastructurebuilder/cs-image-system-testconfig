@@ -297,7 +297,9 @@ AWS, not from the operation's name.
 **Which AWS sign-in a take uses (decision D5, answered B)**: a
 read-only sign-in the operator already holds, such as a read-only
 permission set in the AWS sign-in portal, named by its profile in
-`decisions.yaml` (`settings.aws_profile`); when the setting is absent,
+`decisions.yaml` (the `profile` of the account's entry under
+`settings.aws.accounts`; until 2026-12-16 one flat key,
+`settings.aws_profile`); when the entry names none,
 the profile the runtime declares. No identity is made for the
 inventory (the spec's Credentials edge case). The script's own guards
 stay on either way: the account then enforces what the script
@@ -343,6 +345,25 @@ there is one (one call covers every region and zone), else `list` with
 the location wildcard `-` where the API accepts it, else `list` once
 for each location the service's own `locations.list` returns.
 
+**Where the wildcard is refused** (T114, found in the walk). Some APIs
+take a location in the path and refuse the wildcard: asked with `-`
+they answer `HTTP 400`, `INVALID_ARGUMENT`. Five of the catalogue's
+calls belong to APIs that have the one location `global`: IAM's
+workload identity pools and its OAuth clients, Cloud Logging's log
+scopes, Dataplex's data domains and Network Management's monitoring
+providers. Each has a `location: "global"` line in
+`gcp-overrides.yaml`, written after the call was asked both ways (it
+refused `-` and answered for `global`); the catalogue entry carries
+the location, and the sweep sends the call there, once, as the pair at
+`global`. The workload identity pools are a kind this configuration
+uses (`bootstrap.yaml` names the pool its CI signs in through), so
+until then the take could not see a resource the configuration depends
+on. The last step of the rule above, a call listed once for each
+location of its service's `locations.list`, is not built: a call whose
+API refuses the wildcard and has several locations is unread, reason
+`unknown-answer`, with `HTTP 400` kept as what the cloud said, and
+waits for the operator's decision like every other unread call.
+
 The proof of read-only is the sender: it can send GET and nothing
 else. The one request that is not a GET is the token refresh that
 `google-auth` makes to Google's sign-in service, which is not a call
@@ -350,6 +371,39 @@ to the project; `google-auth` may also rewrite its own credential
 file on disk. Both are the sign-in's, not the script's, like the AWS
 sign-in's own requests and caches (R2), and both are a named limit
 of the proof (R13).
+
+**Which sign-in** (T112, the operator's word "read Google as me",
+2026-12-15): the access token in the environment's
+`GOOGLE_OAUTH_ACCESS_TOKEN` when the environment has that variable,
+else the application-default sign-in.
+
+- *What the walk found.* The application-default sign-in of the
+  operator's local machine was one that acts as a service account,
+  the one `generated/bootstrap/README.md` tells the operator to set
+  aside for an apply, with this same variable. That account can read
+  almost nothing of the project. Being a sign-in that takes its
+  scopes from the asker, it was also held to the scope the transport
+  asks for, `cloud-platform.read-only`, which 61 of the catalogue's
+  913 Google calls accept. Nearly every Google call of the walk's
+  takes came back refused.
+- *The token.* The operator's own (`gcloud auth print-access-token`)
+  reads as the operator does. It is used as it stands: `google-auth`
+  has nothing to renew it with, so the token refresh named above is
+  not made at all, and the script's only requests to Google are its
+  GETs.
+- *What it does not change.* Such a token can write, as the operator
+  can. What keeps the take read-only is the sender, as before; no
+  scope and no role is relied on for it.
+- *Its life.* About an hour, and a take is about half of one. A take
+  that outlives it waits for a session and ends unsettled, `session
+  lost`. Each take box of the quickstart makes a new token.
+- *A blank variable.* `VARIABLE="$(a command that failed)"` hands the
+  script the variable set and blank. That is `no session: gcp`, not
+  the application-default sign-in: a take that quietly read with the
+  other sign-in would spend half an hour and leave Google Cloud
+  unread.
+- *Left as it was.* The scope the application-default sign-in is
+  asked for. Widening it is a separate decision.
 
 **Enabled services**: the take first asks Service Usage
 (`GET serviceusage.googleapis.com/v1/projects/<number>/services`, with
@@ -364,7 +418,11 @@ Every request carries the project as its quota project
 be counted against a Google-owned project and answered
 `SERVICE_DISABLED` for that project, which would be read as an empty
 answer about the wrong project. R5's rule checks the consumer the
-answer names.
+answer names. Asked with the project's id as the quota project,
+Google names that consumer by the id (`projects/<project id>`), not
+by the project's number (read on three services that are not enabled,
+2026-12-15). The rule therefore knows this project by both, its
+number and its id (T113).
 
 **How many calls**: unknown until the catalogue is built. A strict
 filter over the 315 preferred documents found 872 list methods in 145
@@ -431,6 +489,12 @@ location wildcard cover every location in one call where they exist.
 A list answer that names locations it could not reach (`unreachable`)
 leaves those locations unread.
 
+**Restricting the regions** (FR-002 as amended on 2026-12-16; R15):
+the `regions` of each account's entry in the operator's settings
+(`settings.<type>.accounts`) is laid over this reading of that
+account. A region it leaves out is marked so in the take and gets no
+call; it is neither read nor unread.
+
 **Rationale**: a region that is off answers with the same error codes
 as a bad sign-in (R5). Asking the account for the status first is the
 cloud's own answer, taken once, in place of 2,500 guesses.
@@ -468,9 +532,14 @@ What the table rests on:
   cloud said. Google gives no code that means only "not offered
   here", so it has no reason of its own (A1).
 - **`SERVICE_DISABLED`** counts as empty only when its
-  `metadata.consumer` is this project. One that names any other
-  consumer is unread, reason `quota-project`: it is about the
-  sign-in, not about this project (R3).
+  `metadata.consumer` is this project, named by its number or by its
+  id (T113: Google names it by the id the request gave as its quota
+  project, and a rule that knew the number alone filed every call of
+  a service that is not enabled as unread). An answer that carries no
+  `metadata.consumer` is read by its documented sentence, "in project
+  <number or id>", the same way. One that names any other consumer
+  is unread, reason `quota-project`: it is about the sign-in, not
+  about this project (R3).
 
 **A limit the take states** (already in the specification): a Google
 service disabled by force while it held resources cannot be read.
@@ -492,6 +561,21 @@ again; they never count as unread. When the wait runs out (30 minutes
 unless `--session-wait` says otherwise) the take stops and is
 unsettled, reason "session lost". The script never signs in for the
 operator.
+
+**This machine's network** (T111, the operator's word "network option
+A but wait for up to 60 minutes", 2026-12-15): an endpoint not reached
+at all (botocore's `EndpointConnectionError`, requests'
+`ConnectionError`) while a control name is not reached either (a
+connection to port 443 of the region's STS endpoint, us-east-1's for
+what belongs to no region, or of `www.googleapis.com`; nothing is sent
+on it) is no answer of the cloud's: the sweep waits as for a session,
+the control name tried once a minute (`waiting for the network: …`),
+and sends the call again when it is reached; the call never counts as
+unread because of the loss. When the wait runs out (60 minutes unless
+`--network-wait` says otherwise) the take stops, unsettled, reason
+"network lost". Before T111 such a call was unread, reason
+`unknown-answer`, and a take could settle with a loss of the network
+inside it (the walk's take `20261214T204843Z`).
 
 **Throttling**: botocore's standard retry mode for AWS, and for Google
 the codes the closed table lists; HTTP 500 and 503 are retried as
@@ -728,6 +812,37 @@ evidence of its own takes its parent's class, so that the teardown
 removes the whole of a thing; a part with evidence of its own keeps
 it, so that it removes nothing of a neighbour.
 
+A part usually names its parent by the parent's identifier. Where it
+names it by another field, the table's line says which (`named_by`),
+and the two are matched within one place and one region: an AWS
+security group rule names its group by the group's id, while the
+group's identifier in the take is its ARN. Until 2026-12-16 the
+table had no line for rules, so a rule never took its group's class
+(R15).
+
+**What the bootstrap root makes is foundation** (rule 1, FR-016;
+mended on 2026-12-16). The foundation list names what
+`bootstrap.yaml`'s sections need. A resource whose record is the
+bootstrap root's own state file is foundation too, with the need
+"the bootstrap root makes it": the root makes what the system needs
+before it can run at all (the sign-in provider and its roles'
+parts), and removing a part of it removes the way in. Before the
+mend, parts the bootstrap root made that the foundation list did not
+name one by one were counted as "recorded", and so stood on the
+teardown list.
+
+**Only what this configuration made reaches the teardown list**
+(FR-009 as amended on 2026-12-16; SC-007; R15). Rules 1 to 7 never
+put another's resource there: "recorded" needs a record in the sense
+"made". The one way round them was the operator's own `place`
+decision with `teardown: approved`. That decision is now refused
+unless the resource has a record in the sense "made", carries this
+configuration's mark, or is a part of a resource that is on the list
+and is itself shown to have been made (found by repeating the search
+until nothing more is shown, so that a part of an approved part
+counts). The older `csis_` tags without `csis_config` show nothing:
+any configuration's run writes them.
+
 **Kinds the system never makes** are classified like any other; that
 the system never makes the kind is written into rule 7's evidence.
 
@@ -827,8 +942,21 @@ not in the table is `unknown`, never `no`.
 5. `check` now prints "differences: 0".
 
 Confirming changed resources one at a time is the rule. Whether many
-resources of other work may be confirmed at once is **YOUR DECISION
-D6**.
+resources of other work may be confirmed at once was **YOUR DECISION
+D6**; the counted line it gave was retired on 2026-12-16, when the
+specification was amended so that a changed resource that was "not
+this configuration's" and still is needs no confirmation at all
+(FR-015; R15).
+
+**Takes of different regions** (FR-015 as amended on 2026-12-16).
+Two takes are compared over the regions both read. A resource, or a
+setting, that only one take holds is neither added nor removed when
+the other take's restriction left its region out (for a zone, the
+zone's region) and that take made none of the resource's calls for
+every region at once. The comparison names the regions it could not
+compare, and which take left each out. Without this, restricting a
+take would show every resource of the regions left out as removed,
+and each would ask for the operator's confirmation.
 
 **Rationale**: the six fields are the specification's own list. A
 digest for the rest shows that something moved without making a
@@ -1094,6 +1222,140 @@ this repository may write one.
   wait for a release, which its assumptions say it does not need.
 - *Running `pytest` by hand*: what the rule exists to prevent.
 
+## R15. The amendment of 2026-12-16: only resources ask
+
+The first decision step on the real accounts asked the operator for
+far more decisions than the reset can use: nearly all of them were
+about listing calls the account refused, kinds this configuration
+can never hold, and other work's resources. The operator stopped the
+walk (the process "is too labor intensive and repetitive") and
+adopted an amendment of [spec.md](spec.md) on 2026-12-16. This entry
+is how it was built.
+
+**Decision (what asks)**: an unread thing asks for the operator's
+decision only when a record or a declaration of this configuration
+can name what was missed.
+
+- A committed, reviewed table, `asking-calls.yaml`, names the
+  listing calls that ask: those that list a kind the records' three
+  tables can name (the fields of `meta-state/`, the Terraform types
+  of a state file, the fields of the declarations), and those that
+  list the parts or the leftovers of such a kind (the kinds of
+  `parents.yaml`, the snapshots and backups a bake or a storage
+  leaves behind, the tags call). It holds 29 calls: 22 for the first
+  reason, 7 for the second. A test fails when one of those tables
+  names a call the table lacks, or the table names a call no
+  committed catalogue holds.
+- A state file not read, and a recorded resource its call did not
+  find, ask as before, each by its resource.
+- Every other unread call, and each thing only a record names
+  (`record-only`; the operator's decision: "No entries; just list
+  them"), is reported: written in the take's `unread.jsonl` as
+  before, counted by its reason in `findings.json`, and asking for
+  nothing. Each line of the classification says whether it asks.
+- The take still makes every call of the catalogue (FR-002). Making
+  only the calls of the table is a second amendment, proposed in
+  [spec.md](spec.md) and not adopted (the operator's decision:
+  "Propose cutting to the ~30").
+
+**Decision (urgent findings)**: a finding counts, and is offered for
+a decision, only on a resource that is this configuration's, "shared,
+kept" or not yet classified (FR-010). A finding on a resource settled
+as "not this configuration's" is kept in `urgent.json` with `asks:
+false`. One effect is stated plainly: `billing-no-owner` fires on a
+resource with no mark, creator, parent, record, declaration or list
+entry, and such a resource is nearly always "not this
+configuration's", so that rule now mostly reports. It still counts
+for a resource the operator places as "shared, kept" or as this
+configuration's.
+
+**Decision (the regions)**: the operator's lists are settings of the
+decisions file, in force until removed (the operator's decision: "In
+a settings file, until removed"). Each list belongs to one account:
+`settings.<type>.accounts` is a list of entries, each with the
+identifier its cloud needs (`account_id` for AWS, `project_id` for
+Google Cloud) and its own `regions`.
+
+- The first form, built the same day, was one flat list,
+  `settings.regions`, laid over both clouds. The operator corrected
+  it: "The settings: element should have a type (gcp, aws, azure,
+  etc...) and an account configuraton including whatever identifiers
+  are needed for that cloud under that, and then a "regions:" field
+  under accounts"; and, shown three forms, chose "Type, then
+  accounts". The flat key is retired and does not read.
+- Why by account: a region's name means something only inside one
+  cloud, and an account is what a take reads. With one list over
+  both, a name of one cloud had to be passed over in the other, and
+  a place with none of its regions named had to be read whole so
+  that a list written for one cloud did not silently empty the
+  other. With a list for each account neither rule is needed: an
+  account with no list is read whole, and a name that is no region
+  of its own account is a mistake, said at once.
+- The types are `aws` and `gcp`, the names of `bootstrap.yaml`'s
+  sections and of the places' ids; the identifiers' keys are those of
+  `cfg/runtime-builders.yml`. The inventory reads no other cloud, so
+  another type is a key the file does not have and is refused as
+  such; when a cloud is added, its type and its identifier are added
+  with it.
+- An AWS account id is read as its written text, not as YAML's
+  value: written without quotes it is a number to YAML, and one that
+  starts with 0 can be an octal one, which would be another account.
+- The sign-in follows the same rule. Decision D5's profile was one
+  flat key, `settings.aws_profile`; the operator: "aws_profile:
+  should become a "profile" element under a given account". A profile
+  signs in to one account, so it is written on that account's entry,
+  as `profile`, and the flat key is retired. Only an AWS entry has
+  it: Google Cloud's sign-in is the environment's (R3), and a key the
+  script would not use is refused, not passed over. What a take does
+  with the profile (R2) is unchanged.
+- The settings never widen the inventory: its places are still the
+  ones the committed configuration declares (R4). An entry for
+  another account is refused when a take starts, from the tree alone
+  and before any session, by its line in the file: an account's id
+  is never printed.
+- The regions are read before the take's directory is made, when an
+  account has a list, so that a list the take cannot honour is
+  refused with nothing written (the operator's decision: "Stop at
+  once, name the region").
+- Two refusals name regions, and the type: a name on an account's
+  list that is no region of that account; and a list that leaves out
+  a region in which `cfg/runtime-builders.yml` declares a runtime
+  that names that account. An account whose regions could not be
+  read is not judged, so that it does not make a good name look
+  wrong; the take says so in its limits.
+- A region left out is neither read nor unread: no outcome is
+  written for it, so nothing can ask about it. The calls that answer
+  for every region at once are always made.
+- What still protects this configuration's resources in a restricted
+  take: a recorded resource not found among the regions read is
+  unread as `recorded-not-found` and asks.
+- The names of regions in those two refusals are the one exception
+  to "no line is built from a region" (R11): they come from the
+  operator's own settings or from the committed, public `cfg/`,
+  never from a resource. No public record carries them.
+
+**Decision (the two faults)**: R7 has both: what the bootstrap root
+makes is foundation, and a security group rule belongs to its group.
+The second changes what a take assembles, so it shows only in a take
+made after it.
+
+**Rationale**: the inventory exists to tell this configuration's
+resources from everything else before a reset. A decision is worth
+the operator's time only where a wrong answer could lose, or leave
+behind, something this configuration made or needs. A refused call
+that lists a kind no record can name cannot do either.
+
+**Alternatives considered**: *keeping the counted lines (B1, D6) and
+adding more of them* (the operator still reads and counts what means
+nothing to the reset); *dropping the unread list* (FR-004 keeps
+every outcome named, and a later table may come to ask about one);
+*an entry in `decisions.yaml` for each `record-only` thing* (the
+operator chose the list alone); *the region list as an argument of
+`take`* (forgotten on the next take, which would then differ from
+the accepted one by whole regions); *reading a left-out region's
+status and marking its calls unread* (they would ask, which is what
+the restriction is for).
+
 ## What the specification leaves open or sets against itself
 
 These are reported, not edited into [spec.md](spec.md).
@@ -1137,4 +1399,6 @@ These are reported, not edited into [spec.md](spec.md).
 10. **Every changed resource needs the operator's confirmation
     (FR-015).** In an account other work uses, other work's resources
     change daily; each change is then a confirmation the operator
-    owes before any destructive run (D6).
+    owes before any destructive run (D6). Settled by the amendment
+    of 2026-12-16: a changed resource that was and stays "not this
+    configuration's" needs no confirmation (R15).

@@ -11,8 +11,9 @@ What these cases ask of ``account_inventory.places`` (T040):
   ``signed_in_as`` (None until probed), sorted by id. A place is one that
   ``bootstrap.yaml`` names in a wanted section **and** a runtime of
   ``cfg/runtime-builders.yml`` declares. ``Place.runtime`` is that runtime.
-- ``places.aws_profile(place, setting)``: ``(profile, source)``; the setting
-  ``settings.aws_profile`` when given, else the runtime's profile.
+- ``places.aws_profile(place, setting)``: ``(profile, source)``; the ``profile`` of
+  the account's entry under ``settings.aws.accounts`` when given, else the runtime's
+  profile.
 - ``places.probe_aws(new_sender, place)``: asks ``sts:GetCallerIdentity`` of a
   fresh sender (``new_sender()`` is called for each probe: a fresh reading of the
   sign-in cache on disk), handing it the allow-list ``session-probe``. Gives the
@@ -120,6 +121,34 @@ def test_the_fixture_tree_gives_exactly_two_places(two: dict[str, places.Place])
     assert all(p.signed_in_as is None for p in two.values())
 
 
+def test_the_declared_regions_are_those_of_every_runtime_of_the_place(
+    tmp_path: Path, two: dict[str, places.Place]
+) -> None:
+    # FR-002 as amended on 2026-12-16 (T117, T124): "one in which a runtime of this
+    # configuration is declared"; the example account's runtime is no place's
+    assert places.declared_regions(TREE, two.values()) == {
+        f"aws:{ACCOUNT_ID}": {"us-east-2"},
+        f"gcp:{PROJECT_ID}": {"us-east1"},
+    }
+    # a place is tied to its first runtime; its declared regions are every runtime's
+    root = tmp_path / "tree"
+    (root / "cfg").mkdir(parents=True)
+    (root / "bootstrap.yaml").write_bytes((TREE / "bootstrap.yaml").read_bytes())
+    text = (TREE / "cfg" / "runtime-builders.yml").read_text(encoding="utf-8")
+    assert f'account_id: "{EXAMPLE_ACCOUNT_ID}"' in text
+    (root / "cfg" / "runtime-builders.yml").write_text(
+        text.replace(f'account_id: "{EXAMPLE_ACCOUNT_ID}"', f'account_id: "{ACCOUNT_ID}"'),
+        encoding="utf-8",
+    )
+    found = places.read_places(root)
+    assert places.declared_regions(root, found) == {
+        f"aws:{ACCOUNT_ID}": {"us-east-2", "us-west-1"},
+        f"gcp:{PROJECT_ID}": {"us-east1"},
+    }
+    # with no declarations to read, no region is declared
+    assert places.declared_regions(tmp_path, found) == {p.id: set() for p in found}
+
+
 def test_a_section_that_is_not_wanted_is_no_place(tmp_path: Path) -> None:
     root = tmp_path / "tree"
     (root / "cfg").mkdir(parents=True)
@@ -137,7 +166,7 @@ def test_the_aws_sign_in_is_the_setting_else_the_runtimes(two: dict[str, places.
     aws = two[f"aws:{ACCOUNT_ID}"]
     assert places.aws_profile(aws, "example-readonly") == (
         "example-readonly",
-        "settings.aws_profile",
+        "settings.aws.accounts",
     )
     profile, source = places.aws_profile(aws, None)
     assert profile == PROFILE
@@ -200,6 +229,25 @@ def test_the_google_probe_is_one_get_of_service_usage(two: dict[str, places.Plac
     url, params = getters[0].urls[0]
     assert url == f"https://serviceusage.googleapis.com/v1/projects/{PROJECT_NUMBER}/services"
     assert params["filter"] == "state:ENABLED"
+
+
+def test_the_google_probe_answers_which_sign_in_read_the_project(
+    two: dict[str, places.Place],
+) -> None:
+    """T112: the answer names the sign-in the getter says it reads with (the token
+    in the environment, or the default sign-in), and never whose sign-in it is."""
+    gcp = two[f"gcp:{PROJECT_ID}"]
+    quiet = FakeGetter(200, {"services": []})
+    assert places.probe_gcp(lambda: quiet, gcp) == f"a sign-in that reads gcp:{PROJECT_ID}"
+
+    class Named(FakeGetter):
+        sign_in = "the token in GOOGLE_OAUTH_ACCESS_TOKEN"
+
+    named = Named(200, {"services": []})
+    assert (
+        places.probe_gcp(lambda: named, gcp)
+        == f"the token in GOOGLE_OAUTH_ACCESS_TOKEN that reads gcp:{PROJECT_ID}"
+    )
 
 
 @pytest.mark.parametrize(

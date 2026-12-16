@@ -16,7 +16,8 @@
 #   domain         Google's ErrorInfo domain
 #   consumer       `this-project` or `another`: the consumer the answer names, its
 #                  ErrorInfo `metadata.consumer`, else the project its documented
-#                  sentence names
+#                  sentence names. Google names a project by its number or by its
+#                  id; either is this project (T113)
 #   situation      a state the script itself observes, with no answer to read: a
 #                  region's status, an endpoint that does not resolve, a call not
 #                  sent, a list that could not be read to its end, a record

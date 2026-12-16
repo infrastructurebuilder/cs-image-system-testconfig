@@ -32,7 +32,7 @@ from typing import Any
 
 import pytest
 
-from account_inventory import cli, store
+from account_inventory import classify, cli, store
 from tests.conftest import (
     DEFAULT_TAKE_ID,
     MARKER_ID,
@@ -77,6 +77,22 @@ REFUSALS: tuple[tuple[int, str], ...] = (
     (9, r"shared\.yaml does not read: line [1-9][0-9]*"),
     (9, r"two decisions about the same thing: \S+ and \S+"),
     (9, r"no recorded resource carries the mark this script computed"),
+    (9, r"a decision approves for teardown what nothing shows this configuration made: \S+"),
+    (
+        9,
+        r"settings\.(aws|gcp)\.accounts names an account the inventory does not read: "
+        r"line [1-9][0-9]*",
+    ),
+    (
+        9,
+        r"settings\.(aws|gcp)\.accounts names a region the account does not have: "
+        r"[a-z0-9-]+(, [a-z0-9-]+)*",
+    ),
+    (
+        9,
+        r"settings\.(aws|gcp)\.accounts leaves out a declared region: "
+        r"[a-z0-9-]+(, [a-z0-9-]+)*",
+    ),
     (2, r"the environment is missing; run: just scripts/init"),
 )
 
@@ -101,6 +117,13 @@ SENTENCES: tuple[tuple[int, str], ...] = (
     (9, "shared.yaml does not read: line 4"),
     (9, "two decisions about the same thing: p-0001 and p-0002"),
     (9, "no recorded resource carries the mark this script computed"),
+    (9, "a decision approves for teardown what nothing shows this configuration made: p-0001"),
+    (9, "settings.aws.accounts names an account the inventory does not read: line 5"),
+    (9, "settings.gcp.accounts names an account the inventory does not read: line 12"),
+    (9, "settings.aws.accounts names a region the account does not have: us-nowhere-9"),
+    (9, "settings.gcp.accounts names a region the account does not have: us-east-2"),
+    (9, "settings.aws.accounts leaves out a declared region: us-east-2, us-west-1"),
+    (9, "settings.gcp.accounts leaves out a declared region: us-east1"),
     (2, "the environment is missing; run: just scripts/init"),
 )
 
@@ -117,6 +140,7 @@ UNSETTLED_REASONS = (
     "a workflow run started",
     "the workflow could not be read",
     "session lost",
+    "network lost",
     "records moved",
     "interrupted",
 )
@@ -131,9 +155,11 @@ PROOF_REASONS = (
 _PATHS = ("urgent details: ", "to decide: ", "comparison: ", "teardown: ")
 _SHAPES = (
     r"urgent: ([0-9]+|-)",
+    r"regions: restricted",  # it names no region (FR-012 as amended on 2026-12-16)
     r"took: [0-9]{2}:[0-9]{2}:[0-9]{2}",
     r"progress: [0-9]{1,3}% [0-9]{2}:[0-9]{2}:[0-9]{2}",
     r"waiting for a session: (aws|gcp), [0-9]{2} of [0-9]{2} minutes",
+    r"waiting for the network: (aws|gcp), [0-9]{2} of [0-9]{2} minutes",
     r"stale: [0-9]+ decisions, [0-9]+ shared entries",
     r"check: passed",
     r"proof: passed",
@@ -185,6 +211,7 @@ def _no_ci_no_cloud(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         "AWS_SECRET_ACCESS_KEY",
         "AWS_SESSION_TOKEN",
         "GOOGLE_CLOUD_PROJECT",
+        "GOOGLE_OAUTH_ACCESS_TOKEN",
     ):
         monkeypatch.delenv(name, raising=False)
     nowhere = tmp_path / "nowhere"
@@ -367,6 +394,36 @@ def test_the_latest_classification_of_the_latest_take_is_counted(
     values = assert_seven_lines(capsys.readouterr().out)
     assert values[:4] == ["0", "0", "2", "3"]
     assert values[5] == "0"
+
+
+def test_unread_counts_only_what_asks_and_has_no_decision(
+    checkout: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # FR-012 as amended on 2026-12-16 (T117, T119): "Unread" there is the unread
+    # things that ask for the operator's decision (FR-004) and have none
+    st = store_of(checkout)
+    marks = [
+        {"unread": 0, "ref": None, "asks": True},
+        {"unread": 1, "ref": None, "asks": False},  # reported: asks for nothing
+        {"unread": 2, "ref": "u-0001", "asks": True},  # decided
+        {"unread": 3, "ref": None},  # written before the amendment: it asks
+    ]
+    rows = classification(synthetic_resources(), CLASSES)
+    write_take(st, take_id=OLDER_TAKE, extra={"classes-1.jsonl": [*rows, *marks]})
+    cli.print_seven_lines(st)
+    assert assert_seven_lines(capsys.readouterr().out)[4] == "2"
+    # with no run of the rules yet, the take's own unread lines are counted the same way
+    calls = [
+        {"call": "aws:iam:ListRoles", "region": "global", "outcome": "unread",
+         "reason": "access-refused"},
+        {"call": "aws:ec2:DescribeHosts", "region": "us-east-2", "outcome": "unread",
+         "reason": "access-refused"},
+        {"call": "aws:s3:ListBuckets", "region": "global", "outcome": "would-bill",
+         "reason": "would-bill"},
+    ]  # fmt: skip
+    write_take(st, take_id=NEWER_TAKE, calls=calls)
+    cli.print_seven_lines(st)
+    assert assert_seven_lines(capsys.readouterr().out)[4] == "2"
 
 
 def test_every_n_is_a_dash_when_there_is_no_take(
@@ -631,7 +688,9 @@ from account_inventory import sender_aws, sender_gcp  # noqa: E402
 from account_inventory.places import CloudError  # noqa: E402
 from tests.conftest import (  # noqa: E402
     ACCOUNT_ID,
+    EXAMPLE_ACCOUNT_ID,
     OTHER_ACCOUNT_ID,
+    PROJECT_ID,
     FakeGh,
     load_answers,
     load_json,
@@ -653,8 +712,8 @@ GCP_CALLS = (
 )
 STEP_TAKE_KEYS = {
     "id", "started", "ended", "state", "unsettled_because", "commit", "versions",
-    "ci_before", "ci_after", "regions", "session_pauses", "access_keys_used", "limits",
-    "took",
+    "ci_before", "ci_after", "regions", "restriction", "session_pauses",
+    "access_keys_used", "limits", "took",
 }  # fmt: skip
 ALLOW_STATE_FILES = (
     "version: 1\nallow:\n  - ref: a-0001\n    call: state-files\n"
@@ -678,6 +737,7 @@ class World:
         self.interrupt_on: str | None = None
         self.refused: set[str] = set()  # calls the account refuses (T102)
         self.moved = False
+        self.profiles: list[str | None] = []  # the profile each AWS sender was made for
 
     def aws(
         self, service: str, operation: str, region: str, params: dict[str, Any], page: int
@@ -730,6 +790,7 @@ class SyntheticAws(sender_aws.AwsSender):
         session.set_credentials("example-access-key-id", "example-secret-not-real")
         super().__init__(session=session, place=place.id, **kwargs)
         self.world = world
+        world.profiles.append(profile)
 
     def call(
         self,
@@ -968,9 +1029,93 @@ def test_google_calls_where_the_regions_were_not_read_are_unread(
     )
     unread = _lines_of(directory / "unread.jsonl")
     assert any(u["call"] == regional and u["region"] == "-" for u in unread)
-    assert f"unread: {len(unread)}" in out and len(unread) > 0
+    # FR-004 as amended on 2026-12-16: the seven lines count what asks; the regional
+    # call no record or declaration can name is reported, in the store alone
+    asking = [u for u in unread if classify.asks(u)]
+    assert f"unread: {len(asking)}" in out and 0 < len(asking) < len(unread)
+    assert not classify.asks(next(u for u in unread if u.get("call") == regional))
+    findings = json.loads((directory / "findings.json").read_text(encoding="utf-8"))
+    assert sum(findings["reported_unread"].values()) == len(unread) - len(asking)
     take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
     assert any("regions of gcp:example-project" in limit for limit in take["limits"])
+
+
+def test_a_google_service_that_is_off_names_the_project_by_its_id_and_is_not_unread(
+    checkout: Path,
+    world: World,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T113: a service that is not enabled answers SERVICE_DISABLED naming the project
+    # by the id the request was counted against; the take knows the project by its id
+    # as well as its number, so the call is answered-empty and not unread
+    accounts = "gcp:iam.v1:iam.projects.serviceAccounts.list"
+    monkeypatch.setitem(globals(), "GCP_CALLS", (*GCP_CALLS, accounts))
+    world.gcp["https://iam.googleapis.com/v1/projects/example-project/serviceAccounts"] = [
+        {
+            "status": 403,
+            "body": {
+                "error": {
+                    "code": 403,
+                    "status": "PERMISSION_DENIED",
+                    "details": [
+                        {
+                            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                            "reason": "SERVICE_DISABLED",
+                            "domain": "googleapis.com",
+                            "metadata": {"consumer": "projects/example-project"},
+                        }
+                    ],
+                }
+            },
+        }
+    ]
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(ALLOW_STATE_FILES, encoding="utf-8")
+    code, _, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    calls = {(c["call"], c["region"]): c for c in _lines_of(directory / "calls.jsonl")}
+    assert (calls[(accounts, "global")]["outcome"], calls[(accounts, "global")]["reason"]) == (
+        "answered-empty",
+        "service-not-enabled",
+    )
+    assert not any(u.get("call") == accounts for u in _lines_of(directory / "unread.jsonl"))
+
+
+def test_a_google_call_whose_api_has_only_the_location_global_is_read_there(
+    checkout: Path,
+    world: World,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T114: the workload identity pools are asked for at `global`, not with the
+    # wildcard IAM refuses; the pool the project holds is listed as a resource
+    pools = "gcp:iam.v1:iam.projects.locations.workloadIdentityPools.list"
+    monkeypatch.setitem(globals(), "GCP_CALLS", (*GCP_CALLS, pools))
+    iam = "https://iam.googleapis.com/v1/projects/example-project/locations"
+    name = "projects/111111111111/locations/global/workloadIdentityPools/example-pool"
+    world.gcp[f"{iam}/global/workloadIdentityPools"] = [
+        {"status": 200, "body": {"workloadIdentityPools": [{"name": name, "state": "ACTIVE"}]}}
+    ]
+    world.gcp[f"{iam}/-/workloadIdentityPools"] = [
+        {"status": 400, "body": {"error": {"code": 400, "status": "INVALID_ARGUMENT"}}}
+    ]
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(ALLOW_STATE_FILES, encoding="utf-8")
+    code, _, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    calls = {(c["call"], c["region"]): c for c in _lines_of(directory / "calls.jsonl")}
+    assert calls[(pools, "global")]["outcome"] == "answered"
+    found = [r for r in _lines_of(directory / "resources.jsonl") if r["identifier"] == name]
+    assert [r["region"] for r in found] == ["global"]
 
 
 def test_a_region_reading_the_account_refuses_is_read_by_the_other(
@@ -1036,10 +1181,363 @@ def test_aws_calls_where_neither_region_reading_answers_are_unread(
     assert not any(c["call"] == regional and c["region"] != "-" for c in calls.values())
     unread = _lines_of(directory / "unread.jsonl")
     assert any(u["call"] == regional and u["region"] == "-" for u in unread)
-    assert f"unread: {len(unread)}" in out
+    # a record can name a volume: its call left unread asks for the operator
+    asking = [u for u in unread if classify.asks(u)]
+    assert classify.asks(next(u for u in unread if u.get("call") == regional))
+    assert f"unread: {len(asking)}" in out and 0 < len(asking) < len(unread)
     take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
     assert take["state"] == "settled"
     assert sum("every regional call is unread" in limit for limit in take["limits"]) == 2
+
+
+# ----------------------------- the regions a take reads (T117, T124, T129)
+#
+# FR-002 as amended on 2026-12-16; the operator: "By default, if no restrictions are
+# provided, go ahead and read every region. But if I constrain the read, then only
+# read the constrained whitelist of regions." And, of where the list is written:
+# "The settings: element should have a type (gcp, aws, azure, etc...) and an account
+# configuraton including whatever identifiers are needed for that cloud under that,
+# and then a "regions:" field under accounts". The synthetic AWS account has eight
+# regions and the Google project two; the fixture tree declares a runtime in
+# `us-east-2` and one in `us-east1`.
+
+REGIONAL = "gcp:compute.v1:compute.regionDiskTypes.list"
+ZONAL = "gcp:compute.v1:compute.instantSnapshotGroups.list"
+VOLUMES_CALL = "aws:ec2:DescribeVolumes"
+
+
+def _restricted_to(
+    aws: tuple[str, ...] | None = None,
+    gcp: tuple[str, ...] | None = None,
+    *,
+    account: str = ACCOUNT_ID,
+    project: str = PROJECT_ID,
+    profile: str | None = None,
+) -> str:
+    """``decisions.yaml`` whose settings name the AWS account, the Google Cloud
+    project, or both, each with the regions given (``()``: the entry alone, with no
+    ``regions``), the AWS account with its ``profile`` when one is given. The first
+    entry is on line 5; with both and no ``profile``, the second is on line 9 when
+    the first has its ``regions`` and on line 8 when it has none."""
+
+    def entry(named_by: str, name: str, regions: tuple[str, ...]) -> list[str]:
+        lines = [f'      - {named_by}: "{name}"']
+        if profile is not None and named_by == "account_id":
+            lines.append(f'        profile: "{profile}"')
+        if regions:
+            listed = ", ".join(f'"{region}"' for region in regions)
+            lines.append(f"        regions: [{listed}]")
+        return lines
+
+    lines = ["settings:"]
+    if aws is not None:
+        lines += ["  aws:", "    accounts:", *entry("account_id", account, aws)]
+    if gcp is not None:
+        lines += ["  gcp:", "    accounts:", *entry("project_id", project, gcp)]
+    return ALLOW_STATE_FILES.replace("version: 1\n", "version: 1\n" + "\n".join(lines) + "\n")
+
+
+def _regions_of(directory: Path, call: str) -> set[str]:
+    return {c["region"] for c in _lines_of(directory / "calls.jsonl") if c["call"] == call}
+
+
+def test_with_no_list_a_take_reads_every_region(
+    checkout: Path,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(globals(), "GCP_CALLS", (*GCP_CALLS, REGIONAL, ZONAL))
+    code, out, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(store_of(checkout))
+    take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
+    assert take["restriction"] is None
+    assert not any(r.get("left_out") for r in take["regions"])
+    assert len(_regions_of(directory, VOLUMES_CALL)) == 8
+    assert _regions_of(directory, REGIONAL) == {"us-east1", "us-west1"}
+    assert _regions_of(directory, ZONAL) == {"us-east1-b", "us-east1-c", "us-west1-a"}
+    assert "regions: restricted" not in err.splitlines()
+
+
+def test_a_restricted_take_makes_its_per_region_calls_in_the_listed_regions_alone(
+    checkout: Path,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(globals(), "GCP_CALLS", (*GCP_CALLS, REGIONAL, ZONAL))
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(
+        _restricted_to(aws=("us-east-2",), gcp=("us-east1",)), encoding="utf-8"
+    )
+    code, out, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    assert _regions_of(directory, VOLUMES_CALL) == {"us-east-2"}
+    assert _regions_of(directory, REGIONAL) == {"us-east1"}
+    assert _regions_of(directory, ZONAL) == {"us-east1-b", "us-east1-c"}  # zones follow
+    # what belongs to no region, and a call that answers for every region, are read
+    assert _regions_of(directory, "aws:iam:ListRoles") == {"global"}
+    assert _regions_of(directory, "gcp:compute.v1:compute.disks.aggregatedList") == {"global"}
+    take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
+    # each restricted place with its own regions; there is no one list over both
+    assert take["restriction"] == {
+        "places": {PLACES_AWS: ["us-east-2"], PLACES_GCP: ["us-east1"]},
+    }
+    left_out = {(r["place"], r["name"]) for r in take["regions"] if r.get("left_out")}
+    assert (PLACES_GCP, "us-west1") in left_out and len(left_out) == 8
+    assert not any(name in ("global", "us-east-2", "us-east1") for _, name in left_out)
+    # a region left out is neither read nor unread: no line of the take names it
+    names = {name for _, name in left_out} | {"us-west1-a"}
+    for file in ("calls.jsonl", "unread.jsonl", "empty-answers.jsonl", "resources.jsonl"):
+        assert not [row for row in _lines_of(directory / file) if row.get("region") in names]
+    assert not any("is off" in limit for limit in take["limits"])  # af-south-1 is left out
+    for cloud in ("aws", "gcp"):
+        said = [x for x in take["limits"] if f"restricted by settings.{cloud}.accounts" in x]
+        assert len(said) == 1, cloud
+    # the take, and every later subcommand, says that it was restricted, and no more
+    lines = err.splitlines()
+    urgent_at = next(n for n, line in enumerate(lines) if line.startswith("urgent: "))
+    assert lines[urgent_at + 1] == "regions: restricted"
+    assert_streams(out, err, st, code=code)
+    for argv in (["classify"], ["check"], ["compare"], ["teardown-list"]):
+        code, out, err = run(argv, checkout, capsys, monkeypatch)
+        lines = err.splitlines()
+        urgent_at = next(n for n, line in enumerate(lines) if line.startswith("urgent: "))
+        assert lines[urgent_at + 1] == "regions: restricted", argv
+        assert_streams(out, err, st, code=code)
+    for stream in (out, err):
+        assert "us-west1" not in stream and "af-south-1" not in stream
+
+
+@pytest.mark.parametrize(
+    "gcp",
+    [
+        pytest.param(None, id="no entry for the project"),
+        pytest.param((), id="an entry with no regions"),
+    ],
+)
+def test_an_account_with_no_entry_or_no_regions_is_read_whole(
+    gcp: tuple[str, ...] | None,
+    checkout: Path,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # each account's list is its own: restricting AWS does not restrict Google Cloud
+    monkeypatch.setitem(globals(), "GCP_CALLS", (*GCP_CALLS, REGIONAL))
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(
+        _restricted_to(aws=("us-east-2", "us-east-1"), gcp=gcp), encoding="utf-8"
+    )
+    code, _, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    assert _regions_of(directory, VOLUMES_CALL) == {"us-east-1", "us-east-2"}
+    assert _regions_of(directory, REGIONAL) == {"us-east1", "us-west1"}
+    take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
+    assert take["restriction"] == {"places": {PLACES_AWS: ["us-east-1", "us-east-2"]}}
+    assert not any(r.get("left_out") for r in take["regions"] if r["place"] == PLACES_GCP)
+    assert "regions: restricted" in err.splitlines()
+
+
+def test_accounts_with_no_regions_restrict_nothing(
+    checkout: Path,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(globals(), "GCP_CALLS", (*GCP_CALLS, REGIONAL))
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(_restricted_to(aws=(), gcp=()), encoding="utf-8")
+    code, _, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    assert len(_regions_of(directory, VOLUMES_CALL)) == 8
+    assert _regions_of(directory, REGIONAL) == {"us-east1", "us-west1"}
+    take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
+    assert take["restriction"] is None
+    assert not any(r.get("left_out") for r in take["regions"])
+    assert "regions: restricted" not in err.splitlines()
+
+
+@pytest.mark.parametrize(
+    ("aws", "gcp", "sentence"),
+    [
+        (
+            ("us-east-2", "us-nowhere-9", "moon-base-1"),
+            None,
+            "settings.aws.accounts names a region the account does not have: "
+            "moon-base-1, us-nowhere-9",
+        ),
+        # a region of the other cloud is no region of this account
+        (
+            ("us-east-2", "us-east1"),
+            ("us-east1",),
+            "settings.aws.accounts names a region the account does not have: us-east1",
+        ),
+        (
+            None,
+            ("us-east1", "us-east-2"),
+            "settings.gcp.accounts names a region the account does not have: us-east-2",
+        ),
+        (
+            ("global",),
+            None,
+            "settings.aws.accounts names a region the account does not have: global",
+        ),
+        (("us-east-1",), None, "settings.aws.accounts leaves out a declared region: us-east-2"),
+        (None, ("us-west1",), "settings.gcp.accounts leaves out a declared region: us-east1"),
+        # the first entry the take cannot follow, in the file's order
+        (
+            ("us-east-1",),
+            ("us-nowhere1",),
+            "settings.aws.accounts leaves out a declared region: us-east-2",
+        ),
+        (
+            ("us-east-2",),
+            ("us-west1",),
+            "settings.gcp.accounts leaves out a declared region: us-east1",
+        ),
+    ],
+)
+def test_a_list_the_take_cannot_follow_is_refused_and_no_take_is_made(
+    aws: tuple[str, ...] | None,
+    gcp: tuple[str, ...] | None,
+    sentence: str,
+    checkout: Path,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # the operator's decision of 2026-12-16: "Stop at once, name the region"
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(_restricted_to(aws=aws, gcp=gcp), encoding="utf-8")
+    code, out, err = run(["take"], checkout, capsys, monkeypatch)
+    assert (code, out) == (9, "")
+    assert err.splitlines()[-1] == f"refused: {sentence}"
+    assert _takes(st) == []  # no take is started
+    assert_streams(out, err, st, code=code)
+
+
+@pytest.mark.parametrize(
+    ("settings", "sentence"),
+    [
+        # a runtime of the fixture tree names this account; bootstrap.yaml does not
+        (
+            {"aws": ("us-east-2",), "account": EXAMPLE_ACCOUNT_ID},
+            "settings.aws.accounts names an account the inventory does not read: line 5",
+        ),
+        (
+            {"aws": (), "account": EXAMPLE_ACCOUNT_ID},
+            "settings.aws.accounts names an account the inventory does not read: line 5",
+        ),
+        (
+            {"gcp": ("us-east1",), "project": "another-project"},
+            "settings.gcp.accounts names an account the inventory does not read: line 5",
+        ),
+        (
+            {"aws": ("us-east-2",), "gcp": (), "project": "another-project"},
+            "settings.gcp.accounts names an account the inventory does not read: line 9",
+        ),
+    ],
+)
+def test_an_account_the_inventory_does_not_read_is_refused_before_any_call(
+    settings: dict[str, Any],
+    sentence: str,
+    checkout: Path,
+    world: World,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # were a session asked for first, this one, signed in elsewhere, would be the
+    # refusal (exit 7): the settings are checked against the tree alone, before it
+    world.account = OTHER_ACCOUNT_ID
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(_restricted_to(**settings), encoding="utf-8")
+    code, out, err = run(["take"], checkout, capsys, monkeypatch)
+    assert (code, out) == (9, "")
+    assert err.splitlines()[-1] == f"refused: {sentence}"
+    # the refusal names the line, never the account or the project
+    assert EXAMPLE_ACCOUNT_ID not in err and "another-project" not in err
+    assert _takes(st) == []
+    assert_streams(out, err, st, code=code)
+
+
+@pytest.mark.parametrize(
+    ("profile", "named_by"),
+    [
+        pytest.param("example-readonly", "settings.aws.accounts", id="the account's profile"),
+        pytest.param(None, "cfg/runtime-builders.yml runtime", id="the runtime's profile"),
+    ],
+)
+def test_a_take_signs_in_to_aws_under_its_accounts_profile(
+    profile: str | None,
+    named_by: str,
+    checkout: Path,
+    world: World,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # decision D5, and the operator of 2026-12-16: "aws_profile: should become a
+    # "profile" element under a given account". The probe, the regions, the state
+    # files and the sweep all go under it; with none, under the runtime's, as before
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(
+        _restricted_to(aws=("us-east-2",), profile=profile), encoding="utf-8"
+    )
+    code, _, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
+    (aws,) = [p for p in take["places"] if p["id"] == PLACES_AWS]
+    assert aws["profile"] == (profile or "example-profile")
+    assert aws["profile_from"].startswith(named_by)
+    assert world.profiles and set(world.profiles) == {profile or "example-profile"}
+    state_files = [r for r in _lines_of(directory / "requests.jsonl") if r.get("bucket")]
+    assert state_files  # the records were read, under that same sign-in
+
+
+def test_a_restriction_is_not_laid_over_a_place_whose_regions_were_not_read(
+    checkout: Path,
+    world: World,
+    clouds: Clock,
+    gh: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T102 beside T124: both region readings refused; the list cannot be checked
+    # against the account's regions, every regional call is unread at `-` as before,
+    # and the take says so among its limits
+    world.refused = {"account:ListRegions", "ec2:DescribeRegions"}
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(
+        _restricted_to(aws=("us-east-2",), gcp=("us-east1",)), encoding="utf-8"
+    )
+    code, _, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    assert _regions_of(directory, VOLUMES_CALL) == {"-"}
+    take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
+    assert take["restriction"] == {"places": {PLACES_GCP: ["us-east1"]}}
+    assert any("settings.aws.accounts could not be laid over" in limit for limit in take["limits"])
 
 
 class _Terminal(io.StringIO):
@@ -1319,6 +1817,13 @@ STALE_PLACE = (
     'vol-0ffffffffffffff00"\n'
     '    class: "shared, kept"\n    why: "gone"\n    on: 2026-12-12\n'
 )
+# The unowned volume kept as shared: a finding on it counts (FR-010 as amended).
+KEPT_PLACE = (
+    "  - ref: p-0002\n"
+    f'    resource: "{PLACES_AWS}/us-east-2/aws:ec2:DescribeVolumes:Volumes/'
+    'vol-0ccccccccccccccc1"\n'
+    '    class: "shared, kept"\n    why: "kept"\n    on: 2026-12-12\n'
+)
 
 
 def test_classify_makes_no_call_and_prints_what_awaits_the_operator(
@@ -1327,7 +1832,7 @@ def test_classify_makes_no_call_and_prints_what_awaits_the_operator(
     made = _no_cloud(monkeypatch)
     st = store_of(checkout)
     directory = write_take(st, resources=[*synthetic_resources(), _unowned()])
-    (st / "decisions.yaml").write_text(STALE_PLACE, encoding="utf-8")
+    (st / "decisions.yaml").write_text(STALE_PLACE + KEPT_PLACE, encoding="utf-8")
     code, out, err = run(["classify"], checkout, capsys, monkeypatch)
     assert code == 0, err
     assert made == []
@@ -1344,6 +1849,29 @@ def test_classify_makes_no_call_and_prints_what_awaits_the_operator(
     # a second run writes a new classification beside the first
     code, _, _ = run(["classify"], checkout, capsys, monkeypatch)
     assert code == 0 and (directory / "classes-2.jsonl").is_file()
+
+
+def test_an_urgent_finding_on_what_is_not_this_configurations_is_kept_and_not_counted(
+    checkout: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # FR-010 as amended on 2026-12-16 (T117, T121): the unowned volume is "not this
+    # configuration's" by the rules; its finding is written and asks for nothing
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    directory = write_take(st, resources=[*synthetic_resources(), _unowned()])
+    code, out, err = run(["classify"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    lines = err.splitlines()
+    assert "urgent: 0" in lines
+    assert not any(line.startswith("urgent details: ") for line in lines)
+    found = json.loads((directory / "urgent.json").read_text(encoding="utf-8"))
+    (finding,) = [f for f in found["findings"] if f["resource"] == _unowned()["key"]]
+    assert (finding["asks"], finding["decision"]) == (False, None)
+    to_decide = (directory / "to-decide.yaml").read_text(encoding="utf-8")
+    assert _unowned()["identifier"] not in to_decide
+    code, _, err = run(["check"], checkout, capsys, monkeypatch)
+    assert "urgent: 0" in err.splitlines() and "urgent" not in _status(err)[1]
+    assert_streams(out, err, st, code=code)
 
 
 def test_classify_prints_no_urgent_details_when_n_is_0(

@@ -27,7 +27,7 @@ _private/account-inventory/
 │       ├── requests.jsonl       one line for each HTTP request sent to either cloud
 │       ├── calls.jsonl          one line for each listing call in each region
 │       ├── empty-answers.jsonl  the calls answered "nothing can exist here", with the cloud's reason
-│       ├── unread.jsonl         the calls left unread, with the reason
+│       ├── unread.jsonl         what was left unread, with the reason
 │       ├── resources.jsonl      one line for each resource
 │       ├── settings.jsonl       the answers that are settings, whole
 │       ├── records.json         what meta-state and each state file name
@@ -37,7 +37,7 @@ _private/account-inventory/
 │       ├── comparison.json      beside the classified inventory
 │       ├── comparison-against-<take-id>.json   beside another take
 │       ├── urgent.json          the urgent findings, with details
-│       ├── findings.json        recorded and not found; record only; stale entries
+│       ├── findings.json        recorded and not found; record only; stale entries; the unread things that ask for nothing, counted by reason
 │       └── proof.json           the read-only proof
 ├── classified/
 │   ├── current              one line: the take-id of the classified inventory
@@ -96,10 +96,23 @@ copy from, each with its `ref`, the facts and the rules' proposal.
 ```yaml
 version: 1
 
-# Settings (decisions D5 and D7). Both optional.
+# Settings (decisions D5 and D7; the accounts and their regions,
+# FR-002 as amended on 2026-12-16). Each optional.
 settings:
-  aws_profile: "<a read-only profile you already have>"  # D5; absent: the runtime's profile
   copy_to: "/absolute/path/outside/every/repository"     # D7; absent: no outside copy, said each run
+  # One key for each type of cloud the inventory reads, `aws` and
+  # `gcp`. Under it, `accounts`: one entry for each account, named by
+  # the identifier that cloud needs, with its own `regions` and, for
+  # AWS, its own `profile`.
+  aws:
+    accounts:
+      - account_id: "<the AWS account's id, twelve digits>"
+        profile: "<a read-only profile you already have>"   # D5; absent: the runtime's profile
+        regions: ["us-east-2", "us-east-1"]   # absent: every region of this account is read
+  gcp:
+    accounts:
+      - project_id: "<the Google Cloud project's id>"
+        regions: ["us-east1"]                 # absent: every region of this project is read
 
 # Would-bill reads the operator allows (FR-002, research R2 and R6).
 allow:
@@ -112,7 +125,8 @@ allow:
     why: "<why>"
     on: 2026-12-12
 
-# Calls and resources left unread, decided (FR-004).
+# Calls and resources left unread, decided (FR-004). Only what asks
+# needs an entry: `to-decide.yaml` lists it.
 unread:
   - ref: u-0001
     call: "aws:<service>:<Operation>"
@@ -126,16 +140,7 @@ unread:
   # recorded-not-found and state-file-unread.
   - ref: u-0002
     resource: "<resource key>"
-    reason: record-only            # or: recorded-not-found, state-file-unread
-    decision: accept
-    why: "<why>"
-    on: 2026-12-12
-  # Decision B1: every unread call of one take with one reason, with
-  # the count written out; never for would-bill.
-  - ref: u-0003
-    take: "<take-id>"
-    all_with_reason: access-refused
-    count: 0                       # must equal the number the take holds
+    reason: recorded-not-found     # or: state-file-unread, record-only
     decision: accept
     why: "<why>"
     on: 2026-12-12
@@ -145,7 +150,9 @@ place:
   - ref: p-0001
     resource: "<resource key>"
     class: "this configuration's, unrecorded"
-    teardown: approved             # or: not approved   (FR-009)
+    teardown: approved             # or: not approved   (FR-009); approved
+                                   # is refused unless something shows
+                                   # this configuration made the resource
     why: "<why>"
     on: 2026-12-12
   - ref: p-0002
@@ -159,14 +166,6 @@ confirm:
   - ref: c-0001
     take: "<take-id>"
     resource: "<resource key>"
-    why: "<why>"
-    on: 2026-12-12
-  # Decision D6: many at once, for other work's resources alone,
-  # with the count written out.
-  - ref: c-0002
-    take: "<take-id>"
-    all_of_class: "not this configuration's"
-    count: 0                       # must equal the number the take holds
     why: "<why>"
     on: 2026-12-12
 
@@ -184,19 +183,64 @@ urgent:
 
 - `version`, and every entry's `ref`, `why` and `on`, are required. A
   `ref` is unique in the file. `settings` has no `ref`.
-- `settings.aws_profile`, when present, names a profile in the
-  operator's AWS configuration; a take whose session under it is not
-  the declared account is refused (exit 7). `settings.copy_to`, when
-  present, is an absolute path outside every git working tree, or the
-  file is refused (exit 9).
+- `settings.copy_to`, when present, is an absolute path outside every
+  git working tree, or the file is refused (exit 9).
+- `settings.aws` and `settings.gcp`, each optional, hold the accounts
+  of one type of cloud (the operator, 2026-12-16: "The settings:
+  element should have a type (gcp, aws, azure, etc...) and an account
+  configuraton including whatever identifiers are needed for that
+  cloud under that, and then a "regions:" field under accounts"). A
+  type has one key, `accounts`, a list of at least one entry. An
+  entry names its account by the identifier its cloud needs:
+  `account_id` for AWS, twelve digits, read as written whether quoted
+  or not; `project_id` for Google Cloud, the project's id. These are
+  the keys `cfg/runtime-builders.yml` uses. An account is written
+  once in its type. The inventory reads AWS and Google Cloud alone:
+  any other type (`azure`, say) is a key the file does not have, and
+  is refused like any other (exit 9).
+- An AWS entry's `profile`, when present, names a profile in the
+  operator's AWS configuration, the read-only sign-in of decision D5;
+  a take signs in to that account under it, and is refused (exit 7)
+  when the session under it is not the declared account. Absent, the
+  profile the runtime declares is used. It was first one flat key,
+  `settings.aws_profile`; the operator, 2026-12-16: "aws_profile:
+  should become a "profile" element under a given account". The flat
+  key is retired and does not read. A Google Cloud entry has no
+  `profile`: its sign-in is the environment's ([cli.md](cli.md),
+  "Which sign-in").
+- An entry's `regions`, when present, is a list of region names, each
+  written once, at least one; anything else is refused (exit 9). It
+  restricts every take of that account until it is removed (FR-002 as
+  amended on 2026-12-16; the operator's decision: "In a settings
+  file, until removed"). An entry with no `regions`, and an account
+  with no entry, are read whole. There is no list over both clouds:
+  the flat `settings.regions` this file first had was retired the day
+  it was written, and does not read. What a take does with the lists
+  is in [cli.md](cli.md), "take".
+- The settings never widen what the inventory reads. Its places are
+  the account and the project the committed configuration declares
+  (data model, "Place"); an entry for any other account is refused
+  when a take starts (exit 9), by its line and not by its name.
 - `class` is one of the five names, written exactly. A decision
   cannot place a resource in "this configuration's, recorded" or
   "this configuration's foundation, kept": those need a record
   (SC-002).
 - `teardown` is required for "this configuration's, unrecorded" and
   refused for any other class.
-- An `unread` entry has one of three forms (decisions C1a and B1 of
-  the analysis):
+- `teardown: approved` puts the resource on specification 001's list,
+  the list of what its reset would delete. It is refused (exit 9,
+  naming the entry's `ref`) unless something shows that this
+  configuration made the resource: a record of this configuration
+  says it made it, or it carries this configuration's own mark
+  (`csis_config` with this configuration's value), or it is a part
+  of a resource that is itself on the list and shown to have been
+  made (FR-009 as amended on 2026-12-16; SC-007). The system's
+  older `csis_` tags without `csis_config` show nothing: another
+  configuration's run writes them too. What showed it is added to the
+  resource's evidence (`made: …`). `teardown: not approved` is never
+  refused, and writing either deletes nothing.
+- An `unread` entry has one of two forms (decision C1a of the
+  analysis):
   - `call`, `reason` and `regions`: one call, one reason, the regions
     named. Not for `record-only`, `recorded-not-found` or
     `state-file-unread`.
@@ -209,22 +253,22 @@ urgent:
     it accepts that nothing that state file would have recorded counts
     as recorded, and a later take that reads it makes the decision
     stale.
-  - `take`, `all_with_reason` and `count`: every pair of call and
-    region in that take left unread with that reason, accepted
-    together, only when `count` equals their number. A wrong count is
-    a refusal: the operator states how many outcomes the line
-    accepts. Never for `would-bill`, which is decided call by call,
-    nor for `record-only`, `recorded-not-found` or
-    `state-file-unread`. A `call` entry with
-    the same reason in the same take beside it is two entries about
-    the same thing.
 
-  Each has `decision: accept`.
-- `all_of_class` is accepted only for "not this configuration's", only
-  for resources whose class by the rules did not change, and only
-  when `count` equals the number of such resources in that take. A
-  wrong count is a refusal: the operator states how many resources
-  the line confirms.
+  Each has `decision: accept`. An entry is needed only for what asks
+  (FR-004 as amended on 2026-12-16): a call of the committed table
+  `data/asking-calls.yaml` left unread, a state file not read, a
+  recorded resource its call did not find. An entry about a thing
+  that asks for nothing (any other call; a `record-only` resource)
+  still reads and covers its line; it is not stale and it is not
+  needed.
+- **Retired on 2026-12-16** and no longer read (exit 9): the `unread`
+  form with `take`, `all_with_reason` and `count` (decision B1 of the
+  analysis), and the `confirm` form with `all_of_class` and `count`
+  (decision D6 at planning). What they accepted asks for nothing any
+  more: an unread call outside the table is reported, and a changed
+  resource that was and stays "not this configuration's" needs no
+  confirmation (FR-015).
+- A `confirm` entry names one take and one resource.
 - An entry that names a call, a resource or a take the latest take
   does not hold has no effect and is counted as stale.
 - Two entries about the same thing are a refusal (exit 9).
@@ -285,6 +329,16 @@ took, and its limits in words: the regions that are off, the services
 that are disabled, the kinds that exist only in an API's beta, the
 calls on the would-bill list that were not made.
 
+`restriction` is `null` when the take read every region. When an
+account's `regions` in the settings restricted it (FR-002 as amended
+on 2026-12-16) it holds `places`: for each place restricted, the
+regions of that place the take read, which are that account's list; a
+place that is not there was read whole. Each region the restriction left
+out has `left_out: true` in `regions`, and a sentence of `limits`
+says, for each restricted place, how many regions were read and how
+many left out. A region left out is neither read nor unread: no line
+of `calls.jsonl`, `empty-answers.jsonl` or `unread.jsonl` names it.
+
 ## `calls.jsonl`, `empty-answers.jsonl`, `unread.jsonl`
 
 One line for each listing call in each region (data model,
@@ -292,7 +346,19 @@ One line for each listing call in each region (data model,
 empty answers: the call, the region, the reason from the closed
 table, and what the cloud said. `unread.jsonl` is FR-004's list: the
 call, the region, the reason, and the `ref` of the decision that
-covers it, if one does.
+covers it, if one does; and, by `resource` in place of `call` and
+`region`, each state file not read, each recorded resource its call
+did not find, and each thing only a record names.
+
+## `classes-<n>.jsonl`
+
+One line for each resource (data model, "Classification"), then one
+for each line of `unread.jsonl`, in its order: `unread`, the line's
+number; `ref`, the decision that covers it, or `null`; and `asks`,
+whether the line asks for the operator's decision (FR-004 as amended
+on 2026-12-16). The `unread` of the seven lines counts the lines that
+ask and have no decision. A file written before the amendment has no
+`asks`: each of its lines asks.
 
 ## `resources.jsonl`, `settings.jsonl`
 
@@ -315,24 +381,40 @@ foundation list.
 ## `to-decide.yaml`
 
 What awaits the operator after a run of the rules, in the shape of
-`decisions.yaml`: each unread call without a decision; each resource
-unread as `record-only` or `recorded-not-found`, and each state file
-unread as `state-file-unread`, without a decision, as an `unread`
-entry by `resource:` (decision C1a); each resource the
-rules could only propose, with the proposal and the evidence; each
-changed resource to confirm, with what changed; each urgent finding.
-For each reason other than `would-bill`, `record-only`,
-`recorded-not-found` and `state-file-unread`, it also gives the counted line of decision B1,
-with the take and the count filled in, for the operator to use in
-place of the single entries.
+`decisions.yaml`, and nothing that asks for nothing (amended
+2026-12-16): each unread call of the table `data/asking-calls.yaml`
+without a decision; each resource unread as `recorded-not-found`, and
+each state file unread as `state-file-unread`, without a decision, as
+an `unread` entry by `resource:` (decision C1a); the `allow` entry
+for `state-files` when a state file was left unread because reading
+it would bill; each resource the rules could only propose, with the
+proposal and the evidence; each changed resource to confirm, with
+what changed, unless it was and stays "not this configuration's";
+each urgent finding that asks (below).
 Each entry has its `ref` filled in and its `why` empty. The operator
 copies an entry into `decisions.yaml` and completes it.
+
+## `findings.json`
+
+The take's findings: `recorded_not_found`, `record_only`, and, from
+the latest run of the rules, `stale` (the decisions and the shared
+entries that match nothing) and `reported_unread`: the unread things
+that ask for nothing, counted by their reason (FR-004 as amended: "the
+take names it and counts it by its reason, in `_private/`"). The
+lines themselves are in `unread.jsonl`. None of these counts is one
+of the seven, and none reaches a public record.
 
 ## `urgent.json`
 
 FR-010's file: each finding's resource, rule and detail, the take it
-was found in, and the `ref` of its decision if it has one; the rules
-that ran; and what they cannot see.
+was found in, the `ref` of its decision if it has one, and `asks`;
+the rules that ran; and what they cannot see. `asks` is `false` for a
+finding on a resource that is "not this configuration's" (FR-010 as
+amended on 2026-12-16): it is kept here, it is not counted in
+`urgent: N`, and `to-decide.yaml` offers no entry for it. A finding
+on a resource that is this configuration's, "shared, kept" or not yet
+classified asks. A file written before the amendment has no `asks`:
+each of its findings asks.
 
 ## `comparison.json`
 
@@ -340,10 +422,22 @@ Data model, "Comparison": added, removed, changed (with which of the
 six fields, old and new), and, apart, the resources whose other
 fields moved, with the names of those fields.
 
+Two takes are compared over the regions both read (FR-015 as amended
+on 2026-12-16). A resource, or a setting, that only one take holds is
+no difference when the other take's restriction left its region out
+and that take made none of the resource's calls for every region at
+once. `regions_not_compared` names each such region: its `place`, its
+`region`, and `left_out_by` (`newer`, `older` or `both`).
+
 ## `teardown-<take-id>.json`
 
-FR-009's list, for specification 001: each resource "this
-configuration's, recorded", and each "this configuration's,
-unrecorded" resource whose decision approves it, with its key, kind,
-record and parent. It is read by the operator on the operator's
+FR-009's list, for specification 001, the list of what its reset
+would delete: each resource "this configuration's, recorded", and
+each "this configuration's, unrecorded" resource whose decision
+approves it, with its key, kind, record, parent and `evidence`: the
+line its class was given on, which says what shows that this
+configuration made it (a record, the listed resource it is a part
+of, or, after `made:`, the mark or the listed parent behind an
+approval). Nothing is on the list without it (SC-007). Making the
+list deletes nothing. It is read by the operator on the operator's
 machine and has no committed copy.

@@ -5,10 +5,14 @@ built with User Story 2, its subcommand ``teardown-list`` with User Story 3 (T06
 
 The list holds every "this configuration's, recorded" resource, and every "this
 configuration's, unrecorded" one whose decision says ``teardown: approved``, each with
-its key, kind, record and parent. It is derived from the classified inventory (the
-frozen ``classified/<take-id>/classes.jsonl`` and that take's own resources, which
-are written once) and from nothing else: a later take, or a later classification of
-the same take, does not change it. Nothing here writes.
+its key, kind, record, parent and the evidence its class was given on (FR-009 as
+amended on 2026-12-16: nothing is on the list unless something shows this
+configuration made it; ``classify`` refuses a decision that says otherwise). It is
+derived from the classified inventory (the frozen
+``classified/<take-id>/classes.jsonl`` and that take's own resources, which are
+written once) and from nothing else: a later take, or a later classification of the
+same take, does not change it. Nothing here writes, and making the list deletes
+nothing.
 """
 
 from __future__ import annotations
@@ -50,6 +54,8 @@ def derive(
                 "kind": found.get("kind"),
                 "record": found.get("record_ref"),
                 "parent": found.get("belongs_to"),
+                # FR-009 as amended (T123): what shows this configuration made it
+                "evidence": row.get("evidence"),
             }
         )
     return listed

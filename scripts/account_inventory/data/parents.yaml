@@ -8,6 +8,9 @@
 #                                resource of `parent_kind` belongs to it
 #
 # For a parent-names-child line, `parent_kind` is the kind of the children named.
+#
+# named_by (optional): the field of the other kind's item that the value names, when
+#            it is not that item's identifier; looked up in the same place and region.
 - kind: "aws:ec2:DescribeVolumes:Volumes"
   field: "Attachments[].InstanceId"            # a volume's attachment names its instance
   parent_kind: "aws:ec2:DescribeInstances:Instances"
@@ -23,4 +26,9 @@
 - kind: "gcp:compute.v1:compute.disks.aggregatedList:disks"
   field: "users[]"                             # a disk's users name its instance
   parent_kind: "gcp:compute.v1:compute.instances.aggregatedList:instances"
+  direction: child-names-parent
+- kind: "aws:ec2:DescribeSecurityGroupRules:SecurityGroupRules"
+  field: "GroupId"                             # a security group rule names its group (FR-003; T122)
+  parent_kind: "aws:ec2:DescribeSecurityGroups:SecurityGroups"
+  named_by: "GroupId"                          # the group's identifier is its ARN
   direction: child-names-parent

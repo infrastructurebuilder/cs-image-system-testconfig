@@ -10,9 +10,11 @@ What these cases ask of ``account_inventory.outcomes`` (T039):
   gives a ``Table``. ``Table.lines`` is every line, each a mapping with ``group``,
   ``cloud``, ``when``, ``source`` and, in the groups ``empty`` and ``unread``,
   ``reason``.
-- ``Table.judge(cloud, answer, *, project_number=None, refused_before=False)`` gives
-  a ``Verdict``: ``kind`` (``final``, ``held``, ``held-while-probed`` or ``retry``),
-  and for a final one ``outcome``, ``reason`` and ``cloud_said``.
+- ``Table.judge(cloud, answer, *, project_number=None, project_id=None,
+  refused_before=False)`` gives a ``Verdict``: ``kind`` (``final``, ``held``,
+  ``held-while-probed`` or ``retry``), and for a final one ``outcome``, ``reason``
+  and ``cloud_said``. A Google answer names this project by its number or by its id
+  (T113): the consumer is this project when it is either.
   ``refused_before`` says the same call was refused the same way once already while
   the session probe answers (research R5).
 - An answer is a mapping by its ``type``: ``error`` (AWS: ``code``,
@@ -35,7 +37,7 @@ from typing import Any
 import pytest
 
 from account_inventory import outcomes
-from tests.conftest import PROJECT_NUMBER, closed_table_answers
+from tests.conftest import PROJECT_ID, PROJECT_NUMBER, closed_table_answers
 
 TABLE = closed_table_answers()
 
@@ -133,6 +135,55 @@ def test_service_disabled_is_read_by_the_consumer_it_names(table: outcomes.Table
         "gcp", _service_disabled("projects/222222222222"), project_number=PROJECT_NUMBER
     )
     assert (other.outcome, other.reason) == ("unread", "quota-project")
+
+
+def test_service_disabled_naming_this_project_by_its_id_is_this_project(
+    table: outcomes.Table,
+) -> None:
+    """T113: a request counted against the project by its id (the sender's
+    ``x-goog-user-project``) is answered with the id as the consumer, not the number.
+    The walk's first take that read Google Cloud filed every such answer
+    ``quota-project``, unread."""
+    by_id = _service_disabled(f"projects/{PROJECT_ID}")
+    here = table.judge("gcp", by_id, project_number=PROJECT_NUMBER, project_id=PROJECT_ID)
+    assert (here.outcome, here.reason) == ("answered-empty", "service-not-enabled")
+    # the number still is this project when the id is known too
+    by_number = _service_disabled(f"projects/{PROJECT_NUMBER}")
+    same = table.judge("gcp", by_number, project_number=PROJECT_NUMBER, project_id=PROJECT_ID)
+    assert (same.outcome, same.reason) == ("answered-empty", "service-not-enabled")
+    # another project's id is another consumer
+    other = table.judge(
+        "gcp",
+        _service_disabled("projects/another-project"),
+        project_number=PROJECT_NUMBER,
+        project_id=PROJECT_ID,
+    )
+    assert (other.outcome, other.reason) == ("unread", "quota-project")
+    # and an id is not this project to a judge that was not told the id
+    untold = table.judge("gcp", by_id, project_number=PROJECT_NUMBER)
+    assert (untold.outcome, untold.reason) == ("unread", "quota-project")
+
+
+@pytest.mark.parametrize(
+    ("named", "reason"),
+    [
+        (PROJECT_ID, "service-not-enabled"),
+        (PROJECT_NUMBER, "service-not-enabled"),
+        ("another-project", "quota-project"),
+        ("222222222222", "quota-project"),
+    ],
+)
+def test_the_documented_sentence_names_the_project_by_id_or_number(
+    table: outcomes.Table, named: str, reason: str
+) -> None:
+    """With no ``metadata.consumer`` the project is read from the documented sentence
+    "in project N", where N is a number or an id (T113)."""
+    answer = _service_disabled("unused")
+    error = answer["body"]["error"]
+    del error["details"][0]["metadata"]
+    error["message"] = f"Example API has not been used in project {named} before or it is disabled."
+    verdict = table.judge("gcp", answer, project_number=PROJECT_NUMBER, project_id=PROJECT_ID)
+    assert verdict.reason == reason
 
 
 def test_a_google_404_is_unknown_and_the_cloud_said_http_404(table: outcomes.Table) -> None:

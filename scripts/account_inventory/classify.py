@@ -21,10 +21,17 @@ reading alone.
 
 The files are read as YAML nodes, so that each fault names its line, and a key is
 read as it is written: ``on``, which YAML 1.1 reads as a boolean, stays ``on``.
+
+The amendment of 2026-12-16 (T119 to T123): an unread line asks for the operator only
+when ``asks`` says so (``data/asking-calls.yaml``; FR-004), the counted forms of
+``unread`` and ``confirm`` are retired, what the bootstrap root's state file makes is
+foundation (FR-016), and an approval for teardown needs evidence that this
+configuration made the resource (FR-009).
 """
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -61,6 +68,11 @@ STATE_FILES = "state-files"
 WOULD_BILL = "would-bill"
 # The reasons decided one resource to an entry, and only so (decision C1a).
 RESOURCE_REASONS = frozenset({"record-only", "recorded-not-found", "state-file-unread"})
+# A thing only a record names, of a kind no call lists: listed, and asks for nothing
+# (the operator's decision of 2026-12-16).
+RECORD_ONLY = "record-only"
+ASKING_CALLS = Path(__file__).resolve().parent / "data" / "asking-calls.yaml"
+NOT_MADE = "a decision approves for teardown what nothing shows this configuration made: {ref}"
 URGENT_RULES = ("open-to-the-world", "billing-no-owner")
 
 # A ref is the one thing a refusal repeats from the store (contracts/cli.md): a short
@@ -72,14 +84,23 @@ _DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _COMMON = ("ref", "why", "on")
 _UNREAD_CALL = frozenset({*_COMMON, "call", "reason", "regions", "decision"})
 _UNREAD_RESOURCE = frozenset({*_COMMON, "resource", "reason", "decision"})
-_UNREAD_TAKE = frozenset({*_COMMON, "take", "all_with_reason", "count", "decision"})
+_REGION = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
+# ``settings.<type>``: the clouds the inventory reads, each with the key that names
+# one of its accounts, the form of that identifier (an AWS account id; a Google
+# Cloud project id), and the other keys an entry of that cloud may carry. The
+# identifiers' keys are those of ``cfg/runtime-builders.yml``. ``profile`` is AWS's
+# alone: the sign-in of decision D5, which belongs to the account it signs in to.
+_ACCOUNT_TYPES: dict[str, tuple[str, re.Pattern[str], tuple[str, ...]]] = {
+    "aws": ("account_id", re.compile(r"^[0-9]{12}$"), ("profile", "regions")),
+    "gcp": ("project_id", re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$"), ("regions",)),
+}
+_WRITTEN = ("tag:yaml.org,2002:str", "tag:yaml.org,2002:int")
 _FIELDS = {
     "allow": frozenset({*_COMMON, "call"}),
     "place": frozenset({*_COMMON, "resource", "class", "teardown"}),
     "urgent": frozenset({*_COMMON, "resource", "rule", "decision"}),
 }
 _CONFIRM_ONE = frozenset({*_COMMON, "take", "resource"})
-_CONFIRM_ALL = frozenset({*_COMMON, "take", "all_of_class", "count"})
 
 
 # ------------------------------------------------------------------ what is handed back
@@ -102,12 +123,33 @@ class Entry:
 
 
 @dataclass(frozen=True)
-class Settings:
-    """The decisions file's two settings (decisions D5 and D7), each None when
-    absent."""
+class Account:
+    """One entry of ``settings.<type>.accounts``: the cloud's type (``aws``,
+    ``gcp``), the identifier that cloud needs (``account_id``; ``project_id``), the
+    line the entry starts on, the regions a take may read in it, None when it reads
+    them all (FR-002 as amended), and, for AWS alone, the profile a take signs in to
+    it under, None when the runtime's is used (decision D5)."""
 
-    aws_profile: str | None = None
+    cloud: str
+    name: str
+    line: int
+    regions: tuple[str, ...] | None = None
+    profile: str | None = None
+
+    @property
+    def place(self) -> str:
+        """The id of the place this account is, when the inventory reads it."""
+        return f"{self.cloud}:{self.name}"
+
+
+@dataclass(frozen=True)
+class Settings:
+    """The decisions file's settings: ``copy_to`` (decision D7), None when absent,
+    and ``accounts``, empty when no type is written, each with its sign-in (decision
+    D5) and the regions a take may read in it (FR-002 as amended)."""
+
     copy_to: Path | None = None
+    accounts: tuple[Account, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -298,17 +340,14 @@ def _unread(node: Node) -> Entry:
     keys = {key for key, _, _ in items}
     forms = [
         name
-        for name, marks in (
-            ("call", {"call", "regions"}),
-            ("resource", {"resource"}),
-            ("take", {"take", "all_with_reason", "count"}),
-        )
+        for name, marks in (("call", {"call", "regions"}), ("resource", {"resource"}))
         if keys & marks
     ]
     if len(forms) != 1:
-        raise _Fault(_line(node))  # no form, or forms mixed
+        # no form, or forms mixed; the counted form of decision B1 is retired (T120)
+        raise _Fault(_line(node))
     form = forms[0]
-    allowed = {"call": _UNREAD_CALL, "resource": _UNREAD_RESOURCE, "take": _UNREAD_TAKE}[form]
+    allowed = {"call": _UNREAD_CALL, "resource": _UNREAD_RESOURCE}[form]
     entry, nodes = _entry("unread", node, allowed)
     _require(node, nodes, "decision")
     _one_of(nodes["decision"], ("accept",))
@@ -319,20 +358,12 @@ def _unread(node: Node) -> Entry:
         if reason in RESOURCE_REASONS:
             raise _Fault(_line(nodes["reason"]))
         fields.update(call=_text(nodes["call"]), reason=reason, regions=_regions(nodes["regions"]))
-    elif form == "resource":
+    else:
         _require(node, nodes, "resource", "reason")
         reason = _text(nodes["reason"])
         if reason not in RESOURCE_REASONS:
             raise _Fault(_line(nodes["reason"]))
         fields.update(resource=_text(nodes["resource"]), reason=reason)
-    else:
-        _require(node, nodes, "take", "all_with_reason", "count")
-        reason = _text(nodes["all_with_reason"])
-        if reason == WOULD_BILL or reason in RESOURCE_REASONS:
-            raise _Fault(_line(nodes["all_with_reason"]))
-        fields.update(
-            take=_take(nodes["take"]), all_with_reason=reason, count=_whole(nodes["count"])
-        )
     return _with(entry, fields)
 
 
@@ -374,28 +405,14 @@ def _place(node: Node) -> Entry:
 
 
 def _confirm(node: Node) -> Entry:
-    items = _mapping(node, _line(node))
-    keys = {key for key, _, _ in items}
-    if "resource" in keys and keys & {"all_of_class", "count"}:
-        raise _Fault(_line(node))
-    if "resource" in keys:
-        entry, nodes = _entry("confirm", node, _CONFIRM_ONE)
-        _require(node, nodes, "take", "resource")
-        fields: dict[str, Any] = {
-            "form": "resource",
-            "take": _take(nodes["take"]),
-            "resource": _text(nodes["resource"]),
-        }
-    else:
-        entry, nodes = _entry("confirm", node, _CONFIRM_ALL)
-        _require(node, nodes, "take", "all_of_class", "count")
-        fields = {
-            "form": "all_of_class",
-            "take": _take(nodes["take"]),
-            "all_of_class": _one_of(nodes["all_of_class"], (NOT_OURS,)),
-            "count": _whole(nodes["count"]),
-        }
-    return _with(entry, fields)
+    """One changed resource of one take. The counted form of decision D6 is retired
+    (T120): what it confirmed needs no confirmation (FR-015 as amended)."""
+    entry, nodes = _entry("confirm", node, _CONFIRM_ONE)
+    _require(node, nodes, "take", "resource")
+    return _with(
+        entry,
+        {"form": "resource", "take": _take(nodes["take"]), "resource": _text(nodes["resource"])},
+    )
 
 
 def _urgent(node: Node) -> Entry:
@@ -415,16 +432,76 @@ def _settings(node: Node) -> Settings:
     if isinstance(node, ScalarNode) and node.tag == "tag:yaml.org,2002:null":
         return Settings()
     items = _mapping(node, _line(node))
-    profile: str | None = None
     copy_to: Path | None = None
+    accounts: list[Account] = []
     for key, key_node, value_node in items:
-        if key == "aws_profile":
-            profile = _text(value_node)
-        elif key == "copy_to":
+        if key == "copy_to":
             copy_to = _copy_to(value_node)
+        elif key in _ACCOUNT_TYPES:
+            accounts += _accounts(key, key_node, value_node)
         else:
-            raise _Fault(_line(key_node))  # `ref` among them: settings has none
-    return Settings(aws_profile=profile, copy_to=copy_to)
+            # `ref` among them: settings has none; so are a type the inventory
+            # cannot read, T124's flat `regions`, retired by T130, and decision D5's
+            # flat `aws_profile`, an account's `profile` since T134
+            raise _Fault(_line(key_node))
+    return Settings(copy_to=copy_to, accounts=tuple(accounts))
+
+
+def _accounts(cloud: str, key_node: Node, node: Node) -> list[Account]:
+    """``settings.<type>``: one key, ``accounts``, a list of at least one entry. Each
+    entry names its account by the identifier its cloud needs, once, and may carry
+    ``regions`` and, for AWS, ``profile``; it has no other key."""
+    named_by, form, others = _ACCOUNT_TYPES[cloud]
+    items = _mapping(node, _line(key_node))
+    if [key for key, _, _ in items] != ["accounts"]:
+        raise _Fault(_line(items[0][1] if items else node))
+    entries = _sequence(items[0][2])
+    if not entries:
+        raise _Fault(_line(items[0][1]))
+    found: list[Account] = []
+    for entry in entries:
+        nodes: dict[str, Node] = {}
+        for key, entry_key, value in _mapping(entry, _line(entry)):
+            if key != named_by and key not in others:
+                raise _Fault(_line(entry_key))
+            nodes[key] = value
+        if named_by not in nodes:
+            raise _Fault(_line(entry))
+        name = _identifier(nodes[named_by], form)
+        if any(other.name == name for other in found):
+            raise _Fault(_line(nodes[named_by]))
+        found.append(
+            Account(
+                cloud=cloud,
+                name=name,
+                line=_line(entry),
+                regions=_region_names(nodes["regions"]) if "regions" in nodes else None,
+                profile=_text(nodes["profile"]) if "profile" in nodes else None,
+            )
+        )
+    return found
+
+
+def _identifier(node: Node, form: re.Pattern[str]) -> str:
+    """An account's identifier, as written: its text, not what YAML makes of it (an
+    AWS account id written without quotes is a number to YAML, and one that starts
+    with 0 an octal one)."""
+    if not isinstance(node, ScalarNode) or node.tag not in _WRITTEN:
+        raise _Fault(_line(node))
+    written = str(node.value)
+    if not form.match(written):
+        raise _Fault(_line(node))
+    return written
+
+
+def _region_names(node: Node) -> tuple[str, ...]:
+    """An account's ``regions``: the regions a take may read in it, each named once
+    (FR-002 as amended). An empty list restricts nothing and says so by being a
+    fault: no list is how every region is read."""
+    names = tuple(_text(item) for item in _sequence(node))
+    if not names or len(set(names)) != len(names) or not all(_REGION.match(n) for n in names):
+        raise _Fault(_line(node))
+    return names
 
 
 def _copy_to(node: Node) -> Path:
@@ -448,8 +525,7 @@ def _overlap(a: str | tuple[str, ...], b: str | tuple[str, ...]) -> bool:
 
 
 def _same_thing(first: Entry, second: Entry) -> bool:
-    """Whether two entries of one kind decide the same thing. An overlap that only a
-    take can show (a counted line beside single ones) is the rules' (T050, T061)."""
+    """Whether two entries of one kind decide the same thing."""
     a, b = first.fields, second.fields
     if first.kind == "allow":
         return a["call"] == b["call"]
@@ -462,17 +538,11 @@ def _same_thing(first: Entry, second: Entry) -> bool:
             return False
         if a["form"] == "resource":
             return a["resource"] == b["resource"]
-        if a["form"] == "take":
-            return (a["take"], a["all_with_reason"]) == (b["take"], b["all_with_reason"])
         return (a["call"], a["reason"]) == (b["call"], b["reason"]) and _overlap(
             a["regions"], b["regions"]
         )
     if first.kind == "confirm":
-        if a["form"] != b["form"]:
-            return False
-        if a["form"] == "resource":
-            return (a["take"], a["resource"]) == (b["take"], b["resource"])
-        return (a["take"], a["all_of_class"]) == (b["take"], b["all_of_class"])
+        return (a["take"], a["resource"]) == (b["take"], b["resource"])
     return False
 
 
@@ -590,8 +660,7 @@ UNCLASSIFIED = "unclassified"
 # The workspace a state file's record names, from its own record (records.py).
 _WORKSPACE = re.compile(r"workspaces\.(?P<name>[^\s]+)$")
 _BOOTSTRAP_BACKEND = 'generated/bootstrap/providers.tf backend "s3"'
-# The reasons a counted line may not name (decision B1).
-_NOT_COUNTED = frozenset({WOULD_BILL, *RESOURCE_REASONS})
+BOOTSTRAP_MAKES = "the bootstrap root makes it"
 _CONFIG = Path("cfg") / "_config.yml"
 
 
@@ -675,14 +744,22 @@ class Result:
     unread_lines: list[dict[str, Any]] = field(default_factory=list)
     resources: list[dict[str, Any]] = field(default_factory=list)
     # Beside the classified inventory: the changed resources, with the names of the
-    # six fields that changed; and, while any of them awaits confirmation, how many
-    # changed ones were and stay "not this configuration's", the count decision D6's
-    # line must state (0 when none awaits).
+    # six fields that changed.
     changed: dict[str, list[str]] = field(default_factory=dict)
-    not_ours_count: int = 0
 
     def counted_unread(self) -> int:
-        return sum(1 for line in self.unread if line["ref"] is None)
+        """The unread lines that ask for the operator and have no decision."""
+        return sum(1 for line in self.unread if line["ref"] is None and line["asks"])
+
+    def reported_unread(self) -> dict[str, int]:
+        """The unread lines that ask for nothing, counted by their reason (FR-004 as
+        amended): kept in the store, never printed."""
+        counts: dict[str, int] = {}
+        for mark, line in zip(self.unread, self.unread_lines, strict=True):
+            if not mark["asks"]:
+                reason = str(line.get("reason"))
+                counts[reason] = counts.get(reason, 0) + 1
+        return dict(sorted(counts.items()))
 
     def to_decide(self) -> list[dict[str, Any]]:
         """The classifications that await the operator: every one not settled, but
@@ -734,6 +811,12 @@ def _record_evidence(record_ref: str) -> str:
 
 def _made(resource: dict[str, Any]) -> bool:
     return str(resource.get("record_ref") or "").endswith("(made)")
+
+
+def _made_by_the_bootstrap(resource: dict[str, Any]) -> bool:
+    """Whether the record that names the resource as made is the bootstrap root's
+    state file: the root that makes what the configuration needs to run at all."""
+    return str(resource.get("record_ref") or "").startswith(f"state file {_BOOTSTRAP_BACKEND} ")
 
 
 def _marks(resource: dict[str, Any]) -> dict[str, str] | None:
@@ -895,6 +978,15 @@ def _base(
                 rule=1,
                 evidence=f"{record} ; needed: {need['needed']}",
             )
+        if _made_by_the_bootstrap(resource):
+            # FR-016: "the other parts its bootstrap root makes" (T122)
+            return _row(
+                key,
+                cls=FOUNDATION,
+                status=SETTLED,
+                rule=1,
+                evidence=f"{record} ; needed: {BOOTSTRAP_MAKES}",
+            )
         return _row(key, cls=RECORDED, status=SETTLED, rule=2, evidence=record)
     line = declared(resource, view)
     if line is not None:
@@ -1004,9 +1096,10 @@ def read_classified(store_dir: Path | str) -> Classified | None:
 
 class _Carry:
     """What a re-take takes over from the classified inventory (FR-015; research R9
-    "The acceptance flow"; decision D6): an unchanged resource keeps its class and
-    evidence; a changed one has the class the rules now give it, held as unconfirmed
-    until a ``confirm`` decision names it and the take."""
+    "The acceptance flow"): an unchanged resource keeps its class and evidence; a
+    changed one has the class the rules now give it, held as unconfirmed until a
+    ``confirm`` decision names it and the take, unless it was and stays "not this
+    configuration's"."""
 
     def __init__(self, view: TakeView, classified: Classified | None, decisions: Decisions) -> None:
         self.take = classified.take if classified is not None else None
@@ -1028,11 +1121,8 @@ class _Carry:
                 elif row.get("status") == SETTLED and isinstance(row.get("class"), str):
                     self.frozen[key] = row
         mine = [e for e in decisions.confirm if e.get("take") == view.id]
-        self.singles = {str(e.get("resource")): e for e in mine if e.get("form") == "resource"}
-        counted = [e for e in mine if e.get("form") == "all_of_class"]
-        self.counted: Entry | None = counted[0] if counted else None
+        self.singles = {str(e.get("resource")): e for e in mine}
         self.used: set[str] = set()
-        self.not_ours: set[str] = set()  # changed, and "not this configuration's" both times
 
     def carried(self, key: str) -> dict[str, Any] | None:
         row = self.frozen.get(key)
@@ -1044,17 +1134,13 @@ class _Carry:
         """A changed resource's row by the rules, held unless confirmed."""
         if key not in self.was or row["status"] != SETTLED or row["rule"] == RULE_DECISION:
             return row
-        confirmed = False
-        if self.was[key] == NOT_OURS and row["class"] == NOT_OURS:
-            self.not_ours.add(key)
-            if self.counted is not None:
-                self.used.add(self.counted.ref)
-                confirmed = True
         single = self.singles.get(key)
         if single is not None:
             self.used.add(single.ref)
-            confirmed = True
-        if confirmed:
+            return row
+        if self.was[key] == NOT_OURS and row["class"] == NOT_OURS:
+            # FR-015 as amended: it was and stays "not this configuration's"; the
+            # comparison names it, and nothing asks (T120)
             return row
         return _row(
             key,
@@ -1065,19 +1151,8 @@ class _Carry:
             proposed=row["class"],
         )
 
-    def check_count(self) -> None:
-        """Decision D6: the counted line is accepted only when its count is the number
-        of changed resources that were and stay "not this configuration's"."""
-        if self.counted is not None and self.counted.get("count") != len(self.not_ours):
-            raise Refusal(OPERATOR_EXIT, f"decisions.yaml does not read: line {self.counted.line}")
-
     def stale(self, decisions: Decisions) -> list[str]:
-        return [
-            entry.ref
-            for entry in decisions.confirm
-            if entry.ref not in self.used
-            and not (entry.get("form") == "all_of_class" and entry is self.counted)
-        ]
+        return [entry.ref for entry in decisions.confirm if entry.ref not in self.used]
 
 
 def _classify_all(
@@ -1151,29 +1226,45 @@ def _covers_call(entry: Entry, line: dict[str, Any]) -> bool:
     )
 
 
+@functools.cache
+def asking_calls(path: Path = ASKING_CALLS) -> frozenset[str]:
+    """The calls of the reviewed table ``data/asking-calls.yaml`` (FR-004 as amended):
+    the calls whose resources a record or a declaration can name, and the calls that
+    list their parts and leftovers."""
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, list) or not loaded:
+        raise ValueError("asking-calls.yaml: a list of calls")
+    calls: list[str] = []
+    for line in loaded:
+        if (
+            not isinstance(line, dict)
+            or set(line) != {"call", "why"}
+            or not isinstance(line["call"], str)
+            or line["why"] not in ("names", "parts")
+        ):
+            raise ValueError("asking-calls.yaml: a line that is not a call and its why")
+        calls.append(line["call"])
+    if len(set(calls)) != len(calls):
+        raise ValueError("asking-calls.yaml: a call twice")
+    return frozenset(calls)
+
+
+def asks(line: dict[str, Any], calls: Collection[str] | None = None) -> bool:
+    """Whether an unread line asks for the operator's decision (FR-004 as amended): a
+    call of the table; a state file that was not read; a recorded resource its call
+    did not find. A thing only a record names, and every other call, is reported."""
+    if "call" in line:
+        return str(line["call"]) in (asking_calls() if calls is None else calls)
+    return line.get("reason") != RECORD_ONLY
+
+
 def _apply_unread(view: TakeView, decisions: Decisions, stale: list[str]) -> list[dict[str, Any]]:
-    """For each unread line, the ``ref`` of the decision that covers it (decisions
-    C1a and B1); the decisions that cover nothing are stale."""
+    """For each unread line, the ``ref`` of the decision that covers it (decision
+    C1a), and whether it asks; the decisions that cover nothing are stale."""
     lines = view.unread
     refs: list[str | None] = [None] * len(lines)
     calls = [e for e in decisions.unread if e.get("form") == "call"]
     by_resource = [e for e in decisions.unread if e.get("form") == "resource"]
-    counted = [e for e in decisions.unread if e.get("form") == "take"]
-    for entry in counted:
-        if entry.get("take") != view.id:
-            continue
-        reason = entry.get("all_with_reason")
-        beside = [c for c in calls if c.get("reason") == reason]
-        if beside:
-            first, second = sorted([beside[0], entry], key=lambda e: e.line)
-            raise Refusal(
-                OPERATOR_EXIT, f"two decisions about the same thing: {first.ref} and {second.ref}"
-            )
-        mine = [
-            n for n, line in enumerate(lines) if "call" in line and line.get("reason") == reason
-        ]
-        if len(mine) != entry.get("count"):
-            raise Refusal(OPERATOR_EXIT, f"decisions.yaml does not read: line {entry.line}")
     used: set[str] = set()
     for n, line in enumerate(lines):
         if "call" in line:
@@ -1181,13 +1272,6 @@ def _apply_unread(view: TakeView, decisions: Decisions, stale: list[str]) -> lis
                 if _covers_call(entry, line):
                     refs[n] = entry.ref
                     break
-            else:
-                for entry in counted:
-                    if entry.get("take") == view.id and entry.get("all_with_reason") == line.get(
-                        "reason"
-                    ):
-                        refs[n] = entry.ref
-                        break
         elif "resource" in line:
             for entry in by_resource:
                 if entry.get("resource") == line.get("resource") and entry.get(
@@ -1197,13 +1281,68 @@ def _apply_unread(view: TakeView, decisions: Decisions, stale: list[str]) -> lis
                     break
         if refs[n] is not None:
             used.add(str(refs[n]))
-    for entry in decisions.unread:
-        if entry.get("form") == "take":
-            if entry.get("take") != view.id:
-                stale.append(entry.ref)
-        elif entry.ref not in used:
-            stale.append(entry.ref)
-    return [{"unread": n, "ref": ref} for n, ref in enumerate(refs)]
+    stale.extend(entry.ref for entry in decisions.unread if entry.ref not in used)
+    table = asking_calls()
+    return [
+        {"unread": n, "ref": ref, "asks": asks(line, table)}
+        for n, (ref, line) in enumerate(zip(refs, lines, strict=True))
+    ]
+
+
+def _on_the_list(row: dict[str, Any] | None) -> bool:
+    """Whether a classification puts its resource on the teardown list (FR-009)."""
+    if row is None or row["status"] != SETTLED:
+        return False
+    return row["class"] == RECORDED or (
+        row["class"] == UNRECORDED and row["teardown"] == TEARDOWN_VALUES[0]
+    )
+
+
+def _made_evidence(
+    resource: dict[str, Any], mark: str, parents: list[str], shown: Collection[str]
+) -> str | None:
+    """What shows that this configuration made a resource (FR-009): a record that
+    says so, this configuration's own mark, or its being a part of a resource that
+    is on the teardown list and is shown to have been made."""
+    if _made(resource):
+        return _record_evidence(str(resource["record_ref"]))
+    if _mark_state(resource, mark) == "ours":
+        return f"mark: {MARK_TAG} is this configuration's"
+    for parent in parents:
+        if parent in shown:
+            return f"part of {parent}, which is on the teardown list"
+    return None
+
+
+def _check_made(
+    view: TakeView, places: dict[str, Entry], classes: list[dict[str, Any]], mark: str
+) -> None:
+    """FR-009, SC-007; the operator, 2026-12-16: "We only control what we create." A
+    ``place`` that puts a resource on the teardown list (as recorded, or as
+    unrecorded and approved) is refused unless something shows this configuration
+    made the resource; what shows it is added to the row's evidence."""
+    rows = {str(row["resource"]): row for row in classes}
+    by_key = {str(r["key"]): r for r in view.resources}
+    decided = [key for key in places if _on_the_list(rows[key])]
+    # on the list by a rule, not by a decision: a record, or a part of such a one
+    shown = {key for key, row in rows.items() if _on_the_list(row) and key not in places}
+    found: dict[str, str] = {}
+    moved = True
+    while moved:
+        moved = False
+        for key in decided:
+            if key in found:
+                continue
+            resource = by_key[key]
+            made = _made_evidence(resource, mark, _parents(resource, by_key), shown)
+            if made is not None:
+                found[key] = made
+                shown.add(key)
+                moved = True
+    for key in decided:
+        if key not in found:
+            raise Refusal(OPERATOR_EXIT, NOT_MADE.format(ref=places[key].ref))
+        rows[key]["evidence"] = f"{rows[key]['evidence']} ; made: {found[key]}"
 
 
 def apply_rules(
@@ -1216,9 +1355,8 @@ def apply_rules(
 ) -> Result:
     """The seven rules and the operator's two files over one take, beside the
     classified inventory when one is given (and is another take). Makes no call.
-    Refuses (exit 9) when the mark check fails, when a counted line's count is not
-    the number it accepts, or when an unread one stands beside a call decision of
-    its reason."""
+    Refuses (exit 9) when the mark check fails, or when a decision approves for
+    teardown what nothing shows this configuration made."""
     _check_mark(view, mark)
     keys = {str(r["key"]) for r in view.resources}
     stale_decisions: list[str] = []
@@ -1241,7 +1379,7 @@ def apply_rules(
         classified = None  # the classified inventory itself carries nothing over
     carry = _Carry(view, classified, decisions)
     classes = _classify_all(view, shared, places, mark, carry)
-    carry.check_count()
+    _check_made(view, places, classes, mark)
     stale_decisions += carry.stale(decisions)
     stale_shared = [
         entry.ref
@@ -1260,11 +1398,6 @@ def apply_rules(
         unread_lines=list(view.unread),
         resources=list(view.resources),
         changed=carry.changed,
-        not_ours_count=(
-            len(carry.not_ours)
-            if any(r["resource"] in carry.not_ours and r["status"] == UNCONFIRMED for r in classes)
-            else 0
-        ),
     )
 
 
@@ -1312,7 +1445,7 @@ def to_decide(result: Result, urgent: list[dict[str, Any]], on: date) -> tuple[s
     seen_calls: dict[tuple[str, str], list[str]] = {}
     not_allowed: list[str] = []
     for mark, line in zip(result.unread, result.unread_lines, strict=True):
-        if mark["ref"] is not None:
+        if mark["ref"] is not None or not mark["asks"]:
             continue
         if "resource" in line and line.get("reason") == WOULD_BILL:
             # a state file the decisions do not allow to be read: no `unread` form
@@ -1362,31 +1495,6 @@ def to_decide(result: Result, urgent: list[dict[str, Any]], on: date) -> tuple[s
                 ],
             )
         )
-    waiting = sorted(
-        {
-            str(line["reason"])
-            for mark, line in zip(result.unread, result.unread_lines, strict=True)
-            if "call" in line and mark["ref"] is None and line.get("reason") not in _NOT_COUNTED
-        }
-    )
-    for reason in waiting:
-        count = sum(
-            1 for line in result.unread_lines if "call" in line and line.get("reason") == reason
-        )
-        unread.append(
-            (
-                {
-                    "ref": f"u-{take}-{len(unread) + 1:04d}",
-                    "take": take,
-                    "all_with_reason": reason,
-                    "count": count,
-                    "decision": "accept",
-                    "why": "",
-                    "on": on,
-                },
-                ["in place of the single entries of this reason above, not beside them"],
-            )
-        )
     by_key = {str(r["key"]): r for r in result.resources}
     place: list[tuple[dict[str, Any], list[str]]] = []
     confirm: list[tuple[dict[str, Any], list[str]]] = []
@@ -1422,26 +1530,9 @@ def to_decide(result: Result, urgent: list[dict[str, Any]], on: date) -> tuple[s
         notes = [f"evidence: {row['evidence']}"]
         notes.append(f"creator: {facts.get('creator')}; created: {facts.get('created')}")
         place.append((entry, notes))
-    if result.not_ours_count:
-        confirm.append(
-            (
-                {
-                    "ref": f"c-{take}-{len(confirm) + 1:04d}",
-                    "take": take,
-                    "all_of_class": NOT_OURS,
-                    "count": result.not_ours_count,
-                    "why": "",
-                    "on": on,
-                },
-                [
-                    f"in place of the single entries above of the changed resources that were "
-                    f"and stay {NOT_OURS} (decision D6)"
-                ],
-            )
-        )
     noted: list[tuple[dict[str, Any], list[str]]] = []
     for finding in urgent:
-        if finding.get("decision") is not None:
+        if finding.get("decision") is not None or not finding.get("asks", True):
             continue
         noted.append(
             (
@@ -1495,6 +1586,7 @@ def write_run(
     if not isinstance(findings, dict):
         findings = {}
     findings["stale"] = result.stale
+    findings["reported_unread"] = result.reported_unread()
     found = st.write(findings_file, json.dumps(findings, indent=2, sort_keys=True) + "\n")
     return {"classes": classes, "to_decide": path, "findings": found}
 

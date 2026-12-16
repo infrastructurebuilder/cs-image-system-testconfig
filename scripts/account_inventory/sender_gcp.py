@@ -13,6 +13,14 @@ to Google's sign-in service, which is not a call to the project: the sender has 
 to send it, it is not written, and with ``google-auth``'s own credential file it is a
 named limit of the proof (research R13).
 
+Which sign-in (T112): the access token in ``GOOGLE_OAUTH_ACCESS_TOKEN`` when the
+environment has that variable, else ``google-auth``'s default sign-in. The token is the
+operator's own (``gcloud auth print-access-token``) and is used as it stands: nothing
+renews it, so with it not even the token refresh is made, and the script's only
+requests to Google are its GETs. The variable set and blank is no sign-in at all: the
+command that was to make the token failed, and the default sign-in is not read in its
+place.
+
 A URL is built from the pinned API description of the call (its ``rootUrl``,
 ``servicePath`` and ``path``): the project fills ``project``, ``projectId`` and a
 ``parent`` or ``name`` of ``projects/<project>``; a location (``-`` for every one, where
@@ -24,6 +32,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import re
 import threading
 from collections.abc import Callable, Mapping
@@ -43,6 +52,9 @@ from account_inventory.sender_aws import (
 )
 
 GET = "get"
+TOKEN_VARIABLE = "GOOGLE_OAUTH_ACCESS_TOKEN"
+TOKEN_SIGN_IN = f"the token in {TOKEN_VARIABLE}"
+DEFAULT_SIGN_IN = "the application-default sign-in"
 EVERY_PAGE = frozenset({"resources", "scoped", "tags"})
 _CREATED = ("creationTimestamp", "createTime", "timeCreated", "createdAt")
 _PROJECT_PARAMETERS = ("project", "projectId", "projectsId")
@@ -182,6 +194,12 @@ class GcpSender:
         self.clock = clock
         self.sleep = sleep
         self._lock = threading.Lock()
+
+    @property
+    def sign_in(self) -> str | None:
+        """Which sign-in the transport reads with, when the transport says (T112)."""
+        named = getattr(self.transport, "sign_in", None)
+        return named if isinstance(named, str) and named else None
 
     def request(
         self,
@@ -388,20 +406,38 @@ class GcpSender:
 
 
 class AuthTransport:
-    """The real transport: ``google-auth``'s default sign-in, read fresh each time one
-    is made, behind a ``get`` and nothing else."""
+    """The real transport, behind a ``get`` and nothing else. Its sign-in is read fresh
+    each time one is made: the access token in ``GOOGLE_OAUTH_ACCESS_TOKEN`` when the
+    environment has that variable (T112), else ``google-auth``'s default sign-in.
+
+    The token is used as it stands. Nothing renews it: ``google-auth`` has nothing to
+    renew it with, so no request is made to Google's sign-in service, and when Google
+    stops taking the token the answer is the ``RefreshError`` an ended sign-in gives.
+    The variable set and blank is ``CloudError("NoToken")``, never the default sign-in:
+    whatever was to make the token failed, and reading with another sign-in would hide
+    it. ``SCOPES`` is asked of the default sign-in only; a token carries its own."""
 
     SCOPES = ("https://www.googleapis.com/auth/cloud-platform.read-only",)
 
-    def __init__(self, timeout: float = 60.0) -> None:
+    def __init__(self, timeout: float = 60.0, environ: Mapping[str, str] | None = None) -> None:
         import google.auth
         from google.auth.exceptions import DefaultCredentialsError, RefreshError
         from google.auth.transport.requests import AuthorizedSession
+        from google.oauth2.credentials import Credentials
 
-        try:
-            credentials, _ = google.auth.default(scopes=list(self.SCOPES))
-        except DefaultCredentialsError as missing:
-            raise CloudError("DefaultCredentialsError") from missing
+        given = (os.environ if environ is None else environ).get(TOKEN_VARIABLE)
+        credentials: Any
+        if given is not None:
+            if not given.strip():
+                raise CloudError("NoToken")
+            credentials = Credentials(token=given.strip())
+            self.sign_in = TOKEN_SIGN_IN
+        else:
+            try:
+                credentials, _ = google.auth.default(scopes=list(self.SCOPES))
+            except DefaultCredentialsError as missing:
+                raise CloudError("DefaultCredentialsError") from missing
+            self.sign_in = DEFAULT_SIGN_IN
         self._session = AuthorizedSession(credentials)
         self._refresh_error = RefreshError
         self._timeout = timeout

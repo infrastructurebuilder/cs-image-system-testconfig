@@ -63,6 +63,7 @@ OVERRIDE_KEYS = frozenset(
         "parameters",
         "identity",
         "global",
+        "location",
         "lists_what",
         "action",
         "why",
@@ -177,6 +178,7 @@ class Override:
     is_global: bool
     lists_what: str | None
     actions: tuple[str, ...]
+    location: str | None = None  # Google: the one location the call is sent to (T114)
 
 
 def read_overrides(path: Path, cloud: str) -> dict[str, Override]:
@@ -221,6 +223,12 @@ def read_overrides(path: Path, cloud: str) -> dict[str, Override]:
             _text(lists_what, what)
             if kind != "view":
                 raise ValueError(f"{what}: lists_what is for view alone")
+        location = line.get("location")
+        if location is not None:
+            if cloud != "gcp":
+                raise ValueError(f"{what}: location is for Google Cloud alone")
+            if not re.fullmatch(r"[a-z][a-z0-9-]*", _text(location, what)):
+                raise ValueError(f"{what}: location is one location's name")
         action = line.get("action")
         actions: tuple[str, ...] = ()
         if action is not None:
@@ -241,6 +249,7 @@ def read_overrides(path: Path, cloud: str) -> dict[str, Override]:
             is_global=is_global,
             lists_what=lists_what,
             actions=actions,
+            location=location,
         )
     return found
 
@@ -269,9 +278,7 @@ class WouldBill:
         """The single calls of ``cloud`` the ``bills`` list names: not a whole
         service (``<cloud>:<service>:*``) and not ``state-files``."""
         return {
-            call
-            for call in self.bills
-            if call.startswith(f"{cloud}:") and not call.endswith(":*")
+            call for call in self.bills if call.startswith(f"{cloud}:") and not call.endswith(":*")
         }
 
     def match(self, call: str) -> str | None:
@@ -663,8 +670,8 @@ def derive_aws(sources: Sources, *, offline: bool = False) -> list[dict[str, Any
 
         entry: dict[str, Any] = {"id": call}
         is_global = metadata.get("endpointPrefix") in global_prefixes
-        entry["scope"] = "global" if is_global or (line is not None and line.is_global) else (
-            "regional"
+        entry["scope"] = (
+            "global" if is_global or (line is not None and line.is_global) else ("regional")
         )
 
         paginator = paginators[sdk].get(op)
@@ -867,6 +874,13 @@ def derive_gcp(sources: Sources) -> list[dict[str, Any]]:
                 entry["lists_what"] = line.lists_what
             if line.is_global:
                 entry["scope"] = "global"
+            if line.location:
+                # The API refuses the wildcard `-` and has this one location (T114).
+                if entry["scope"] != "location":
+                    raise ValueError(
+                        f"{GCP_OVERRIDES}: location is for a call that takes a location: {call}"
+                    )
+                entry["location"] = line.location
         price = would_bill.match(call)
         if price is not None:
             entry["send"], entry["send_why"] = "would-bill", price

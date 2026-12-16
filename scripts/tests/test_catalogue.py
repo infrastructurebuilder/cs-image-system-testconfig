@@ -430,6 +430,80 @@ def test_gcp_scopes(gcp: dict[str, dict[str, Any]]) -> None:
     assert gcp["gcp:widgets.v1:widgets.projects.locations.widgets.list"]["scope"] == "location"
 
 
+# ------------------------------------------- Google Cloud: a call's one location (T114)
+
+WIDGETS = "gcp:widgets.v1:widgets.projects.locations.widgets.list"
+
+
+def _location_line(call: str, location: Any = "global") -> str:
+    return (
+        f"- call: {json.dumps(call)}\n"
+        f"  location: {json.dumps(location)}\n"
+        '  why: "a synthetic reason"\n'
+        f"  source: {json.dumps(SOURCE)}\n"
+        f"  read_on: {READ_ON}\n"
+    )
+
+
+def test_gcp_an_override_names_the_one_location_a_call_is_sent_to(tmp_path: Path) -> None:
+    # T114: an API that refuses the location wildcard and has one location alone
+    data = write_tables(tmp_path / "data", gcp_overrides=_location_line(WIDGETS))
+    entries = {e["id"]: e for e in catalogue.derive_gcp(sources_for(data))}
+    assert entries[WIDGETS]["location"] == "global"
+    assert entries[WIDGETS]["scope"] == "location"
+    assert entries[WIDGETS]["answer_kind"] == "resources"
+    others = [call for call, entry in entries.items() if call != WIDGETS and "location" in entry]
+    assert others == []
+
+
+@pytest.mark.parametrize(
+    ("call", "location", "because"),
+    [
+        ("gcp:machines.v1:machines.firewalls.list", "global", "the call takes no location"),
+        ("gcp:machines.v1:machines.subnetworks.list", "global", "the call takes a region"),
+        (WIDGETS, "-", "the wildcard is not a location"),
+        (WIDGETS, "", "no location is written"),
+        (WIDGETS, 7, "not a written text"),
+        (WIDGETS, "us east", "not one location's name"),
+    ],
+)
+def test_gcp_a_location_that_cannot_hold_is_refused(
+    tmp_path: Path, call: str, location: Any, because: str
+) -> None:
+    data = write_tables(tmp_path / "data", gcp_overrides=_location_line(call, location))
+    with pytest.raises(ValueError):
+        catalogue.derive_gcp(sources_for(data))
+
+
+def test_a_location_is_for_google_cloud_alone(tmp_path: Path) -> None:
+    line = _location_line(W + "ListWidgets")
+    data = write_tables(tmp_path / "data", aws_overrides=line)
+    with pytest.raises(ValueError):
+        catalogue.derive_aws(sources_for(data))
+
+
+# The calls the walk found refused with the wildcard and answering at `global`.
+ONLY_GLOBAL = {
+    "gcp:dataplex.v1:dataplex.projects.locations.dataDomains.list",
+    "gcp:iam.v1:iam.projects.locations.oauthClients.list",
+    "gcp:iam.v1:iam.projects.locations.workloadIdentityPools.list",
+    "gcp:logging.v2:logging.projects.locations.logScopes.list",
+    "gcp:networkmanagement.v1:networkmanagement.projects.locations.networkMonitoringProviders.list",
+}
+
+
+def test_the_calls_whose_api_has_only_the_location_global_are_sent_there() -> None:
+    # T114: the workload identity pools, a kind this configuration uses, were among
+    # them, and the take did not see the project's pools
+    committed = (COMMITTED / "gcp-catalogue.json").read_text(encoding="utf-8")
+    entries = {str(e["id"]): e for e in json.loads(committed)}
+    assert {call for call, entry in entries.items() if "location" in entry} == ONLY_GLOBAL
+    for call in ONLY_GLOBAL:
+        assert entries[call]["location"] == "global", call
+        assert entries[call]["scope"] == "location", call
+        assert entries[call]["send"] == "yes", call
+
+
 # --------------------------------------------------------- build, verify, same bytes
 
 
@@ -671,6 +745,14 @@ def test_the_answers_the_same_twice_test_found_moving_are_views() -> None:
     ):
         assert entries[call]["answer_kind"] == "view", call
         assert entries[call]["lists_what"], call
+
+
+def test_the_programs_visible_to_the_account_are_offerings() -> None:
+    # T110: AWS added a trusted access program in every region between two takes;
+    # the call lists what providers offer, not the account's resources
+    committed = (COMMITTED / "aws-catalogue.json").read_text(encoding="utf-8")
+    entries = {str(e["id"]): e for e in json.loads(committed)}
+    assert entries["aws:bedrock:ListTrustedAccessPrograms"]["answer_kind"] == "offerings"
 
 
 # T109: the kinds a take of the reference keyed by a digest of the whole item, as

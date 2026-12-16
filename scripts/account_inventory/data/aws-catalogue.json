@@ -1180,12 +1180,13 @@
     "items_at": "apps",
     "paging": "model",
     "proof": {
-      "actions": [],
-      "level": null
+      "actions": [
+        "appmonetization:ListApps"
+      ],
+      "level": "Read"
     },
     "scope": "regional",
-    "send": "not-proven",
-    "send_why": "the Service Authorization Reference has no action for it, and no override maps one",
+    "send": "yes",
     "sensitive": false
   },
   {
@@ -4105,7 +4106,7 @@
     "sensitive": false
   },
   {
-    "answer_kind": "resources",
+    "answer_kind": "offerings",
     "id": "aws:bedrock:ListTrustedAccessPrograms",
     "items_at": "programSummaries",
     "paging": "model",
@@ -4118,7 +4119,8 @@
     },
     "scope": "regional",
     "send": "yes",
-    "sensitive": false
+    "sensitive": false,
+    "why": "it lists the trusted access programs visible to the account, which providers offer; AWS added one in every region between two takes (T110: found by the same-twice test, 2026-12-14)"
   },
   {
     "answer_kind": "resources",
@@ -16201,12 +16203,13 @@
     "items_at": "agreementAcceptances",
     "paging": "model",
     "proof": {
-      "actions": [],
-      "level": null
+      "actions": [
+        "end-user-messaging:ListAgreementAcceptances"
+      ],
+      "level": "List"
     },
     "scope": "regional",
-    "send": "not-proven",
-    "send_why": "the Service Authorization Reference has no action for it, and no override maps one",
+    "send": "yes",
     "sensitive": true
   },
   {
@@ -16215,12 +16218,13 @@
     "items_at": "agreements",
     "paging": "model",
     "proof": {
-      "actions": [],
-      "level": null
+      "actions": [
+        "end-user-messaging:ListAgreements"
+      ],
+      "level": "List"
     },
     "scope": "regional",
-    "send": "not-proven",
-    "send_why": "the Service Authorization Reference has no action for it, and no override maps one",
+    "send": "yes",
     "sensitive": true
   },
   {

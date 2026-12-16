@@ -1,0 +1,75 @@
+# The listing calls whose unread outcomes ask for the operator's decision (task
+# T119; specification 002, FR-004 as amended on 2026-12-16; contracts/catalogue.md
+# "An entry of `asking-calls.yaml`"). Every other unread call is reported: the take
+# names it and counts it by its reason, and it asks for nothing.
+#
+# A call is here for one of two reasons:
+#
+#   names   a record or a declaration of this configuration can name a resource the
+#           call lists: `records.py`'s three tables (the fields of `meta-state/`, the
+#           Terraform types of a state file, the fields of the declarations);
+#   parts   the call lists the parts or the leftovers of such a kind, or the tags by
+#           which a leftover is known: `parents.yaml`'s kinds, the snapshots and
+#           backups a bake or a storage leaves behind, and the tags call.
+#
+# The tests hold this table to the script: every call those tables, `parents.yaml`
+# and the tags call name is here, and every call here is in a committed catalogue.
+# A call added to one of them without a line here fails `just scripts/test`.
+- call: "aws:ec2:DescribeImages"
+  why: names    # a bake's machine image (meta-state/lineage.yaml; aws_ami)
+- call: "aws:ec2:DescribeInstances"
+  why: names    # an instance (meta-state/instance-state.yaml; aws_instance)
+- call: "aws:ec2:DescribeSecurityGroups"
+  why: names    # a security group made, or one the runtime declares
+- call: "aws:ec2:DescribeSubnets"
+  why: names    # the subnets a runtime declares
+- call: "aws:ec2:DescribeVolumes"
+  why: names    # a storage's volume (aws_ebs_volume)
+- call: "aws:ec2:DescribeVpcs"
+  why: names    # the network a runtime declares
+- call: "aws:efs:DescribeAccessPoints"
+  why: names    # aws_efs_access_point
+- call: "aws:efs:DescribeFileSystems"
+  why: names    # a storage's file system (aws_efs_file_system)
+- call: "aws:iam:ListInstanceProfiles"
+  why: names    # the bootstrap's instance profile; a runtime's session profile
+- call: "aws:iam:ListOpenIDConnectProviders"
+  why: names    # the provider CI signs in through
+- call: "aws:iam:ListRoles"
+  why: names    # the bootstrap's sign-in roles
+- call: "aws:s3:ListBuckets"
+  why: names    # a storage's bucket; the state bucket
+- call: "gcp:compute.v1:compute.disks.aggregatedList"
+  why: names    # google_compute_disk
+- call: "gcp:compute.v1:compute.firewalls.list"
+  why: names    # google_compute_firewall; a runtime's declared rules
+- call: "gcp:compute.v1:compute.images.list"
+  why: names    # a bake's image
+- call: "gcp:compute.v1:compute.instances.aggregatedList"
+  why: names    # google_compute_instance
+- call: "gcp:compute.v1:compute.networks.list"
+  why: names    # the network a runtime declares
+- call: "gcp:compute.v1:compute.subnetworks.aggregatedList"
+  why: names    # the subnetworks a runtime declares
+- call: "gcp:file.v1:file.projects.locations.instances.list"
+  why: names    # google_filestore_instance
+- call: "gcp:iam.v1:iam.projects.locations.workloadIdentityPools.list"
+  why: names    # the pool CI signs in through
+- call: "gcp:iam.v1:iam.projects.serviceAccounts.list"
+  why: names    # the bootstrap's accounts; a runtime's service account
+- call: "gcp:storage.v1:storage.buckets.list"
+  why: names    # a storage's bucket
+- call: "aws:ec2:DescribeNetworkInterfaces"
+  why: parts    # an instance's interface (parents.yaml)
+- call: "aws:ec2:DescribeSecurityGroupRules"
+  why: parts    # a security group's rules (parents.yaml)
+- call: "aws:ec2:DescribeSnapshots"
+  why: parts    # the disk behind an image (parents.yaml); what a bake leaves behind
+- call: "aws:resourcegroupstaggingapi:GetResources"
+  why: parts    # the tags call: the marks by which a leftover is known
+- call: "gcp:compute.v1:compute.machineImages.list"
+  why: parts    # what a bake can leave behind
+- call: "gcp:compute.v1:compute.snapshots.list"
+  why: parts    # what a disk or a bake can leave behind
+- call: "gcp:file.v1:file.projects.locations.backups.list"
+  why: parts    # what a file store can leave behind

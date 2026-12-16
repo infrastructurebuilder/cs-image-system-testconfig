@@ -249,6 +249,94 @@ def test_when_the_wait_runs_out_the_take_stops_session_lost() -> None:
     assert not any(c.outcome == "unread" for c in result.calls)
 
 
+def _unreached(call: str, region: str, code: str = "EndpointConnectionError") -> Listing:
+    return refused(call, region, code, None)
+
+
+def test_a_lost_network_is_waited_for_and_the_call_sent_again() -> None:
+    # T111: an endpoint not reached while the region's control name is not reached
+    # either is this machine's network; the sweep waits for it as for a session
+    sender = FakeSender(
+        {
+            ("aws:ec2:DescribeVolumes", "us-east-2"): [
+                _unreached("aws:ec2:DescribeVolumes", "us-east-2"),
+                ok("aws:ec2:DescribeVolumes", "us-east-2", 1),
+            ]
+        }
+    )
+    asked: list[str] = []
+    answers = iter([False, False, True])
+
+    def reachable(host: str) -> bool:
+        asked.append(host)
+        return next(answers)
+
+    s, clock, err = make(sender, reachable=reachable)
+    result = s.run([sweep.Task(VOLUMES, "us-east-2")], REGIONS)
+    line = by_pair(result)[("aws:ec2:DescribeVolumes", "us-east-2")]
+    assert line.outcome == "answered"
+    assert set(asked) == {"sts.us-east-2.amazonaws.com"}
+    assert clock.slept == [60, 60]  # tried once a minute
+    assert "waiting for the network: aws, 01 of 60 minutes" in err.getvalue()
+    assert "waiting for the network: aws, 02 of 60 minutes" in err.getvalue()
+    (pause,) = result.network_pauses
+    assert (pause["cloud"], pause["minutes"]) == ("aws", 2)
+    assert result.session_pauses == []
+    assert result.stopped is None
+
+
+def test_when_the_network_wait_runs_out_the_take_stops_network_lost() -> None:
+    sender = FakeSender(
+        {
+            ("aws:ec2:DescribeVolumes", "us-east-2"): [
+                _unreached("aws:ec2:DescribeVolumes", "us-east-2")
+            ]
+        }
+    )
+    s, clock, err = make(sender, reachable=lambda host: False, network_wait=4)
+    result = s.run([sweep.Task(VOLUMES, "us-east-2")], REGIONS)
+    assert result.stopped == "network lost"
+    assert len(clock.slept) == 4
+    assert "04 of 04 minutes" in err.getvalue()
+    # the call never becomes unread because of the loss
+    assert not any(c.outcome == "unread" for c in result.calls)
+
+
+def test_an_unreached_endpoint_with_the_network_up_is_not_waited_for() -> None:
+    # the control name reached: the cloud's answer, judged as before (research R5)
+    sender = FakeSender(
+        {
+            ("aws:ec2:DescribeVolumes", "us-east-2"): [
+                _unreached("aws:ec2:DescribeVolumes", "us-east-2")
+            ]
+        }
+    )
+    s, clock, _ = make(sender, reachable=lambda host: True, resolves=lambda host: True)
+    result = s.run([sweep.Task(VOLUMES, "us-east-2")], REGIONS)
+    assert result.network_pauses == []
+    assert clock.slept == []
+    assert by_pair(result)[("aws:ec2:DescribeVolumes", "us-east-2")].outcome == "unread"
+
+
+def test_a_global_call_and_a_google_call_ask_their_own_control_names() -> None:
+    asked: list[str] = []
+
+    def reachable(host: str) -> bool:
+        asked.append(host)
+        return True
+
+    aws = FakeSender({("aws:iam:ListRoles", "global"): [_unreached("aws:iam:ListRoles", "global")]})
+    a, _, _ = make(aws, reachable=reachable, resolves=lambda host: True)
+    a.run([sweep.Task(ROLES, "global")], REGIONS)
+    google = entry("gcp:compute.v1:compute.disks.list")
+    gcp = FakeSender(
+        {(google["id"], "us-east1"): [_unreached(google["id"], "us-east1", "ConnectionError")]}
+    )
+    g, _, _ = make(gcp, cloud="gcp", reachable=reachable, project_number="111111111111")
+    g.run([sweep.Task(google, "us-east1", where="us-east1")], {})
+    assert asked == ["sts.us-east-1.amazonaws.com", "www.googleapis.com"]
+
+
 def test_a_credentials_refusal_is_tried_once_more_when_the_probe_answers() -> None:
     sender = FakeSender(
         {
@@ -396,6 +484,66 @@ def test_google_asks_one_call_of_a_service_that_is_not_enabled() -> None:
     ]
     assert pairs[("gcp:compute.v1:compute.disks.aggregatedList", "global")].outcome == "answered"
     assert any("file.googleapis.com" in limit for limit in result.limits)
+
+
+def test_a_google_call_whose_api_has_one_location_is_sent_there_not_with_the_wildcard() -> None:
+    # T114: the catalogue entry names the location; every other location call keeps
+    # the wildcard, and both are one pair at `global`
+    pools = {
+        **entry("gcp:iam.v1:iam.projects.locations.workloadIdentityPools.list", scope="location"),
+        "location": "global",
+    }
+    shares = entry("gcp:file.v1:file.projects.locations.instances.list", scope="location")
+    tasks = sweep.gcp_tasks([pools, shares], ["us-east1"], ["us-east1-b"])
+    assert [(t.entry["id"], t.region, t.where) for t in tasks] == [
+        (pools["id"], "global", "global"),
+        (shares["id"], "global", "-"),
+    ]
+
+
+def test_a_service_that_is_not_enabled_names_the_project_by_its_id() -> None:
+    # T113: Google names the consumer by the id the request was counted against; the
+    # sweep tells the judge the project's id as well as its number
+    shares = entry("gcp:file.v1:file.projects.locations.instances.list", scope="location")
+    backups = entry("gcp:file.v1:file.projects.locations.backups.list", scope="location")
+    disabled = Listing(
+        call=backups["id"],
+        region="global",
+        answer_kind="resources",
+        error=CloudError("HTTP 403", 403),
+        cloud_answer={
+            "type": "http",
+            "status": 403,
+            "body": {
+                "error": {
+                    "status": "PERMISSION_DENIED",
+                    "details": [
+                        {
+                            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                            "reason": "SERVICE_DISABLED",
+                            "domain": "googleapis.com",
+                            "metadata": {"consumer": "projects/example-project"},
+                        }
+                    ],
+                }
+            },
+        },
+    )
+    for project_id, reason, outcome in (
+        ("example-project", "service-not-enabled", "answered-empty"),
+        (None, "quota-project", "unread"),
+    ):
+        sender = FakeSender({(backups["id"], "-"): [disabled]})
+        s, _, _ = make(sender, cloud="gcp", project_number="111111111111", project_id=project_id)
+        tasks = sweep.gcp_tasks([shares, backups], [], [])
+        left = sweep.gcp_disabled_first(s, tasks, set())
+        result = s.run(left, {"global": {"status": "on"}})
+        pairs = by_pair(result)
+        for call in (shares["id"], backups["id"]):
+            assert (pairs[(call, "global")].outcome, pairs[(call, "global")].reason) == (
+                outcome,
+                reason,
+            )
 
 
 def test_google_calls_in_places_not_read_are_unread_not_missing() -> None:
@@ -548,3 +696,34 @@ def test_belongs_to_and_bills_come_from_the_tables() -> None:
     assert out["vol-0123456789abcdef0"]["bills"] == "yes"
     assert out["ami-0123456789abcdef0"]["bills"] == "no"
     assert out["thing-1"]["bills"] == "unknown"  # a kind with no entry is unknown, never no
+
+
+def test_a_security_group_rule_belongs_to_its_group() -> None:
+    # FR-003, "its parent (if it is a part of another)"; T117, T122: the rule did not
+    # carry its group, so it never took its group's class. A group's identifier is its
+    # ARN and the rule names its GroupId: `named_by` says which field is meant
+    groups = "aws:ec2:DescribeSecurityGroups:SecurityGroups"
+    rules = "aws:ec2:DescribeSecurityGroupRules:SecurityGroupRules"
+
+    def group(region: str) -> dict[str, Any]:
+        arn = f"arn:aws:ec2:{region}:{ACCOUNT_ID}:security-group/sg-0123456789abcdef0"
+        return resource(AWS, region, groups, arn, other={"GroupId": "sg-0123456789abcdef0"})
+
+    def rule(region: str, identifier: str, group_id: str) -> dict[str, Any]:
+        arn = f"arn:aws:ec2:{region}:{ACCOUNT_ID}:security-group-rule/{identifier}"
+        return resource(AWS, region, rules, arn, other={"GroupId": group_id, "IsEgress": False})
+
+    here, elsewhere = group("us-east-2"), group("us-west-2")  # one id, two regions
+    mine = rule("us-east-2", "sgr-0123456789abcdef0", "sg-0123456789abcdef0")
+    theirs = rule("us-west-2", "sgr-0123456789abcdef1", "sg-0123456789abcdef0")
+    orphan = rule("us-east-2", "sgr-0fedcba9876543210", "sg-0000000000000000f")  # not listed
+    out = {
+        r["key"]: r
+        for r in sweep.assemble(
+            [here, elsewhere, mine, theirs, orphan], {}, parents=None, billing=None
+        )
+    }
+    assert out[mine["key"]]["belongs_to"] == here["key"]
+    assert out[theirs["key"]]["belongs_to"] == elsewhere["key"]  # its own region's group
+    assert out[orphan["key"]]["belongs_to"] is None
+    assert out[here["key"]]["belongs_to"] is None

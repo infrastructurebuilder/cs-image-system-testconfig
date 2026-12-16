@@ -41,3 +41,9 @@
   is this repository's own script (FR-007, settled by `/speckit-clarify`
   on 2026-12-11); how it reads each cloud, with only what is already
   switched on (FR-001), is the plan's.
+- Validated again on 2026-12-16, after the amendment "only resources
+  ask for a decision" was adopted and built, and the second one was
+  proposed: 16 of 16 items still pass. The amended requirements
+  (FR-002, FR-004, FR-009, FR-010, FR-012, FR-013, FR-015, SC-001,
+  SC-007) each say what can be tested; the proposed section is marked
+  not adopted and changes no requirement.

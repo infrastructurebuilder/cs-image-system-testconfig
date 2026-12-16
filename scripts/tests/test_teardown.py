@@ -3,7 +3,8 @@
 FR-009; data model "Class", "Classified inventory"; reading H. The list holds "every
 "recorded" resource, and the "unrecorded" ones whose decision says `teardown:
 approved`", each "with its key, kind, record and parent", and it is derived from the
-classified inventory "and from nothing else".
+classified inventory "and from nothing else". FR-009 as amended on 2026-12-16 (T116,
+T123): "the list gives, for each resource, the evidence that this system made it".
 
 What these cases ask of ``account_inventory.teardown`` (T057):
 
@@ -100,9 +101,24 @@ def test_the_list_holds_the_recorded_and_the_approved_unrecorded() -> None:
         "kind": VOLUMES,
         "record": "meta-state/lineage.yaml builds[0].build_id (made)",
         "parent": None,
+        "evidence": "record: meta-state/lineage.yaml builds[0].build_id",
     }
     assert second["parent"] == items[0]["key"]
     assert third["record"] is None
+
+
+def test_each_row_carries_the_evidence_its_class_was_given_on() -> None:
+    # FR-009 as amended: what shows that this configuration made the resource, as the
+    # classification wrote it (a record, a listed parent, the mark behind an approval)
+    items, rows = _inventory()
+    rows[1]["evidence"] = f"part of {items[0]['key']}, which is {RECORDED}"
+    rows[2]["evidence"] = (
+        "decision: decisions.yaml p-0001 of 2026-12-12 ; "
+        "made: mark: csis_config is this configuration's"
+    )
+    listed = teardown.derive(rows, items)
+    assert [e["evidence"] for e in listed] == [r["evidence"] for r in rows[:3]]
+    assert all(isinstance(e["evidence"], str) and e["evidence"] for e in listed)
 
 
 @pytest.mark.parametrize(

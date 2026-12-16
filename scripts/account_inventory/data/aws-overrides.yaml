@@ -312,6 +312,11 @@
   why: "default would list the prompt routers Amazon Bedrock provides; custom gives the account's own; promptRouterArn names each (T109: found keyed by a digest, 2026-12-14)"
   source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListPromptRouters"
   read_on: 2026-12-14
+- call: "aws:bedrock:ListTrustedAccessPrograms"
+  answer_kind: "offerings"
+  why: "it lists the trusted access programs visible to the account, which providers offer; AWS added one in every region between two takes (T110: found by the same-twice test, 2026-12-14)"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/bedrock-2023-04-20/ListTrustedAccessPrograms"
+  read_on: 2026-12-14
 - call: "aws:billing:ListBusinessSupportSubscriptionHistory"
   answer_kind: "history"
   why: "it lists the history of support subscription contracts"

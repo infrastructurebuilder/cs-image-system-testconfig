@@ -9,7 +9,8 @@ What these cases ask of ``account_inventory.compare`` (T043):
   keys), ``changed`` (each ``key`` and ``fields``: the six that differ, each with
   ``old`` and ``new``), ``moved`` (each ``key`` and ``fields``: names), ``settings``
   (the settings that differ, each with ``moved``), ``catalogue_moved`` (``yes`` or
-  ``no``), ``differences``.
+  ``no``), ``differences``; and ``regions_not_compared``, the regions a
+  restriction left out of either take (FR-015 as amended on 2026-12-16; T118).
 - ``compare.write(store, comparison, against=True)``: writes
   ``comparison-against-<older>.json`` into the newer take (``comparison.json`` with
   ``against=False``) through the store's one write function; gives the path.
@@ -120,6 +121,125 @@ def test_a_setting_that_differs_is_listed_with_moved(checkout: Path) -> None:
     assert result["settings"] == [
         {"call": "aws:ec2:GetEbsEncryptionByDefault", "region": "us-east-2", "moved": True}
     ]
+
+
+# ---------------------------------- over the regions both takes read (T118, T125)
+#
+# FR-015 as amended on 2026-12-16: "Two takes are compared over the regions both read
+# (FR-002): a resource in a region only one of them read is neither added nor
+# removed, and the comparison names those regions."
+
+HOSTS = "aws:ec2:DescribeHosts"
+BUCKETS = "aws:s3:ListBuckets"
+
+
+def _regions(*left_out: str) -> list[dict[str, Any]]:
+    aws, gcp = PLACES
+    rows: list[dict[str, Any]] = [
+        {"place": aws, "name": name, "status": "on", "status_source": "x", "zones": None}
+        for name in ("us-east-2", "us-west-2", "global")
+    ]
+    rows += [
+        {"place": gcp, "name": "global", "status": "on", "status_source": "x", "zones": None},
+        {"place": gcp, "name": "us-east1", "status": "on", "status_source": "x",
+         "zones": ["us-east1-b"]},
+        {"place": gcp, "name": "europe-west1", "status": "on", "status_source": "x",
+         "zones": ["europe-west1-b"]},
+    ]  # fmt: skip
+    for row in rows:
+        if row["name"] in left_out:
+            row["left_out"] = True
+    return rows
+
+
+def _call(call: str, region: str) -> dict[str, Any]:
+    return {"call": call, "region": region, "outcome": "answered", "reason": None}
+
+
+def _restricted_pair(checkout: Path) -> tuple[Path, Path, dict[str, dict[str, Any]]]:
+    """The older take read every region; the newer left out ``us-west-2`` and
+    ``europe-west1``."""
+    aws, gcp = PLACES
+    things = {
+        "kept": resource(aws, "us-east-2", f"{HOSTS}:Hosts", "h-0aaaaaaaaaaaaaaa1",
+                         seen_by=[HOSTS]),
+        "out": resource(aws, "us-west-2", f"{HOSTS}:Hosts", "h-0aaaaaaaaaaaaaaa2",
+                        seen_by=[HOSTS]),
+        # listed by a call that answers for every region at once: kept, wherever it sits
+        "bucket": resource(aws, "us-west-2", f"{BUCKETS}:Buckets", "example-bucket",
+                           seen_by=[BUCKETS]),
+        "zonal": resource(gcp, "europe-west1-b", "gcp:compute.v1:compute.disks.list:items",
+                          "disk-1", seen_by=["gcp:compute.v1:compute.disks.list"]),
+    }  # fmt: skip
+    s = store_of(checkout)
+    older = write_take(
+        s,
+        take_id=OLDER,
+        resources=list(things.values()),
+        regions=_regions(),
+        calls=[
+            _call(HOSTS, "us-east-2"),
+            _call(HOSTS, "us-west-2"),
+            _call(BUCKETS, "global"),
+            _call("gcp:compute.v1:compute.disks.list", "europe-west1-b"),
+        ],
+        settings=[
+            {"call": "aws:ec2:GetEbsEncryptionByDefault", "region": region, "answer": {"x": 1}}
+            for region in ("us-east-2", "us-west-2")
+        ],
+    )
+    newer = write_take(
+        s,
+        take_id=NEWER,
+        resources=[things["kept"]],
+        regions=_regions("us-west-2", "europe-west1"),
+        calls=[_call(HOSTS, "us-east-2"), _call(BUCKETS, "global")],
+        settings=[
+            {"call": "aws:ec2:GetEbsEncryptionByDefault", "region": "us-east-2", "answer": {"x": 1}}
+        ],
+        take={"restriction": {"places": {aws: ["us-east-2"], gcp: ["us-east1"]}}},
+    )
+    return newer, older, things
+
+
+def test_a_resource_in_a_region_one_take_left_out_is_neither_added_nor_removed(
+    checkout: Path,
+) -> None:
+    newer, older, things = _restricted_pair(checkout)
+    result = compare.compare_takes(newer, older)
+    # the bucket was listed by a call the newer take made for every region: it is gone
+    assert result["removed"] == [things["bucket"]["key"]]
+    assert result["added"] == [] and result["changed"] == []
+    assert result["differences"] == 1
+    assert result["settings"] == []  # the setting of the region left out has not moved
+    aws, gcp = PLACES
+    assert result["regions_not_compared"] == [
+        {"place": aws, "region": "us-west-2", "left_out_by": "newer"},
+        {"place": gcp, "region": "europe-west1", "left_out_by": "newer"},
+    ]
+    # the other way round, what the unrestricted take holds there is not added
+    back = compare.compare_takes(older, newer)
+    assert back["added"] == [things["bucket"]["key"]] and back["removed"] == []
+    assert back["settings"] == []
+    assert [r["left_out_by"] for r in back["regions_not_compared"]] == ["older", "older"]
+
+
+def test_two_unrestricted_takes_are_compared_as_before(checkout: Path) -> None:
+    newer, older = _pair(checkout, synthetic_resources()[1:])
+    result = compare.compare_takes(newer, older)
+    assert result["regions_not_compared"] == []
+    assert result["removed"] == [synthetic_resources()[0]["key"]]
+
+
+def test_a_region_both_takes_left_out_is_named_once(checkout: Path) -> None:
+    s = store_of(checkout)
+    older = write_take(s, take_id=OLDER, resources=[], regions=_regions("us-west-2"))
+    newer = write_take(s, take_id=NEWER, resources=[], regions=_regions("us-west-2"))
+    result = compare.compare_takes(newer, older)
+    assert result["regions_not_compared"] == [
+        {"place": PLACES[0], "region": "us-west-2", "left_out_by": "both"}
+    ]
+    assert result["differences"] == 0
 
 
 def test_catalogue_moved_says_whether_the_catalogues_differ(checkout: Path) -> None:

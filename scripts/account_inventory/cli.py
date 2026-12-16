@@ -59,6 +59,7 @@ from account_inventory import (
     urgent,
 )
 from account_inventory import places as places_module
+from account_inventory.classify import Account
 from account_inventory.places import Place
 from account_inventory.store import TAKE_ID, Refusal, Store
 
@@ -81,6 +82,15 @@ _OWN = Path(__file__).resolve().parent
 
 # ----------------------------------------------------------- the closed list
 
+# The one thing of a place a refusal may name: regions, each a name the operator wrote
+# under ``settings.<type>.accounts`` or a region the committed configuration declares
+# (T124). An account is never named: the refusal gives its entry's line (T130).
+_REGION_NAMES = r"[a-z][a-z0-9-]{0,62}(?:, [a-z][a-z0-9-]{0,62})*"
+_ACCOUNTS = "settings.{cloud}.accounts"
+NO_SUCH_ACCOUNT = _ACCOUNTS + " names an account the inventory does not read: line {line}"
+NO_SUCH_REGION = _ACCOUNTS + " names a region the account does not have: {names}"
+LEFT_OUT_DECLARED = _ACCOUNTS + " leaves out a declared region: {names}"
+RESTRICTED = "regions: restricted"
 REFUSALS: tuple[tuple[int, re.Pattern[str]], ...] = tuple(
     (code, re.compile(pattern))
     for code, pattern in (
@@ -105,6 +115,25 @@ REFUSALS: tuple[tuple[int, re.Pattern[str]], ...] = tuple(
             r" and [A-Za-z0-9][A-Za-z0-9._-]{0,63}",
         ),
         (9, r"no recorded resource carries the mark this script computed"),
+        (
+            9,
+            r"a decision approves for teardown what nothing shows this configuration made: "
+            r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}",
+        ),
+        (
+            9,
+            r"settings\.(?:aws|gcp)\.accounts names an account the inventory does not read: "
+            r"line [1-9][0-9]*",
+        ),
+        (
+            9,
+            r"settings\.(?:aws|gcp)\.accounts names a region the account does not have: "
+            + _REGION_NAMES,
+        ),
+        (
+            9,
+            r"settings\.(?:aws|gcp)\.accounts leaves out a declared region: " + _REGION_NAMES,
+        ),
         (2, r"the environment is missing; run: just scripts/init"),
     )
 )
@@ -197,8 +226,9 @@ def seven_counts(
 
     The four classes and ``unclassified`` are counted over the take's resources from
     its latest classification: a resource with no settled class is unclassified.
-    ``unread`` counts the take's unread outcomes that no decision covers, as the latest
-    classification's unread lines say (reading AC), else as ``unread.jsonl`` says.
+    ``unread`` counts the take's unread outcomes that ask for the operator (FR-004 as
+    amended on 2026-12-16) and that no decision covers, as the latest classification's
+    unread lines say (reading AC), else as ``unread.jsonl`` says.
     ``take_dir``
     names another take than the latest (``compare --take``); ``differences`` is a
     comparison's own number (``compare``).
@@ -235,10 +265,16 @@ def _six(take_dir: Path, rows_all: list[dict[str, Any]]) -> list[str]:
             counts[cls] += 1
     marks = [r for r in rows_all if "unread" in r]
     if marks:
-        # reading AC: the latest run of the rules says which decision covers each line
-        unread = sum(1 for row in marks if not row.get("ref"))
+        # reading AC: the latest run of the rules says which decision covers each line,
+        # and whether the line asks for one (FR-004 as amended; a line written before
+        # the amendment asks)
+        unread = sum(1 for row in marks if not row.get("ref") and row.get("asks", True))
     else:
-        unread = sum(1 for row in _read_jsonl(take_dir / "unread.jsonl") if not row.get("ref"))
+        unread = sum(
+            1
+            for row in _read_jsonl(take_dir / "unread.jsonl")
+            if not row.get("ref") and classify.asks(row)
+        )
     values = [str(counts[cls]) for cls in _COUNTED_CLASSES]
     return [*values, str(unread), str(unclassified)]
 
@@ -331,6 +367,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     take = add("take")
     take.add_argument("--session-wait", type=_minutes, default=30)
+    take.add_argument("--network-wait", type=_minutes, default=60)
     take.add_argument("--workers", type=_workers, default=24)
 
     add("classify").add_argument("--take", type=_take_id)
@@ -613,8 +650,10 @@ class _Run:
     profiles: dict[str, tuple[str | None, str]] = field(default_factory=dict)
     signed_in_as: dict[str, str] = field(default_factory=dict)
     regions: list[dict[str, Any]] = field(default_factory=list)
+    restriction: dict[str, Any] = field(default_factory=dict)
     limits: list[str] = field(default_factory=list)
     session_pauses: list[dict[str, Any]] = field(default_factory=list)
+    network_pauses: list[dict[str, Any]] = field(default_factory=list)
     calls: list[dict[str, Any]] = field(default_factory=list)
     empty: list[dict[str, Any]] = field(default_factory=list)
     unread: list[dict[str, Any]] = field(default_factory=list)
@@ -690,6 +729,92 @@ def _read_where(run: _Run, place: Place, sender: Any, clouds: Clouds) -> _Where:
     return _Where(regions, zones, enabled or set(), unread)
 
 
+def _known_accounts(accounts: Iterable[Account], places: list[Place]) -> None:
+    """Each account of the settings is a place the inventory reads: the account or
+    the project ``bootstrap.yaml`` names and a runtime declares. Another is refused
+    (exit 9) by its entry's line, never by its name; the tree alone is read, so no
+    session is asked for and no call made (T130)."""
+    read = {place.id for place in places}
+    for account in accounts:
+        if account.place not in read:
+            raise Refusal(
+                REFUSED_OPERATOR,
+                NO_SUCH_ACCOUNT.format(cloud=account.cloud, line=account.line),
+            )
+
+
+def _profile(accounts: Iterable[Account], place: Place | None) -> str | None:
+    """The ``profile`` of the settings' entry that is ``place`` (decision D5; T134),
+    None when it has none or the place has no entry: the runtime's is used."""
+    if place is None:
+        return None
+    return next((a.profile for a in accounts if a.place == place.id and a.profile), None)
+
+
+def _restrict(
+    root: Path,
+    accounts: Iterable[Account],
+    places: list[Place],
+    wheres: Mapping[str, _Where],
+    limits: list[str],
+) -> dict[str, Any]:
+    """FR-002 as amended (T124, T130): each account's ``regions`` laid over what
+    step 5 read of its own place. Refuses (exit 9), naming the type and the regions,
+    the first account, in the file's order, whose list names a region the account
+    does not have or leaves out one a runtime of this configuration declares. An
+    account with no ``regions``, or with no entry, is read whole. Each region left
+    out is marked ``left_out`` and its zones are not read; gives ``take.json``'s
+    ``restriction``."""
+    listed = [account for account in accounts if account.regions is not None]
+    declared = places_module.declared_regions(root, places)
+    for account in listed:
+        where = wheres[account.place]
+        if where.places_unread is not None:
+            continue  # its regions were not read: the list cannot be checked
+        names = set(account.regions or ())
+        has = {str(r["name"]) for r in where.regions if r["name"] != "global"}
+        said = {"cloud": account.cloud}
+        if names - has:
+            raise Refusal(
+                REFUSED_OPERATOR,
+                NO_SUCH_REGION.format(names=", ".join(sorted(names - has)), **said),
+            )
+        if declared[account.place] - names:
+            raise Refusal(
+                REFUSED_OPERATOR,
+                LEFT_OUT_DECLARED.format(
+                    names=", ".join(sorted(declared[account.place] - names)), **said
+                ),
+            )
+    restricted_places: dict[str, list[str]] = {}
+    for account in listed:
+        setting = _ACCOUNTS.format(cloud=account.cloud)
+        where = wheres[account.place]
+        if where.places_unread is not None:
+            limits.append(
+                f"{setting} could not be laid over {account.place}: its regions were not read"
+            )
+            continue
+        names = set(account.regions or ())
+        left_out = 0
+        kept_zones: set[str] = set()
+        for region in where.regions:
+            if region["name"] == "global":
+                continue
+            if region["name"] in names:
+                kept_zones.update(str(z) for z in region.get("zones") or [])
+            else:
+                region["left_out"] = True
+                left_out += 1
+        where.zones = [z for z in where.zones if z in kept_zones]
+        restricted_places[account.place] = sorted(names)
+        limits.append(
+            f"the regions of {account.place} were restricted by {setting}: "
+            f"{len(names)} read, {left_out} left out, neither read nor unread"
+        )
+    return {"places": restricted_places} if restricted_places else {}
+
+
 def _sweep_place(
     run: _Run,
     place: Place,
@@ -705,7 +830,8 @@ def _sweep_place(
     AWS, the Tagging API's answers by region (whether read whole, and the marks by
     ARN); fills in the run."""
     aws_catalogue, gcp_catalogue = catalogues
-    by_name = {str(r["name"]): r for r in where.regions}
+    # a region the operator's restriction left out is neither read nor unread (T124)
+    by_name = {str(r["name"]): r for r in where.regions if not r.get("left_out")}
     sweeper = sweep.Sweep(
         cloud=place.cloud,
         sender=sender,
@@ -713,10 +839,12 @@ def _sweep_place(
         allowed=run.allowed,
         workers=args.workers,
         session_wait=args.session_wait,
+        network_wait=args.network_wait,
         clock=clouds.clock,
         sleep=clouds.sleep,
         stderr=sys.stderr,
         project_number=place.number,
+        project_id=place.name if place.cloud == "gcp" else None,
         endpoint_host=(
             (lambda service, region: sender_aws.endpoint_host(sender, service, region))
             if place.cloud == "aws"
@@ -746,6 +874,7 @@ def _sweep_place(
     run.unread.extend(swept.unread_lines())
     run.settings.extend(swept.settings)
     run.session_pauses.extend(swept.session_pauses)
+    run.network_pauses.extend(swept.network_pauses)
     run.limits.extend(swept.limits)
     if swept.stopped and not run.stopped:
         run.stopped = swept.stopped
@@ -790,6 +919,19 @@ def _urgent_line(take_dir: Path | None) -> str:
     return f"urgent: {urgent.counted([f for f in found['findings'] if isinstance(f, dict)])}"
 
 
+def restricted(take_dir: Path | None) -> bool:
+    """Whether the take's regions were restricted (``take.json``'s ``restriction``)."""
+    take = _read_json(take_dir / "take.json") if take_dir is not None else None
+    return isinstance(take, dict) and bool(take.get("restriction"))
+
+
+def _after_urgent(take_dir: Path | None) -> None:
+    """``regions: restricted``, the line that follows ``urgent:`` for a take whose
+    regions were restricted (FR-012, FR-013 as amended): it names no region."""
+    if restricted(take_dir):
+        print(RESTRICTED, file=sys.stderr)
+
+
 def _step_ten(
     st: Store,
     take_dir: Path,
@@ -805,7 +947,7 @@ def _step_ten(
     classified = classify.read_classified(st.path)
     result = classify.apply_rules(view, decisions, shared, mark=mark, classified=classified)
     table = urgent.read_rules()
-    findings = urgent.find(view, decisions, shared, table)
+    findings = urgent.mark(urgent.find(view, decisions, shared, table), result.classes)
     written = classify.write_run(st, take_dir, result, urgent=findings, on=on)
     details = st.write(
         take_dir / "urgent.json",
@@ -818,6 +960,7 @@ def _step_ten(
     print_seven_lines(st, take_dir)
     n = urgent.counted(findings)
     print(f"urgent: {n}", file=sys.stderr)
+    _after_urgent(take_dir)
     if n:
         print(f"urgent details: {_shown(details)}", file=sys.stderr)
     if classify.awaits(result, findings, on):
@@ -847,6 +990,9 @@ def _take(st: Store, args: argparse.Namespace) -> int:
     run = _Run(
         take_id=take_id, began=began, places=places_module.read_places(st.root), allowed=allowed
     )
+    # 1a. the accounts of the settings are places of this tree (exit 9), read from
+    # the tree alone, before a session is asked for
+    _known_accounts(decisions.settings.accounts, run.places)
     requests = _Requests()
     key: list[bytes] = [b""]
 
@@ -878,18 +1024,40 @@ def _take(st: Store, args: argparse.Namespace) -> int:
     for place in run.places:
         if place.cloud == "aws":
             run.profiles[place.id] = places_module.aws_profile(
-                place, decisions.settings.aws_profile
+                place, _profile(decisions.settings.accounts, place)
             )
         run.signed_in_as[place.id] = str(probe(place)())
     # 3. the workflow's runs (exit 3)
     ci_before = ci_guard.before(st.root, environ)
+    key_file = st.path / store.KEY
+
+    def read_key() -> bytes:
+        if not key_file.is_file():
+            return b""
+        return key_file.read_text(encoding="utf-8").strip().encode("ascii")
+
+    # 3a. when an account of the settings has its ``regions``, step 5 is made here,
+    # before the take is started, so that a list the take cannot follow starts no
+    # take (exit 9; FR-002 as amended)
+    early: dict[str, _Where] | None = None
+    if any(account.regions is not None for account in decisions.settings.accounts):
+        key[0] = read_key()
+        early = {
+            p.id: _read_where(
+                run,
+                p,
+                aws_sender(p, run.profiles[p.id][0]) if p.cloud == "aws" else gcp_sender(p),
+                clouds,
+            )
+            for p in run.places
+        }
+        run.restriction = _restrict(
+            st.root, decisions.settings.accounts, run.places, early, run.limits
+        )
     # 4. the take's directory, and its start
     directory = st.take(take_id)
     requests.open(st, directory / "requests.jsonl")
-    key_file = st.path / store.KEY
-    key[0] = (
-        key_file.read_text(encoding="utf-8").strip().encode("ascii") if key_file.is_file() else b""
-    )
+    key[0] = read_key()
     print(f"take: {_shown(directory)}", file=sys.stderr)
     ci_after: dict[str, Any] | None = None
     reason: str | None = None
@@ -900,7 +1068,7 @@ def _take(st: Store, args: argparse.Namespace) -> int:
             for p in run.places
         }
         # 5. the regions and their status, and the project's enabled services
-        wheres = {p.id: _read_where(run, p, senders[p.id], clouds) for p in run.places}
+        wheres = early or {p.id: _read_where(run, p, senders[p.id], clouds) for p in run.places}
         # 6. the records, the declarations and the state files the decisions allow
         aws_place = next((p for p in run.places if p.cloud == "aws"), None)
 
@@ -914,7 +1082,7 @@ def _take(st: Store, args: argparse.Namespace) -> int:
             run.places,
             new_sender=state_sender,
             allowed=catalogue.STATE_FILES in allowed,
-            profile_setting=decisions.settings.aws_profile,
+            profile_setting=_profile(decisions.settings.accounts, aws_place),
         )
         run.declarations = records.read_declarations(st.root, run.places, run.records)
         run.declarations["names"] = records.read_names(st.root)
@@ -995,7 +1163,7 @@ def _take(st: Store, args: argparse.Namespace) -> int:
                 if records.recheck(
                     run.records,
                     state_sender,
-                    profile_setting=decisions.settings.aws_profile,
+                    profile_setting=_profile(decisions.settings.accounts, aws_place),
                     wait=wait,
                     limits=run.limits,
                 ):
@@ -1065,7 +1233,11 @@ def _write_take(
         ],
         "allowed": sorted(run.allowed),
         "regions": run.regions,
+        # the places the settings' accounts restricted, each with the regions it
+        # was read in; null when every region was read (FR-002 as amended)
+        "restriction": run.restriction or None,
         "session_pauses": run.session_pauses,
+        "network_pauses": run.network_pauses,
         "access_keys_used": sorted(run.access_keys),
         "limits": run.limits,
         "took": took,
@@ -1104,11 +1276,13 @@ def _compare(st: Store, args: argparse.Namespace) -> int:
     if take_dir is None or older is None:
         print_seven_lines(st, take_dir)
         print(_urgent_line(take_dir), file=sys.stderr)
+        _after_urgent(take_dir)
         return DONE
     comparison = compare.compare_takes(take_dir, older)
     path = compare.write(st, comparison, against=bool(args.against))
     print_seven_lines(st, take_dir, int(comparison["differences"]))
     print(_urgent_line(take_dir), file=sys.stderr)
+    _after_urgent(take_dir)
     print(f"comparison: {_shown(path)}", file=sys.stderr)
     return DONE
 
@@ -1173,6 +1347,7 @@ def _accept(st: Store, args: argparse.Namespace) -> int:
             st.copy_outside(copy_to)  # decision D7: the pointer moved
     print_seven_lines(st, take_dir)
     print(_urgent_line(take_dir), file=sys.stderr)
+    _after_urgent(take_dir)
     return DONE
 
 
@@ -1216,9 +1391,10 @@ def _failed(reasons: list[str]) -> str:
 def _check(st: Store, _args: argparse.Namespace) -> int:
     """``check`` (contracts/cli.md; FR-013, Principle II): makes no call and writes
     nothing."""
-    _, values, line, reasons = _judge(st)
+    take_dir, values, line, reasons = _judge(st)
     _print_values(values)
     print(line, file=sys.stderr)
+    _after_urgent(take_dir)
     print(_failed(reasons) if reasons else CHECK_PASSED, file=sys.stderr)
     return CHECK_FAILED if reasons else DONE
 
@@ -1227,9 +1403,10 @@ def _teardown_list(st: Store, _args: argparse.Namespace) -> int:
     """``teardown-list`` (contracts/cli.md; FR-009): specification 001's list from
     the classified inventory alone, refused (exit 1, with the check's reasons)
     unless ``check`` would pass."""
-    _, values, line, reasons = _judge(st)
+    take_dir, values, line, reasons = _judge(st)
     _print_values(values)
     print(line, file=sys.stderr)
+    _after_urgent(take_dir)
     found = teardown.from_store(st.path)
     if reasons or found is None:
         print(_failed(reasons or ["no classified inventory"]), file=sys.stderr)

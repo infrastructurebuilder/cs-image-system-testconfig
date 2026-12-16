@@ -10,6 +10,11 @@ differ, with the old and new value of each; ``moved`` holds, apart, the resource
 other fields alone moved, by name, and never counts. A ``setting`` that differs is
 listed apart with ``moved``. ``differences`` is added + removed + changed.
 
+Two takes are compared over the regions both read (FR-015 as amended on 2026-12-16;
+T125): a resource, or a setting, that only one take holds is no difference when the
+other take's restriction left its region out and made no call that answers for every
+region for it. ``regions_not_compared`` names those regions.
+
 ``current(store_dir)`` is the take id ``classified/current`` names. ``accept`` makes a
 take the classified inventory: ``classified/<take-id>/`` (the frozen classification,
 and ``decisions.yaml`` and ``shared.yaml`` as they stood), one line more in
@@ -22,7 +27,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -86,15 +91,68 @@ def _moved_fields(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]:
     return sorted(names)
 
 
+Unseen = Callable[[Mapping[str, Any]], bool]
+
+
+def _never(_: Mapping[str, Any]) -> bool:
+    return False
+
+
+def left_out(take: Mapping[str, Any]) -> set[tuple[str, str]]:
+    """The regions a take's restriction left out, each with its place, and their
+    zones (``take.json``'s ``regions``, FR-002 as amended)."""
+    found: set[tuple[str, str]] = set()
+    for region in take.get("regions") or []:
+        if isinstance(region, Mapping) and region.get("left_out"):
+            place = str(region.get("place"))
+            found.add((place, str(region.get("name"))))
+            found.update((place, str(zone)) for zone in region.get("zones") or [])
+    return found
+
+
+def not_read_by(take: Mapping[str, Any], calls: Iterable[Mapping[str, Any]]) -> Unseen:
+    """Whether a take did not look where a resource or a setting is: its restriction
+    left the region out, and it made none of the thing's calls for every region at
+    once (what such a call lists is kept, wherever it sits)."""
+    out = left_out(take)
+    if not out:
+        return _never
+    everywhere = {str(c.get("call")) for c in calls if c.get("region") == "global"}
+    places = {place for place, _ in out}
+
+    def unseen(thing: Mapping[str, Any]) -> bool:
+        region = str(thing.get("region"))
+        place = thing.get("place")
+        if place is None:
+            # a setting names its call and its region; a region's name is one place's
+            if not any((p, region) in out for p in places):
+                return False
+            return str(thing.get("call")) not in everywhere
+        if (str(place), region) not in out:
+            return False
+        seen = thing.get("seen_by")
+        return not any(str(c) in everywhere for c in (seen if isinstance(seen, list) else []))
+
+    return unseen
+
+
 def compare_resources(
-    newer: Iterable[Mapping[str, Any]], older: Iterable[Mapping[str, Any]]
+    newer: Iterable[Mapping[str, Any]],
+    older: Iterable[Mapping[str, Any]],
+    *,
+    newer_unseen: Unseen = _never,
+    older_unseen: Unseen = _never,
 ) -> tuple[list[str], list[str], list[dict[str, Any]], list[dict[str, Any]]]:
     """``added``, ``removed``, ``changed`` and ``moved`` between two sets of
-    resources."""
+    resources. A resource only the newer holds is not added when ``older_unseen``
+    says the older take did not look there, and one only the older holds is not
+    removed when ``newer_unseen`` says so of the newer."""
     new_by_key = {str(r["key"]): r for r in newer}
     old_by_key = {str(r["key"]): r for r in older}
-    added = sorted(set(new_by_key) - set(old_by_key))
-    removed = sorted(set(old_by_key) - set(new_by_key))
+    added = sorted(k for k in set(new_by_key) - set(old_by_key) if not older_unseen(new_by_key[k]))
+    removed = sorted(
+        k for k in set(old_by_key) - set(new_by_key) if not newer_unseen(old_by_key[k])
+    )
     changed: list[dict[str, Any]] = []
     moved: list[dict[str, Any]] = []
     for key in sorted(set(new_by_key) & set(old_by_key)):
@@ -114,24 +172,65 @@ def compare_resources(
 
 
 def compare_settings(
-    newer: Iterable[Mapping[str, Any]], older: Iterable[Mapping[str, Any]]
+    newer: Iterable[Mapping[str, Any]],
+    older: Iterable[Mapping[str, Any]],
+    *,
+    newer_unseen: Unseen = _never,
+    older_unseen: Unseen = _never,
 ) -> list[dict[str, Any]]:
-    """The settings that differ between two takes, each with ``moved`` (reading Q)."""
+    """The settings that differ between two takes, each with ``moved`` (reading Q).
+    A setting only one take holds, in a region the other left out, has not moved."""
     new_by = {(str(s.get("call")), str(s.get("region"))): s.get("answer") for s in newer}
     old_by = {(str(s.get("call")), str(s.get("region"))): s.get("answer") for s in older}
+    found = []
+    for call, region in sorted(set(new_by) | set(old_by)):
+        if new_by.get((call, region)) == old_by.get((call, region)):
+            continue
+        setting = {"call": call, "region": region}
+        if (call, region) not in old_by and older_unseen(setting):
+            continue
+        if (call, region) not in new_by and newer_unseen(setting):
+            continue
+        found.append({"call": call, "region": region, "moved": True})
+    return found
+
+
+def _regions_not_compared(
+    newer: Mapping[str, Any], older: Mapping[str, Any]
+) -> list[dict[str, str]]:
+    """The regions one take's restriction, or both, left out; zones are not named."""
+
+    def regions(take: Mapping[str, Any]) -> set[tuple[str, str]]:
+        return {
+            (str(r.get("place")), str(r.get("name")))
+            for r in take.get("regions") or []
+            if isinstance(r, Mapping) and r.get("left_out")
+        }
+
+    new, old = regions(newer), regions(older)
     return [
-        {"call": call, "region": region, "moved": True}
-        for call, region in sorted(set(new_by) | set(old_by))
-        if new_by.get((call, region)) != old_by.get((call, region))
+        {
+            "place": place,
+            "region": name,
+            "left_out_by": "both"
+            if (place, name) in new & old
+            else ("newer" if (place, name) in new else "older"),
+        }
+        for place, name in sorted(new | old)
     ]
 
 
 def compare_takes(newer: Path, older: Path) -> dict[str, Any]:
-    """The Comparison of two take directories."""
-    added, removed, changed, moved = compare_resources(
-        _lines(newer / "resources.jsonl"), _lines(older / "resources.jsonl")
-    )
+    """The Comparison of two take directories, over the regions both read."""
     newer_take, older_take = _take(newer), _take(older)
+    newer_unseen = not_read_by(newer_take, _lines(newer / "calls.jsonl"))
+    older_unseen = not_read_by(older_take, _lines(older / "calls.jsonl"))
+    added, removed, changed, moved = compare_resources(
+        _lines(newer / "resources.jsonl"),
+        _lines(older / "resources.jsonl"),
+        newer_unseen=newer_unseen,
+        older_unseen=older_unseen,
+    )
     new_catalogue = (newer_take.get("versions") or {}).get("catalogue")
     old_catalogue = (older_take.get("versions") or {}).get("catalogue")
     return {
@@ -142,9 +241,13 @@ def compare_takes(newer: Path, older: Path) -> dict[str, Any]:
         "changed": changed,
         "moved": moved,
         "settings": compare_settings(
-            _lines(newer / "settings.jsonl"), _lines(older / "settings.jsonl")
+            _lines(newer / "settings.jsonl"),
+            _lines(older / "settings.jsonl"),
+            newer_unseen=newer_unseen,
+            older_unseen=older_unseen,
         ),
         "catalogue_moved": "yes" if new_catalogue != old_catalogue else "no",
+        "regions_not_compared": _regions_not_compared(newer_take, older_take),
         "differences": len(added) + len(removed) + len(changed),
     }
 

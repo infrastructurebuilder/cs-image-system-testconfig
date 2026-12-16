@@ -34,7 +34,7 @@ releases of its own, so the table has no "Released in".
 
 | # | Spec | Converged | Serves | Ends in | State | Needs first | Branch | Tasks | Pin | Last converge check |
 | ---: | --- | --- | --- | --- | --- | --- | --- | ---: | --- | --- |
-| 1 | [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md) | ❌ | operators; a plugin author and whoever releases the system (and, protected by it, the other work in the shared AWS account) | every resource in both places, in every region, listed and placed in one of five classes with its evidence, taken by one command of this repository's own that changes nothing and can be re-taken and compared, its check exiting 0 (nothing unread, unclassified, different or urgent), with the strict state query passing before and after | [in progress (95 of 109 tasks) 2026-12-14](#002-everything-in-the-aws-account-and-the-google-cloud-project-is-listed-and-classified-before-anything-is-torn-down) | nothing | `feature/002-inventory` | 109 |  | 2026-12-12 |
+| 1 | [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md) | ❌ | operators; a plugin author and whoever releases the system (and, protected by it, the other work in the shared AWS account) | every resource in both places, in every region, listed and placed in one of five classes with its evidence, taken by one command of this repository's own that changes nothing and can be re-taken and compared, its check exiting 0 (nothing unread, unclassified, different or urgent), with the strict state query passing before and after | [in progress (122 of 136 tasks) 2026-12-16](#002-everything-in-the-aws-account-and-the-google-cloud-project-is-listed-and-classified-before-anything-is-torn-down) | nothing | `feature/002-inventory` | 136 |  | 2026-12-12 |
 | 2 | [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md) | ❌ | operators; an adopting team; a plugin author and whoever releases the system | the old instances, images and storages gone through their recorded paths, the identity plan proposing no change before and after, and the smallest configuration (three runtimes, one AWS image chain, one standing instance) baked, released and logged into, with the strict state query and CI on `main` passing | [clarified 2026-12-11](#001-the-reference-configuration-starts-again-from-basics-with-okta-untouched-and-its-history-kept) | 002 (FR-000) | `feature/001-reset-reference-configuration` |  |  | never |
 
 ## Working on a specification
@@ -49,7 +49,7 @@ after the merge (the constitution, Development Workflow).
 
 ### [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md)
 
-- in progress (95 of 109 tasks) 2026-12-14
+- in progress (122 of 136 tasks) 2026-12-16
   - drafted 2026-12-11: the operator's words: "an inventory of both accounts", after answering "C" to 001's first clarify question the same day (an inventory of both accounts before the reset)
   - its two open questions answered the same day ("Q1: A, Q2: B"): every kind of resource in every region (FR-002); no part of the inventory committed, all of it kept in `_private/` (FR-008)
   - `/speckit-clarify` the same day, five questions answered "A, C, A, A, C": nothing switched on to read with, a kind only such a service could list is named unread (FR-001, FR-004); public records carry only the counts of this configuration's classes, "shared, kept", unread, unclassified and differences (FR-012); the command is this repository's own script, run on the operator's machine, never in CI, its check the acceptance (FR-007, FR-013); urgent findings as "urgent: N" with details in `_private/`, failing the check until the operator decides (FR-010); "shared, kept" from the configuration's declarations plus the operator's list in `_private/` (FR-014)
@@ -119,6 +119,96 @@ after the merge (the constitution, Development Workflow).
     54 kinds were so keyed; T109 (53 overrides lines: an identity of its
     own or its answer kind, two left as they are) added and done on the
     operator's word, "accept the T109 table"; the test is owed again
+  - in progress (96 of 110 tasks) 2026-12-14; with T109's catalogue a
+    take hit a loss of this machine's network and a third was made; no
+    key made from a digest moved; the proof passed on the third take;
+    T110 (`bedrock:ListTrustedAccessPrograms` an offering) added and
+    done on the operator's word, "T110, then retake"; the test is owed
+    again
+  - 2026-12-15: three takes with T110's catalogue differed only by
+    other work in one region; SC-001 met on the operator's word, "SC-001
+    met"
+  - in progress (97 of 111 tasks) 2026-12-15; T111 (a lost network
+    waited for up to 60 minutes, then the take unsettled, `network lost`)
+    added and done on the operator's word, "network option A but wait for
+    up to 60 minutes"
+  - in progress (98 of 112 tasks) 2026-12-15; the walk's decision step
+    found nearly all of Google Cloud unread: the application-default
+    sign-in of the operator's local machine acts as a service account
+    that reads almost nothing; T112 (Google Cloud read with the
+    operator's own access token, `GOOGLE_OAUTH_ACCESS_TOKEN`) added and
+    done on the operator's word, "read Google as me"
+  - in progress (100 of 114 tasks) 2026-12-15; the first take that read
+    Google Cloud showed two faults: every call of a service that is not
+    enabled was filed unread, because Google names the project by its
+    id where the script knew its number alone (T113), and five calls,
+    the workload identity pools among them, were sent with the location
+    wildcard to APIs that have only the location `global` (T114); both
+    added and done on the operator's word, "fix both Google faults,
+    then retake"
+  - 2026-12-16: at the walk's decision step the operator found the
+    process "too labor intensive and repetitive" and stopped the walk;
+    an amendment is proposed in the spec, not adopted, on the operator's
+    word, "narrow 002 to resources": only resources ask for a decision,
+    and unread calls and other work's findings are reported
+  - the same day the operator asked that a take's regions can be
+    restricted (every region when nothing is said, else only the
+    regions listed); added to the same proposal, not adopted
+  - the same day the operator said that nothing may be deleted, or
+    listed for deletion, that this system did not make ("We only
+    control what we create"); added to the proposal (FR-009, SC-007)
+  - the amendment adopted 2026-12-16, on the operator's word, "adopt
+    the amendment and build it", after four questions asked one at a
+    time: things only a record names are listed and need no entry; a
+    second amendment, cutting a take to the calls that ask, is to be
+    proposed and not built; the regions are a setting of the
+    operator's private decisions file, in force until removed; a list
+    that leaves out a declared region stops the take before it
+    starts, naming the region. Its tasks, T115 to T128, were added
+    ([tasks](002-account-inventory/tasks.md), 128)
+  - in progress (114 of 128 tasks) 2026-12-16; T115 to T128 done the
+    same day: an unread call asks only when a reviewed, committed
+    table of 29 calls names it, the rest is reported; urgent findings
+    count only on this configuration's, shared or unclassified
+    resources; the two counted decision forms are retired; a take's
+    regions can be restricted; an approval for teardown is refused
+    unless something shows this configuration made the resource;
+    what the bootstrap root makes is foundation; a security group
+    rule belongs to its group. On the latest take, classified again
+    with no call: recorded 70, foundation 16, unrecorded 42, shared
+    21, unread 0, unclassified 13, differences `-`. No take was made
+    with the amended script. The second amendment is proposed in the
+    spec, not adopted. The rest of the operator's walk (T075 to
+    T084), the merge and what follows it (T085 to T088) remain
+  - in progress (118 of 132 tasks) 2026-12-16; T129 to T132
+    added and done the same day, on the operator's correction of the
+    regions' setting ("The settings: element should have a type (gcp,
+    aws, azure, etc...) and an account configuraton including whatever
+    identifiers are needed for that cloud under that, and then a
+    "regions:" field under accounts"; of three forms shown, "Type,
+    then accounts"): the one flat list over both clouds is retired;
+    the settings name each account under the type of its cloud, by
+    the identifier that cloud needs, each with its own list of
+    regions; an entry for an account the inventory does not read is
+    refused before any call, by its line; an account with no list is
+    read whole. The seven counts are unchanged, and no take was made
+    ([tasks](002-account-inventory/tasks.md), 132)
+  - in progress (122 of 136 tasks) 2026-12-16; T133 to T136
+    added and done the same day, on the operator's word ("aws_profile:
+    should become a "profile" element under a given account"): the
+    AWS sign-in of decision D5 is named on its account's entry in the
+    settings, as `profile`, and the flat `settings.aws_profile` is
+    retired. The seven counts are unchanged, and no take was made
+    ([tasks](002-account-inventory/tasks.md), 136)
+  - 2026-12-16, in the walk, on the operator's word ("retake"): the
+    first take made with the amended script, a restricted one
+    (`regions: restricted`); settled in 12 minutes 24 seconds, with
+    no pause for a session or the network: recorded 76, foundation
+    16, unrecorded 42, shared 34, unread 0, unclassified 13,
+    differences `-`. Recorded and shared rose because a security
+    group rule now belongs to its group (T122). The operator's
+    decisions on what still asks, the acceptance and the rest of the
+    walk remain
 
 ### [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md)
 

@@ -6,8 +6,11 @@ R5; decision D5; reading W (tasks.md).
 - ``read_places(root)``: a place is one that ``bootstrap.yaml`` names in a wanted
   section **and** a runtime of ``cfg/runtime-builders.yml`` declares. The example
   accounts of the declarations are never places.
-- ``aws_profile(place, setting)``: the decisions file's ``settings.aws_profile`` when
-  set, else the profile the runtime declares. No identity is made for the inventory.
+- ``declared_regions(root, places)``: the regions the runtimes of each place
+  declare, which a restricted take may not leave out.
+- ``aws_profile(place, setting)``: the ``profile`` of the account's entry in the
+  decisions file's ``settings.aws.accounts`` when set, else the profile the runtime
+  declares. No identity is made for the inventory.
 - ``probe_aws`` and ``probe_gcp``: the start-of-take probes, also the probes of a
   paused sweep. Each asks a fresh sender (a fresh reading of the sign-in cache on
   disk). The script never signs in for the operator.
@@ -25,7 +28,7 @@ GET-only sender.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -167,10 +170,32 @@ def read_places(root: Path) -> list[Place]:
     return sorted(found, key=lambda p: p.id)
 
 
+def declared_regions(root: Path, places: Iterable[Place]) -> dict[str, set[str]]:
+    """For each place, the regions in which a runtime of this configuration is
+    declared (``cfg/runtime-builders.yml``): every runtime of the place's account or
+    project, not the first alone. A restricted take may not leave one of them out
+    (FR-002 as amended; T124)."""
+    builders = _read(root / "cfg" / "runtime-builders.yml") or {}
+    runtimes = builders.get("runtime_builders") or [] if isinstance(builders, Mapping) else []
+    found: dict[str, set[str]] = {}
+    for place in places:
+        kind, named_by = ("aws", "account_id") if place.cloud == "aws" else ("gcloud", "project_id")
+        found[place.id] = {
+            str(runtime["region"])
+            for runtime in runtimes
+            if isinstance(runtime, Mapping)
+            and runtime.get("type") == kind
+            and str(runtime.get(named_by)) == place.name
+            and runtime.get("region")
+        }
+    return found
+
+
 def aws_profile(place: Place, setting: str | None) -> tuple[str | None, str]:
-    """The AWS profile a take uses, and where it was named (decision D5)."""
+    """The AWS profile a take uses, and where it was named (decision D5): the
+    ``profile`` of the account's entry in the settings, else the runtime's."""
     if setting:
-        return setting, "settings.aws_profile"
+        return setting, "settings.aws.accounts"
     credentials = place.runtime.get("credentials") or {}
     profile = credentials.get("profile_name") if isinstance(credentials, Mapping) else None
     return (
@@ -197,7 +222,8 @@ def probe_gcp(new_getter: Callable[[], GcpGet], place: Place) -> str:
 
     Reading W: a Google sign-in belongs to a person or an account, not to a project;
     a 401 or a sign-in that cannot be read is no session, and a 403 on the declared
-    project is a sign-in to another account or project.
+    project is a sign-in to another account or project. The answer names which sign-in
+    read the project when the getter says (its ``sign_in``, T112), never whose it is.
     """
     try:
         getter = new_getter()
@@ -214,7 +240,9 @@ def probe_gcp(new_getter: Callable[[], GcpGet], place: Place) -> str:
         raise Refusal(7, NO_SESSION.format(cloud="gcp"))
     if status != 200:
         raise Refusal(7, ANOTHER.format(cloud="gcp"))
-    return f"a sign-in that reads {place.id}"
+    named = getattr(getter, "sign_in", None)
+    which = named if isinstance(named, str) and named else "a sign-in"
+    return f"{which} that reads {place.id}"
 
 
 def _all_pages(

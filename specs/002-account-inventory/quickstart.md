@@ -40,9 +40,28 @@ Three things to hold to for the whole walk:
 
 Your sign-ins: for AWS, a read-only sign-in you already have, named
 in box 7 (decision D5), or else the profile the runtime declares; for
-Google Cloud, your application-default sign-in. The script never signs
+Google Cloud, your own `gcloud` account's access token, which each
+take box makes with `gcloud auth print-access-token` and hands to the
+script in `GOOGLE_OAUTH_ACCESS_TOKEN` (T112). The script never signs
 in for you, and no new identity is made for it. If the AWS session ends during a
 take, the take waits for it to come back and then goes on (FR-018).
+
+About the Google token:
+
+- It is yours, so it reads what you can read. Without the variable
+  the script reads Google Cloud with your application-default
+  sign-in, which on a machine set up for this system may act as a
+  service account that can read almost nothing of the project: the
+  take then settles with most of Google Cloud unread.
+- It can also write, as you can. The script cannot: its Google sender
+  sends GET and nothing else, and every request it sends is written
+  in the take's `requests.jsonl`.
+- It lasts about an hour and is not renewed, so each take box makes a
+  new one. A take that outlives it waits for a session and ends
+  `take: unsettled: session lost`; run the box again.
+- The script never writes it to a file, and the box never shows it.
+  The take keeps only the words "the token in
+  GOOGLE_OAUTH_ACCESS_TOKEN".
 
 ## Before the first take
 
@@ -111,11 +130,14 @@ then run the box again.
 
 Note: `just preflight` probes the runtimes' own sign-ins. It does not
 probe the read-only AWS profile you name in box 7 (decision D5), nor
-your Google application-default sign-in. If either is missing or
-signed in to another account or project, the take's step 2 refuses
-with exit 7 (`refused: no session: …` or `refused: signed in to
-another account or project: …`) before anything is read; sign in and
-run the take again.
+the Google token the take boxes make from your own `gcloud` account.
+If either is missing or signed in to another account or project, the
+take's step 2 refuses with exit 7 (`refused: no session: …` or
+`refused: signed in to another account or project: …`) before
+anything is read; sign in and run the take again. For Google Cloud,
+`refused: no session: gcp` with an error from `gcloud` above it means
+`gcloud` could not make the token: sign in with `gcloud auth login`,
+then run the box again.
 
 ```sh
 # before the first take -- box 6 of 22 -- v1
@@ -150,8 +172,11 @@ Cost Explorer's calls ($0.01 each) are never recommended.
 
 **YOUR DECISION: which AWS sign-in.** If your AWS sign-in portal gives
 you a read-only permission set, put its profile's name in box 7's
-`AWS_RO_PROFILE` (decision D5). **Default: leave it empty**, and the
-runtime's profile is used, with the script's guards as the protection.
+`AWS_RO_PROFILE` (decision D5). The box writes it as the `profile`
+of the AWS account's entry in the settings (`settings.aws.accounts`),
+which is where it lives: a profile signs in to one account. **Default:
+leave it empty**, and the runtime's profile is used, with the script's
+guards as the protection.
 
 **YOUR DECISION: where the outside copy goes.** Box 7's `COPY_TO` is
 an absolute directory outside every repository that receives a copy
@@ -159,12 +184,14 @@ of your hand-written files after each change (decision D7). **Default:
 `$HOME/.local/share/csis-account-inventory`.**
 
 ```sh
-# your decisions before the first take -- box 7 of 22 -- v3
+# your decisions before the first take -- box 7 of 22 -- v4
 cd "$(git rev-parse --show-toplevel)"
 # YOUR DECISION D5: a read-only profile you already have; empty = the runtime's profile
 AWS_RO_PROFILE=""
 # YOUR DECISION D7: a directory outside every repository
 COPY_TO="$HOME/.local/share/csis-account-inventory"
+# the AWS account that profile signs in to: the one bootstrap.yaml names
+ACCOUNT_ID="$(awk '$1 == "aws:" {f=1} f && $1 == "account_id:" {gsub(/[^0-9]/, "", $2); print $2; exit}' bootstrap.yaml)"
 mkdir -p _private/account-inventory && chmod 700 _private/account-inventory
 mkdir -p "$COPY_TO" && chmod 700 "$COPY_TO"
 f=_private/account-inventory/decisions.yaml
@@ -173,7 +200,7 @@ cat > "$f" <<EOF
 version: 1
 settings:
   copy_to: "$COPY_TO"
-$( [ -n "$AWS_RO_PROFILE" ] && printf '  aws_profile: "%s"\n' "$AWS_RO_PROFILE" )
+$( [ -n "$AWS_RO_PROFILE" ] && printf '  aws:\n    accounts:\n      - account_id: "%s"\n        profile: "%s"\n' "$ACCOUNT_ID" "$AWS_RO_PROFILE" )
 allow:
   - ref: a-0001
     call: state-files
@@ -188,6 +215,50 @@ Check: the last line starts `.gitignore:25:_private`. That is git
 saying the file can never be committed. If the box prints nothing on
 its last line, stop: the store is not ignored, and the script would
 refuse too.
+
+**YOUR DECISION: which regions a take reads.** A take reads every
+region of the AWS account and of the Google Cloud project unless you
+restrict it (FR-002 as amended on 2026-12-16). You restrict one
+account at a time. Under `settings:` in
+`_private/account-inventory/decisions.yaml`, write the type of cloud
+(`aws` or `gcp`), under it `accounts:`, and under that one entry for
+the account: the identifier its cloud needs, and `regions:`, the
+regions you want read there:
+
+```yaml
+settings:
+  aws:
+    accounts:
+      - account_id: "<the AWS account's id, twelve digits>"
+        # profile: "<your read-only profile>", if box 7 wrote one: keep it
+        regions: ["<a region>", "<another region>"]
+  gcp:
+    accounts:
+      - project_id: "<the Google Cloud project's id>"
+        regions: ["<a region>"]
+```
+
+The account id is the `account_id` of `sections.aws` in
+`bootstrap.yaml`, and the project id the `project` of `sections.gcp`
+there. Write only the type you want to restrict: an account with no
+entry, or an entry with no `regions:`, is read whole, so restricting
+AWS does not restrict Google Cloud. An account is written once: if
+box 7 already wrote the AWS account's entry for your profile, add
+`regions:` to that entry and do not write a second one. The file is
+private and is never committed, so the real identifiers may be
+written in it.
+
+A list stays in force for every take until you remove it. In an
+account with a list, only the listed regions are read; what belongs
+to no region is always read. A region left out is neither read nor
+unread, and nothing asks you about it. The take is refused before it
+starts when an entry is for an account the inventory does not read
+(the refusal gives the entry's line), when a list names a region its
+account does not have, or when a list leaves out a region in which
+`cfg/` declares a runtime that names that account (these two name
+the regions). Every report of a restricted take says `regions:
+restricted`: its inventory is of the regions you chose, and not of
+the whole account. **Default: no entry; every region is read.**
 
 **YOUR DECISION: the shared things you already know.** If you know of
 shared resources the configuration does not name, they go in
@@ -210,19 +281,31 @@ Check: the last line starts `.gitignore:25:_private`.
 ## The first take
 
 ```sh
-# the first take -- box 9 of 22 -- v1
+# the first take -- box 9 of 22 -- v2
 # time: I don't know how long this will take. It makes about 39,000
 # calls to AWS and some thousands to Google Cloud. By arithmetic it
 # is somewhere between a quarter of an hour and two hours; this take
 # measures it, and its "took:" line is the estimate for every later
 # take. If your AWS session ends, it waits up to 30 minutes for it.
 cd "$(git rev-parse --show-toplevel)"
-scripts/inventory take
+GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)" \
+  scripts/inventory take
 ```
 
 Check: the seven count lines are printed, and among the lines after
-them is `take: settled`. Note the `took:` line.
+them is `take: settled`. Note the `took:` line. With a list of
+regions in the settings, the line `regions: restricted` is there
+too, and the take makes fewer calls than the figure above. How long
+it takes depends on your lists: the one restricted take made so far
+(2026-12-16) took 12 minutes 24 seconds.
 
+- `refused: settings.aws.accounts …` or `refused:
+  settings.gcp.accounts …`: an entry is for an account the inventory
+  does not read (the line gives the entry's line in
+  `decisions.yaml`), or a list names a region the account does not
+  have, or leaves out a region in which a runtime that names that
+  account is declared (the line names the regions). Mend the entry
+  in `decisions.yaml` and run the box again; no take was started.
 - `refused: a run of this repository's workflow is in progress`: CI
   is running. Wait for it to finish, then run the box again.
 - `take: unsettled: …`: this take cannot be used. Run the box again;
@@ -267,10 +350,11 @@ Take the inventory a second time, with nothing changed in between and
 no run of CI during either.
 
 ```sh
-# the same-twice test -- box 12 of 22 -- v1
+# the same-twice test -- box 12 of 22 -- v2
 # time: about what the first take's "took:" line said
 cd "$(git rev-parse --show-toplevel)"
-scripts/inventory take
+GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)" \
+  scripts/inventory take
 ```
 
 Check: `take: settled`.
@@ -310,31 +394,47 @@ scripts/inventory classify
 Check: the seven lines, then `urgent: N`, then `to decide:` with the
 path of a file. Open that file. It holds, ready to copy:
 
-- **each unread call** with its reason. **YOUR DECISION**, one call at
-  a time: `decision: accept` with your reason (the kind stays unread
-  and stops counting), or, for a `would-bill` call, an `allow` entry
-  (the next take makes it). For any reason but `would-bill`, one
-  ready-made line may instead accept every call left unread with that
-  reason, by stating their count (decision B1); a wrong count is
-  refused. **Default: accept** a refusal you cannot lift and a kind
-  that cannot hold anything of this configuration's; **allow** the
-  bucket listings; never allow Cost Explorer. `would-bill` calls are
-  always decided one at a time.
-- **each resource a record names that no call lists or that was not
-  found** (reasons `record-only` and `recorded-not-found`), and
-  **each state file not read** (`state-file-unread`), as an `unread`
-  entry naming the resource (decision C1a). Accepting a state file
-  means nothing it would have recorded counts as recorded: read again
-  if you can. **YOUR
+The file holds only what asks for your decision (amended on
+2026-12-16). An unread call asks only when it lists a kind that a
+record or a declaration of this configuration can name, or the parts
+and leftovers of such a kind (the committed table
+`scripts/account_inventory/data/asking-calls.yaml`). Every other
+unread call is reported and asks nothing: the take counts those by
+their reason in its `findings.json`, and the lines are in its
+`unread.jsonl`. You do not decide them.
+
+- **each unread call that asks**, with its reason. **YOUR DECISION**,
+  one call at a time: `decision: accept` with your reason (the kind
+  stays unread and stops counting), or, for a `would-bill` call, an
+  `allow` entry (the next take makes it). **Default: accept** a
+  refusal you cannot lift; **allow** the bucket listings; never
+  allow Cost Explorer.
+- **each resource a record names that was not found** (reason
+  `recorded-not-found`), and **each state file not read**
+  (`state-file-unread`), as an `unread` entry naming the resource
+  (decision C1a). Accepting a state file means nothing it would have
+  recorded counts as recorded: read again if you can. **YOUR
   DECISION**, one resource at a time: `decision: accept` with your
-  reason. There is no default: read each one.
+  reason. There is no default: read each one. A thing only a record
+  names, of a kind no call lists (`record-only`), is not here: it is
+  listed in the take and asks nothing.
 - **each resource the rules could only propose**, with the proposal
   and the evidence. **YOUR DECISION**, one resource at a time: its
   class, and for "this configuration's, unrecorded" whether
-  `teardown` is `approved`. **Default: `not approved`**; nothing
-  unrecorded is removed by specification 001 without your word.
-- **each urgent finding.** **YOUR DECISION**: `decision: noted`, with
-  what you did or whom you told. There is no default: read each one.
+  `teardown` is `approved`. `approved` puts the resource on the list
+  of what specification 001's reset would delete, and the script
+  refuses it (`refused: a decision approves for teardown what
+  nothing shows this configuration made`) unless the resource
+  carries this configuration's own mark or is a part of a resource
+  already on that list: only what this configuration made can be on
+  it (FR-009). **Default: `not approved`**; nothing unrecorded is
+  removed by specification 001 without your word, and neither answer
+  deletes anything here.
+- **each urgent finding that asks.** **YOUR DECISION**: `decision:
+  noted`, with what you did or whom you told. There is no default:
+  read each one. A finding on a resource that is "not this
+  configuration's" is kept in `urgent.json` and is not here: it is
+  another's to mend.
 - **shared things the configuration does not name**: add them to
   `shared.yaml`.
 
@@ -430,8 +530,10 @@ scripts/inventory teardown-list
 
 Check: the seven lines, and the path of the list under `_private/`.
 The list holds every resource "this configuration's, recorded" and
-the "unrecorded" ones you approved, and nothing else (FR-009). It is
-read on your local machine and has no committed copy.
+the "unrecorded" ones you approved, and nothing else (FR-009). Each
+row carries the evidence that this configuration made the resource;
+nothing is on the list without it (SC-007). Making the list deletes
+nothing. It is read on your local machine and has no committed copy.
 
 ## Later: the re-take before each destructive run of 001
 
@@ -440,10 +542,11 @@ run of specification 001, take the inventory again and see what
 changed (user story 3).
 
 ```sh
-# the re-take -- box 1 of 4 -- v1
+# the re-take -- box 1 of 4 -- v2
 # time: about what the first take's "took:" line said
 cd "$(git rev-parse --show-toplevel)"
-scripts/inventory take
+GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)" \
+  scripts/inventory take
 ```
 
 Check: `take: settled`, and the line `differences: N`. If N is 0 and
@@ -452,10 +555,12 @@ Check: `take: settled`, and the line `differences: N`. If N is 0 and
 Otherwise the `comparison:` and `to decide:` files say what is new,
 gone or changed. **YOUR DECISION**, for each: place each new
 resource; confirm each changed one, or place it again; decide each
-new unread call and urgent finding. (**YOUR DECISION D6** in the
-plan: whether changed resources of other work may be confirmed many
-at once; the default allows it for "not this configuration's" alone,
-with the count written out.)
+new unread call and urgent finding that asks. A changed resource
+that was "not this configuration's" and still is needs no
+confirmation and is not in the file (FR-015 as amended on
+2026-12-16; the counted line of decision D6 is retired). A take made
+with different lists of regions from the accepted one is compared
+over the regions both read; the comparison names the others.
 
 ```sh
 # the re-take -- box 2 of 4 -- v1
@@ -499,8 +604,8 @@ teardown-list` derives.
 | 9 | every listing call answered or was named unread; the take is settled | FR-002, FR-017, SC-001 |
 | 10 | the take wrote nothing in either place | FR-001, SC-004 |
 | 13 | two takes list the same resources | SC-001 |
-| 15 | every resource has one class and its evidence; nothing unread, nothing urgent without a decision | FR-004, FR-005, FR-010, SC-002, SC-003 |
+| 15 | every resource has one class and its evidence; nothing that asks is unread, or urgent, without a decision | FR-004, FR-005, FR-010, SC-002, SC-003 |
 | 17 | the classified inventory changes only on your word | FR-015 |
 | 18 | the acceptance | FR-013, SC-005 |
 | 21 | the only words that leave your local machine | FR-012 |
-| 22 | specification 001's list is derived from the inventory | FR-009 |
+| 22 | specification 001's list is derived from the inventory, and holds only what this configuration made | FR-009, SC-007 |

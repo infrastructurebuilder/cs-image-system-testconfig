@@ -2,15 +2,22 @@
 
 Data model "Decision", "The decisions file's settings", "The operator's list of shared
 things"; contracts/files.md "decisions.yaml" and "shared.yaml"; readings E and F. "The
-script reads the file and never writes it." The rules that use the entries are T055's;
-the counts of `all_with_reason` and `all_of_class` are T050's and T061's.
+script reads the file and never writes it." The rules that use the entries are T055's.
+The counted forms (`all_with_reason` and `count`; `all_of_class` and `count`) were
+retired by the amendment of 2026-12-16 and no longer read (T115, T120); the same
+amendment added the regions a take may read (T124), written since T129 as
+`settings.<type>.accounts`, each account with its own `regions`; since T133 an AWS
+account's entry also carries the sign-in, `profile`, which was `settings.aws_profile`.
 
 What these cases ask of ``account_inventory.classify`` (T016):
 
 - ``classify.read_decisions(path, *, would_bill=...)`` reads and checks
-  ``decisions.yaml`` and hands it back: ``settings`` (with ``aws_profile`` and
-  ``copy_to``, each None when absent) and one list for each kind of entry, ``allow``,
-  ``unread``, ``place``, ``confirm`` and ``urgent``, whose entries carry their ``ref``
+  ``decisions.yaml`` and hands it back: ``settings`` (with ``copy_to``, None when
+  absent, and ``accounts``, empty when no type is written, each with its ``cloud``,
+  its ``name``, its ``line``, its ``profile``, None when the entry names none, and
+  its ``regions``, None when the account is read whole) and one list for each kind of
+  entry, ``allow``, ``unread``, ``place``, ``confirm`` and ``urgent``, whose entries
+  carry their ``ref``
   (as an attribute or a key). ``would_bill`` is the would-bill list's call ids, which
   an ``allow`` entry may name beside ``state-files``.
 - ``classify.read_shared(path)`` reads and checks ``shared.yaml`` and hands back
@@ -36,7 +43,7 @@ import pytest
 import yaml
 
 from account_inventory import classify
-from tests.conftest import ACCOUNT_ID, MARKER_ID, PROFILE, git
+from tests.conftest import ACCOUNT_ID, MARKER_ID, PROFILE, PROJECT_ID, git
 
 ON = "2026-12-12"
 WOULD_BILL = (
@@ -153,6 +160,21 @@ def entry(ref: str, **fields: Any) -> Entry:
     return {"ref": ref, **fields, "why": "a synthetic reason", "on": ON}
 
 
+def accounts(cloud: str = "aws", *entries: Mapping[str, Any]) -> dict[str, Any]:
+    """``settings.<type>``: the type's ``accounts``, one entry by default."""
+    named_by = "account_id" if cloud == "aws" else "project_id"
+    name = ACCOUNT_ID if cloud == "aws" else PROJECT_ID
+    return {cloud: {"accounts": list(entries) or [{named_by: name}]}}
+
+
+def aws_account(**more: Any) -> dict[str, Any]:
+    return {"account_id": ACCOUNT_ID, **more}
+
+
+def gcp_account(**more: Any) -> dict[str, Any]:
+    return {"project_id": PROJECT_ID, **more}
+
+
 def allow(ref: str = "a-0001", call: str = "state-files") -> Entry:
     return entry(ref, call=call)
 
@@ -171,7 +193,8 @@ def unread_resource(
     return entry(ref, resource=resource, reason=reason, decision="accept", **more)
 
 
-def unread_take(ref: str = "u-0003", reason: str = "access-refused", **more: Any) -> Entry:
+def unread_counted(ref: str = "u-0003", reason: str = "access-refused", **more: Any) -> Entry:
+    """The counted form decision B1 gave ``unread``: retired on 2026-12-16 (T120)."""
     return entry(ref, take=TAKE, all_with_reason=reason, count=2, decision="accept", **more)
 
 
@@ -194,7 +217,8 @@ def confirm(ref: str = "c-0001", **more: Any) -> Entry:
     return entry(ref, **{k: v for k, v in fields.items() if v is not None})
 
 
-def confirm_all(ref: str = "c-0002", cls: str = "not this configuration's") -> Entry:
+def confirm_counted(ref: str = "c-0002", cls: str = "not this configuration's") -> Entry:
+    """The counted form decision D6 gave ``confirm``: retired on 2026-12-16 (T120)."""
     return entry(ref, take=TAKE, all_of_class=cls, count=3)
 
 
@@ -227,17 +251,20 @@ def test_a_whole_file_reads(tmp_path: Path, outside: Path) -> None:
                 unread_resource("u-0002", "record-only"),
                 unread_resource("u-0005", "recorded-not-found", MARKED),
                 unread_resource("u-0006", "state-file-unread", STATE_FILE),
-                unread_take("u-0003"),
             ],
             "place": [
                 place("p-0001"),
                 place("p-0002", "not this configuration's", MARKED),
                 place("p-0003", "shared, kept", STATE_FILE),
             ],
-            "confirm": [confirm("c-0001"), confirm_all("c-0002")],
+            "confirm": [confirm("c-0001"), confirm("c-0002", resource=MARKED)],
             "urgent": [urgent("g-0001"), urgent("g-0002", "billing-no-owner")],
         },
-        settings={"aws_profile": PROFILE, "copy_to": str(outside)},
+        settings={
+            "copy_to": str(outside),
+            **accounts("aws", aws_account(profile=PROFILE, regions=["us-east-2", "us-east-1"])),
+            **accounts("gcp", gcp_account(regions=["us-east1"])),
+        },
     )
     decisions = read(tmp_path, text)
     assert refs(field(decisions, "allow")) == ["a-0001", "a-0002"]
@@ -247,22 +274,78 @@ def test_a_whole_file_reads(tmp_path: Path, outside: Path) -> None:
         "u-0002",
         "u-0005",
         "u-0006",
-        "u-0003",
     ]
     assert refs(field(decisions, "place")) == ["p-0001", "p-0002", "p-0003"]
     assert refs(field(decisions, "confirm")) == ["c-0001", "c-0002"]
     assert refs(field(decisions, "urgent")) == ["g-0001", "g-0002"]
     settings = field(decisions, "settings")
-    assert field(settings, "aws_profile") == PROFILE
     assert str(field(settings, "copy_to")) == str(outside)
+    aws, gcp = field(settings, "accounts")
+    assert (field(aws, "cloud"), field(aws, "name")) == ("aws", ACCOUNT_ID)
+    assert field(aws, "regions") == ("us-east-2", "us-east-1")
+    # the operator, 2026-12-16: "aws_profile: should become a "profile" element under
+    # a given account"
+    assert field(aws, "profile") == PROFILE
+    assert (field(gcp, "cloud"), field(gcp, "name")) == ("gcp", PROJECT_ID)
+    assert field(gcp, "profile") is None
+    assert field(gcp, "regions") == ("us-east1",)
+    # each entry knows the line it was written on, which a refusal may name
+    lines = text.splitlines()
+    assert "aws:" in lines[field(aws, "line") - 1] and "gcp:" in lines[field(gcp, "line") - 1]
 
 
-def test_both_settings_are_optional(tmp_path: Path) -> None:
+def test_every_setting_is_optional(tmp_path: Path) -> None:
     decisions = read(tmp_path, render({"place": [place()]}))
     settings = field(decisions, "settings")
-    assert field(settings, "aws_profile") is None
     assert field(settings, "copy_to") is None
+    assert field(settings, "accounts") == ()  # no account: a take reads every region
     assert refs(field(decisions, "place")) == ["p-0001"]
+
+
+def test_an_account_with_no_regions_is_read_whole(tmp_path: Path) -> None:
+    # the operator, 2026-12-16: "The settings: element should have a type (gcp, aws,
+    # azure, etc...) and an account configuraton including whatever identifiers are
+    # needed for that cloud under that, and then a "regions:" field under accounts"
+    text = render(
+        settings={**accounts("aws"), **accounts("gcp", gcp_account(regions=["us-east1"]))}
+    )
+    aws, gcp = field(field(read(tmp_path, text), "settings"), "accounts")
+    assert field(aws, "regions") is None  # no list: every region of the account
+    assert field(aws, "profile") is None  # no profile: the runtime's is used
+    assert field(gcp, "regions") == ("us-east1",)
+
+
+def test_the_settings_are_read_as_the_operator_writes_them(tmp_path: Path) -> None:
+    # block style, each account on its own lines; an account id is twelve digits and
+    # is read as written, whether quoted or not: YAML alone would read the first of
+    # these as an octal number and the second as a whole number
+    text = (
+        "version: 1\n"
+        "settings:\n"
+        "  aws:\n"
+        "    accounts:\n"
+        "      - account_id: 012345670123\n"
+        '        regions: ["us-east-1", "us-east-2"]\n'
+        "      - account_id: 111122223333\n"
+        "        profile: example-readonly\n"
+        "  gcp:\n"
+        "    accounts:\n"
+        "      - project_id: example-project\n"
+        "        regions:\n"
+        "          - us-east1\n"
+    )
+    first, second, gcp = field(field(read(tmp_path, text), "settings"), "accounts")
+    assert (field(first, "name"), field(first, "line")) == ("012345670123", 5)
+    assert field(first, "regions") == ("us-east-1", "us-east-2")
+    assert (field(second, "name"), field(second, "line")) == ("111122223333", 7)
+    assert field(second, "regions") is None
+    assert (field(first, "profile"), field(second, "profile")) == (None, "example-readonly")
+    assert (field(gcp, "cloud"), field(gcp, "name"), field(gcp, "line")) == (
+        "gcp",
+        "example-project",
+        11,
+    )
+    assert field(gcp, "regions") == ("us-east1",)
 
 
 def test_a_file_of_its_version_alone_reads(tmp_path: Path) -> None:
@@ -293,7 +376,17 @@ REFUSED: dict[str, Callable[[Path], str]] = {
     "an entry without its why": lambda _: render({"urgent": [without(urgent(), "why")]}),
     "an entry without its on": lambda _: render({"confirm": [without(confirm(), "on")]}),
     "a ref twice": lambda _: render({"place": [place("x-0001")], "urgent": [urgent("x-0001")]}),
-    "settings with a ref": lambda _: render(settings={"ref": "s-0001", "aws_profile": PROFILE}),
+    "settings with a ref": lambda _: render(settings={"ref": "s-0001", **accounts("aws")}),
+    "the flat aws_profile of decision D5, retired": lambda _: render(
+        settings={"aws_profile": PROFILE}
+    ),
+    "a Google Cloud account with a profile": lambda _: render(
+        settings=accounts("gcp", gcp_account(profile=PROFILE))
+    ),
+    "a profile that is empty": lambda _: render(settings=accounts("aws", aws_account(profile=""))),
+    "a profile that is not a name": lambda _: render(
+        settings=accounts("aws", aws_account(profile=[PROFILE]))
+    ),
     "a sixth kind of entry": lambda _: render({"ignore": [entry("i-0001", resource=VOLUME)]}),
     "a file that is not YAML": lambda _: "version: 1\nplace:\n  - ref: [p-0001\n",
     "copy_to relative": lambda _: render(settings={"copy_to": "relative/copies"}),
@@ -317,24 +410,13 @@ REFUSED: dict[str, Callable[[Path], str]] = {
     "unread by resource for would-bill": lambda _: render(
         {"unread": [unread_resource(reason="would-bill")]}
     ),
-    "unread by count for would-bill": lambda _: render(
-        {"unread": [unread_take(reason="would-bill")]}
-    ),
-    "unread by count for record-only": lambda _: render(
-        {"unread": [unread_take(reason="record-only")]}
-    ),
-    "unread by count for recorded-not-found": lambda _: render(
-        {"unread": [unread_take(reason="recorded-not-found")]}
-    ),
-    "unread by count for state-file-unread": lambda _: render(
-        {"unread": [unread_take(reason="state-file-unread")]}
-    ),
-    "unread by count without its count": lambda _: render(
-        {"unread": [without(unread_take(), "count")]}
+    "the counted unread form, retired": lambda _: render({"unread": [unread_counted()]}),
+    "the counted unread form for would-bill": lambda _: render(
+        {"unread": [unread_counted(reason="would-bill")]}
     ),
     "unread mixing call and resource": lambda _: render({"unread": [unread_call(resource=VOLUME)]}),
-    "unread mixing all_with_reason and call": lambda _: render(
-        {"unread": [unread_take(call="aws:iam:ListRoles")]}
+    "the counted unread form beside a call": lambda _: render(
+        {"unread": [unread_counted(call="aws:iam:ListRoles")]}
     ),
     "unread by call without its regions": lambda _: render(
         {"unread": [without(unread_call(), "regions")]}
@@ -367,11 +449,63 @@ REFUSED: dict[str, Callable[[Path], str]] = {
         {"place": [place(teardown="yes")]}
     ),
     "confirm without its take": lambda _: render({"confirm": [confirm(take=None)]}),
-    "confirm all of a class other than not this configuration's": lambda _: render(
-        {"confirm": [confirm_all(cls="shared, kept")]}
+    "confirm without its resource": lambda _: render({"confirm": [confirm(resource=None)]}),
+    "the counted confirm form, retired": lambda _: render({"confirm": [confirm_counted()]}),
+    "the flat regions of T124, retired": lambda _: render(
+        settings={"regions": ["us-east-2", "us-east1"]}
     ),
-    "confirm all of a class without its count": lambda _: render(
-        {"confirm": [without(confirm_all(), "count")]}
+    "a type the inventory cannot read": lambda _: render(
+        settings={"azure": {"accounts": [{"subscription_id": "example"}]}}
+    ),
+    "a type that is not a mapping": lambda _: render(settings={"aws": [aws_account()]}),
+    "a type without its accounts": lambda _: render(settings={"aws": {}}),
+    "a type with a key that is not accounts": lambda _: render(
+        settings={"aws": {"accounts": [aws_account()], "regions": ["us-east-2"]}}
+    ),
+    "accounts that is not a list": lambda _: render(settings={"aws": {"accounts": aws_account()}}),
+    "accounts empty": lambda _: render(settings={"aws": {"accounts": []}}),
+    "an account that is not a mapping": lambda _: render(
+        settings={"aws": {"accounts": [ACCOUNT_ID]}}
+    ),
+    "an AWS account without its account_id": lambda _: render(
+        settings=accounts("aws", {"regions": ["us-east-2"]})
+    ),
+    "a Google Cloud account without its project_id": lambda _: render(
+        settings=accounts("gcp", {"regions": ["us-east1"]})
+    ),
+    "an AWS account named by a project_id": lambda _: render(
+        settings=accounts("aws", gcp_account())
+    ),
+    "a Google Cloud account named by an account_id": lambda _: render(
+        settings=accounts("gcp", aws_account())
+    ),
+    "an account with a key it does not have": lambda _: render(
+        settings=accounts("aws", aws_account(role="reader"))
+    ),
+    "an account_id that is not twelve digits": lambda _: render(
+        settings=accounts("aws", {"account_id": "1111-2222-3333"})
+    ),
+    "an account_id that is a list": lambda _: render(
+        settings=accounts("aws", {"account_id": [ACCOUNT_ID]})
+    ),
+    "a project_id no project has": lambda _: render(
+        settings=accounts("gcp", {"project_id": "Example Project"})
+    ),
+    "the same account twice": lambda _: render(
+        settings=accounts("aws", aws_account(regions=["us-east-2"]), aws_account())
+    ),
+    "regions that is not a list": lambda _: render(
+        settings=accounts("aws", aws_account(regions="us-east-2"))
+    ),
+    "regions empty": lambda _: render(settings=accounts("aws", aws_account(regions=[]))),
+    "regions naming one twice": lambda _: render(
+        settings=accounts("aws", aws_account(regions=["us-east-2", "us-east-2"]))
+    ),
+    "regions with a name no region has": lambda _: render(
+        settings=accounts("gcp", gcp_account(regions=["US-EAST1"]))
+    ),
+    "regions holding what is not a name": lambda _: render(
+        settings=accounts("aws", aws_account(regions=[["us-east-2"]]))
     ),
     "urgent with a rule that is not one of the two": lambda _: render(
         {"urgent": [urgent(rule="public-bucket")]}
@@ -531,11 +665,11 @@ def test_neither_file_is_ever_opened_for_writing(tmp_path: Path, outside: Path) 
 
 from datetime import date as _date  # noqa: E402
 
+from account_inventory import cli, records, sweep  # noqa: E402
 from account_inventory import store as store_module  # noqa: E402
 from tests.conftest import (  # noqa: E402
     CONFIG_ID,
     MARK_VALUE,
-    PROJECT_ID,
     STATE_BUCKET,
     TREE,
     resource,
@@ -580,6 +714,11 @@ EVIDENCE_FORMS = (
     r"name: equals (recorded|declared) [a-z ]+ \S+",
     r"part of \S+, which is (" + "|".join(map(re.escape, FIVE)) + r"|unclassified)",
     r"decision: decisions\.yaml \S+ of [0-9]{4}-[0-9]{2}-[0-9]{2}",
+    # FR-009 as amended on 2026-12-16: what shows this configuration made a resource
+    # a decision approves for teardown (T123)
+    r"made: record: \S.*",
+    r"made: mark: csis_config is this configuration's",
+    r"made: part of \S+, which is on the teardown list",
     re.escape(NOTHING) + r"(; a kind this system never makes)?",
     r"no record, name, declaration or list entry, and its marks were not readable"
     r"(; a kind this system never makes)?",
@@ -1193,73 +1332,254 @@ def test_an_accepted_state_file_makes_nothing_recorded(tmp_path: Path) -> None:
     assert row(result, volume)["class"] not in (RECORDED, FOUNDATION)
 
 
-def counted(count: int, *, take: str = TAKE, ref: str = "u-0005") -> Entry:
-    return entry(ref, take=take, all_with_reason="access-refused", count=count, decision="accept")
+# ------------------------------------------- what asks (the amendment; T115, T119)
+#
+# FR-004 as amended on 2026-12-16: "It needs the operator's decision ... only when it
+# is one of these": a call of the reviewed table left unread, a state file that could
+# not be read, a recorded resource its call did not find. "Every other unread thing is
+# reported: the take names it and counts it by its reason ... and it asks for nothing."
 
 
-def test_the_counted_line_accepts_every_outcome_only_with_the_right_count(
+def test_an_unread_line_asks_only_when_a_record_or_a_declaration_can_name_it(
     tmp_path: Path,
 ) -> None:
-    result = rules(tmp_path, [], unread=_unread_lines(), entries={"unread": [counted(3)]})
-    assert unread_refs(result) == ["u-0005"] * 3 + [None] * 5
-    for wrong in (2, 4):
-        text = render({"unread": [counted(wrong)]})
-        code, sentence = refusal(
-            lambda text=text: classify.apply_rules(
-                view([], unread=_unread_lines()),
-                read(tmp_path, text),
-                classify.read_shared(write(tmp_path, shared_file(), "shared.yaml")),
-                mark=MARK_VALUE,
-            )
-        )
-        assert code == 9
-        match = DOES_NOT_READ.match(sentence)
-        assert match and int(match.group(1)) == text.splitlines().index('  - ref: "u-0005"') + 1
+    result = rules(tmp_path, [], unread=_unread_lines())
+    assert [line["asks"] for line in field(result, "unread")] == [
+        True,  # aws:iam:ListRoles: a call of the table
+        False,  # aws:ec2:DescribeHosts, refused in two regions: reported
+        False,
+        False,  # and truncated in one
+        True,  # aws:s3:ListBuckets, known to bill: a call of the table
+        False,  # a thing only a record names: listed, and asks for nothing
+        True,  # a state file that was not read
+        True,  # a recorded resource its call did not find
+    ]
+    assert result.counted_unread() == 4
+    assert result.reported_unread() == {"access-refused": 2, "record-only": 1, "truncated": 1}
 
 
-def test_the_counted_line_naming_an_earlier_take_is_stale(tmp_path: Path) -> None:
+def test_a_decision_about_a_line_that_asks_for_nothing_still_reads(tmp_path: Path) -> None:
+    # the decisions the operator wrote before the amendment stay valid: one that
+    # covers a reported line is neither refused nor stale
     result = rules(
         tmp_path,
         [],
         unread=_unread_lines(),
-        entries={"unread": [counted(99, take="20261201T000000Z")]},
+        entries={
+            "unread": [
+                unread_resource("u-0009", reason="record-only", resource=VOLUME),
+                entry(
+                    "u-0010",
+                    call="aws:ec2:DescribeHosts",
+                    reason="truncated",
+                    regions="all",
+                    decision="accept",
+                ),
+            ]
+        },
     )
-    assert unread_refs(result) == [None] * 8
-    assert stale(result)["decisions"] == ["u-0005"]
+    assert unread_refs(result) == [None, None, None, "u-0010", None, "u-0009", None, None]
+    assert stale(result)["decisions"] == []
+    assert result.counted_unread() == 4
 
 
-def test_the_counted_line_beside_a_call_decision_of_its_reason_is_refused(
-    tmp_path: Path,
-) -> None:
-    code, sentence = refusal(
-        lambda: rules(
-            tmp_path,
-            [],
-            unread=_unread_lines(),
-            entries={
-                "unread": [
-                    entry(
-                        "u-0001",
-                        call="aws:iam:ListRoles",
-                        reason="access-refused",
-                        regions="all",
-                        decision="accept",
-                    ),
-                    counted(3),
-                ]
-            },  # fmt: skip
+def test_a_state_file_left_unread_as_would_bill_asks(tmp_path: Path) -> None:
+    lines = [{"resource": STATE_FILE, "reason": "would-bill", "cloud_said": None, "ref": None}]
+    result = rules(tmp_path, [], unread=lines)
+    assert [line["asks"] for line in field(result, "unread")] == [True]
+
+
+def test_the_counted_unread_form_is_retired(tmp_path: Path) -> None:
+    # decision B1's line accepted every unread pair of one reason by its count;
+    # nothing it covered asks any more
+    for reason in ("access-refused", "truncated", "would-bill", "record-only"):
+        assert_does_not_read(tmp_path, render({"unread": [unread_counted(reason=reason)]}))
+
+
+def test_the_table_of_asking_calls_holds_what_records_and_declarations_can_name() -> None:
+    lines = yaml.safe_load(classify.ASKING_CALLS.read_text(encoding="utf-8"))
+    names = {line["call"] for line in lines if line["why"] == "names"}
+    parts = {line["call"] for line in lines if line["why"] == "parts"}
+    assert classify.asking_calls() == names | parts
+    assert not names & parts and len(lines) == len(names) + len(parts)
+    # `names`: every call a record of meta-state/, a state file's resource or a
+    # declaration can name, and no other
+    can_name = {
+        call
+        for calls in (
+            *(calls for by_field in records._RECORD_NAMES.values() for calls in by_field.values()),
+            *(calls for _, calls in records._TYPE_NAMES),
+            *(calls for _, _, calls in records._DECLARED_NAMES),
         )
-    )
-    assert (code, sentence) == (9, "two decisions about the same thing: u-0001 and u-0005")
+        for call in calls
+    }
+    assert names == can_name
+    # `parts`: the parts and the leftovers of such kinds; every kind parents.yaml ties
+    # to one of them is there, and so is the listing of tags
+    tied = {
+        str(line[side]).rsplit(":", 1)[0]
+        for line in sweep.parents_table()
+        for side in ("kind", "parent_kind")
+    }
+    assert tied - names <= parts and tied & names
+    assert sweep.TAGS_CALL in parts
+    # each is a call of a committed catalogue
+    aws_catalogue, gcp_catalogue = cli.committed_catalogues()
+    assert names | parts <= set(aws_catalogue) | set(gcp_catalogue)
+
+
+def test_a_table_of_asking_calls_that_is_not_one_is_a_fault(tmp_path: Path) -> None:
+    for text_ in (
+        "",
+        "calls: []\n",
+        '- call: "aws:iam:ListRoles"\n',
+        '- call: "aws:iam:ListRoles"\n  why: "because"\n',
+        '- call: "aws:iam:ListRoles"\n  why: "names"\n' * 2,
+    ):
+        table = tmp_path / "asking-calls.yaml"
+        table.write_text(text_, encoding="utf-8")
+        with pytest.raises(ValueError, match=r"asking-calls\.yaml"):
+            classify.asking_calls.__wrapped__(table)
+
+
+# -------------------------- only what this configuration made (FR-009; T115, T123)
+#
+# The operator, 2026-12-16: "The existing resources that we didn't make AREN'T OURS.
+# They cannot be deleted or part of any teardown unless we specifically created them
+# within the execution of this software. We only control what we create."
+
+NOT_MADE = "a decision approves for teardown what nothing shows this configuration made: {ref}"
+IMAGES = "aws:ec2:DescribeImages:Images"
+SNAPSHOTS = "aws:ec2:DescribeSnapshots:Snapshots"
 
 
 @pytest.mark.parametrize(
-    "reason", ["would-bill", "record-only", "recorded-not-found", "state-file-unread"]
+    "marks",
+    [{}, {"csis_config": "another-config"}, {"csis_role": "storage"}, "not readable"],
+    ids=["no mark", "another configuration's mark", "old tags alone", "marks not readable"],
 )
-def test_the_counted_line_is_refused_for_the_four_reasons(tmp_path: Path, reason: str) -> None:
-    text = render({"unread": [entry("u-0005", take=TAKE, all_with_reason=reason, count=1,
-                                    decision="accept")]})  # fmt: skip
-    assert_does_not_read(tmp_path, text)
+def test_an_approval_of_what_nothing_shows_this_configuration_made_is_refused(
+    tmp_path: Path, marks: Any
+) -> None:
+    stranger = vol("vol-0ccccccccccccccc1", marks=marks)
+    approval = {"place": [place("p-0007", resource=stranger["key"])]}
+    assert refusal(lambda: rules(tmp_path, [stranger], entries=approval)) == (
+        9,
+        NOT_MADE.format(ref="p-0007"),
+    )
+
+
+def test_a_part_of_a_resource_that_is_not_on_the_list_is_not_shown_to_be_made(
+    tmp_path: Path,
+) -> None:
+    owner = vol("vol-0ccccccccccccccc1")  # not this configuration's
+    part = vol("vol-0ccccccccccccccc2", belongs_to=owner["key"])
+    approval = {"place": [place("p-0007", resource=part["key"])]}
+    assert refusal(lambda: rules(tmp_path, [owner, part], entries=approval)) == (
+        9,
+        NOT_MADE.format(ref="p-0007"),
+    )
+    # two approvals that lean on each other show nothing either
+    one = vol("vol-0ccccccccccccccc3")
+    other = vol("vol-0ccccccccccccccc4", belongs_to=one["key"])
+    one["belongs_to"] = other["key"]
+    both = {"place": [place("p-0008", resource=one["key"]), place("p-0009", resource=other["key"])]}
+    code, sentence = refusal(lambda: rules(tmp_path, [one, other], entries=both))
+    assert (code, sentence) == (9, NOT_MADE.format(ref="p-0008"))
+
+
+def test_what_is_not_approved_is_never_refused(tmp_path: Path) -> None:
+    stranger = vol("vol-0ccccccccccccccc1")
+    kept = {"place": [place("p-0007", resource=stranger["key"], teardown="not approved")]}
+    result = rules(tmp_path, [stranger], entries=kept)
+    settled(
+        row(result, stranger), UNRECORDED, "decision", f"decision: decisions.yaml p-0007 of {ON}"
+    )
+    others = {"place": [place("p-0007", NOT_OURS, stranger["key"])]}
+    assert row(rules(tmp_path, [stranger], entries=others), stranger)["class"] == NOT_OURS
+
+
+def test_an_approval_stands_on_this_configurations_mark_or_on_a_listed_parent(
+    tmp_path: Path,
+) -> None:
+    image = resource(AWS, "us-east-2", IMAGES, "ami-0123456789abcdef0",
+                     record_ref=f"{BUILD_REF} (made)")  # fmt: skip
+    marked = vol("vol-0ccccccccccccccc1", marks={"csis_config": MARK_VALUE})
+    snapshot = resource(AWS, "us-east-2", SNAPSHOTS, "snap-0123456789abcdef0",
+                        marks={"csis_role": "image"}, belongs_to=image["key"])  # fmt: skip
+    chained = vol("vol-0ccccccccccccccc3", belongs_to=snapshot["key"])
+    result = rules(
+        tmp_path,
+        [image, marked, snapshot, chained],
+        entries={
+            "place": [
+                place("p-0001", resource=marked["key"]),
+                # named before the part it leans on: the order of the file is no rule
+                place("p-0003", resource=chained["key"]),
+                place("p-0002", resource=snapshot["key"]),
+            ]
+        },
+    )
+    decided = "decision: decisions.yaml {ref} of " + ON
+    settled(
+        row(result, marked),
+        UNRECORDED,
+        "decision",
+        decided.format(ref="p-0001") + " ; made: mark: csis_config is this configuration's",
+    )
+    settled(
+        row(result, snapshot),
+        UNRECORDED,
+        "decision",
+        decided.format(ref="p-0002")
+        + f" ; made: part of {image['key']}, which is on the teardown list",
+    )
+    settled(
+        row(result, chained),
+        UNRECORDED,
+        "decision",
+        decided.format(ref="p-0003")
+        + f" ; made: part of {snapshot['key']}, which is on the teardown list",
+    )
+    for found in field(result, "classes"):
+        assert_evidence_form(found["evidence"])
+
+
+def test_what_the_bootstrap_roots_state_file_makes_is_foundation(tmp_path: Path) -> None:
+    # FR-016, "the other parts its bootstrap root makes" (T122): the foundation list
+    # names no inline policy and no binding, and the reset must keep them all the same
+    part = role(
+        "example-other", record_ref=f"state file {BOOTSTRAP_REF} aws_iam_role_policy.read (made)"
+    )
+    elsewhere = vol(record_ref=f"{VOLUME_REF} (made)")
+    result = rules(tmp_path, [part, elsewhere])
+    settled(
+        row(result, part),
+        FOUNDATION,
+        1,
+        "record: state bootstrap aws_iam_role_policy.read ; needed: the bootstrap root makes it",
+    )
+    settled(row(result, elsewhere), RECORDED, 2,
+            "record: state aws-ebs module.storage.aws_ebs_volume.storage")  # fmt: skip
+
+
+def test_to_decide_offers_an_urgent_entry_only_for_a_finding_that_asks(tmp_path: Path) -> None:
+    # FR-010 as amended: a finding on a resource that is "not this configuration's"
+    # is kept in urgent.json and asks for nothing (T116, T121)
+    item = vol()
+    result = rules(tmp_path, [item])
+    finding = {
+        "resource": item["key"],
+        "rule": "open-to-the-world",
+        "detail": "synthetic",
+        "found_in": TAKE,
+        "decision": None,
+    }
+    quiet = {**finding, "asks": False}
+    text_, count = classify.to_decide(result, [dict(finding), quiet], _date(2026, 12, 12))
+    assert count == 1 and len(yaml.safe_load(text_)["urgent"]) == 1
+    assert not classify.awaits(result, [quiet], _date(2026, 12, 12))
+    assert classify.awaits(result, [dict(finding)], _date(2026, 12, 12))
 
 
 # ---------------------------------------------------- every resource, one class
@@ -1398,26 +1718,34 @@ def test_each_run_writes_a_new_classification_and_the_views(checkout: Path) -> N
     assert entries and all(e["ref"] and e["why"] == "" for e in entries)
     refs_ = [e["ref"] for e in entries]
     assert len(set(refs_)) == len(refs_)
-    by_resource = {(e.get("resource"), e.get("reason")) for e in to_decide["unread"]}
-    assert {
-        (VOLUME, "record-only"),
+    # FR-004 as amended on 2026-12-16: only what asks is offered a decision
+    by_resource = {
+        (e.get("resource"), e.get("reason")) for e in to_decide["unread"] if "resource" in e
+    }
+    assert by_resource == {
         (STATE_FILE, "state-file-unread"),
         ("vol-0bbbbbbbbbbbbbbb1", "recorded-not-found"),
-    } <= by_resource
-    by_count = {
-        e["all_with_reason"]: e["count"] for e in to_decide["unread"] if "all_with_reason" in e
-    }
-    assert by_count == {"access-refused": 3, "truncated": 1}  # never would-bill
-    assert all(e["take"] == TAKE for e in to_decide["unread"] if "all_with_reason" in e)
+    }  # never the thing only a record names
+    assert not [e for e in to_decide["unread"] if "all_with_reason" in e or "count" in e]
     calls = {(e["call"], e["reason"]): e["regions"] for e in to_decide["unread"] if "call" in e}
-    assert calls[("aws:ec2:DescribeHosts", "access-refused")] == ["us-east-2", "us-west-2"]
-    assert ("aws:s3:ListBuckets", "would-bill") in calls
+    assert calls == {
+        ("aws:iam:ListRoles", "access-refused"): ["global"],
+        ("aws:s3:ListBuckets", "would-bill"): ["global"],
+    }  # never aws:ec2:DescribeHosts, which no record or declaration can name
     placed = {e["resource"]: e for e in to_decide.get("place") or []}
     assert _mixed()[2]["key"] in placed and _mixed()[3]["key"] in placed
     assert placed[_mixed()[2]["key"]]["class"] == UNRECORDED  # the rules' proposal
 
     findings = json.loads(second["findings"].read_text(encoding="utf-8"))
     assert findings["stale"] == {"decisions": ["p-0001"], "shared": []}
+    # what asks for nothing is counted by its reason, in the store alone
+    assert findings["reported_unread"] == {
+        "access-refused": 2,
+        "record-only": 1,
+        "truncated": 1,
+    }
+    unread_rows = [r for r in rows if "unread" in r]
+    assert [r["asks"] for r in unread_rows] == [True, False, False, False, True, False, True, True]
 
 
 def test_an_entry_of_to_decide_completed_reads_as_a_decision(checkout: Path) -> None:
@@ -1433,8 +1761,6 @@ def test_an_entry_of_to_decide_completed_reads_as_a_decision(checkout: Path) -> 
     for kind in ("unread", "place"):
         rows_ = []
         for item in to_decide.get(kind) or []:
-            if kind == "unread" and "all_with_reason" in item:
-                continue  # in place of the single entries, not beside them
             # PyYAML's safe loader reads the key `on` as true; the operator's file has `on`
             item = {("on" if k is True else k): v for k, v in item.items()}
             item = {**item, "why": "the operator's reason"}
@@ -1450,7 +1776,8 @@ def test_an_entry_of_to_decide_completed_reads_as_a_decision(checkout: Path) -> 
 
 # ============================================ carried over, confirmed (T061)
 #
-# FR-015; research R9 "The acceptance flow"; decision D6; contracts/files.md. What
+# FR-015; research R9 "The acceptance flow"; contracts/files.md (decision D6's
+# counted line was retired by the amendment of 2026-12-16; T115, T120). What
 # these cases ask of ``account_inventory.classify`` (T064): ``apply_rules`` takes
 # ``classified=classify.Classified(take, classes, resources)``, the classified
 # inventory's take id, its frozen classification and that take's resources; and
@@ -1554,46 +1881,29 @@ def _d6() -> tuple[list[dict[str, Any]], list[dict[str, Any]], Any]:
     return olds, news, frozen
 
 
-def all_of_class(count: int, *, take: str = TAKE) -> Entry:
-    return entry("c-0002", take=take, all_of_class=NOT_OURS, count=count)
-
-
-def test_the_counted_confirm_takes_not_ours_whose_class_did_not_change(tmp_path: Path) -> None:
+def test_a_changed_resource_that_was_and_stays_not_ours_is_not_held(tmp_path: Path) -> None:
+    # FR-015 as amended on 2026-12-16: "A changed resource that was and stays "not
+    # this configuration's" needs no confirmation; the comparison still names it"
     _, news, frozen = _d6()
-    result = retake(tmp_path, news, frozen, entries={"confirm": [all_of_class(2)]})
+    result = retake(tmp_path, news, frozen)
     settled(row(result, news[0]), NOT_OURS, 7, NOTHING)
     settled(row(result, news[1]), NOT_OURS, 7, NOTHING)
     unsettled(row(result, news[2]), "unconfirmed")  # its class by the rules moved
     unsettled(row(result, news[3]), "unconfirmed")  # another class
     assert row(result, news[4])["carried_from"] == OLDER_TAKE
+    assert sorted(field(result, "changed")) == sorted(n["key"] for n in news[:4])
 
 
-@pytest.mark.parametrize("count", [1, 3])
-def test_the_counted_confirm_with_a_wrong_count_is_refused(tmp_path: Path, count: int) -> None:
-    _, news, frozen = _d6()
-    text = render({"confirm": [all_of_class(count)]})
-    code, sentence = refusal(
-        lambda: classify.apply_rules(
-            view(news),
-            read(tmp_path, text),
-            classify.read_shared(write(tmp_path, shared_file(), "shared.yaml")),
-            mark=MARK_VALUE,
-            classified=frozen,
-        )
-    )
-    assert code == 9
-    assert (
-        sentence
-        == f"decisions.yaml does not read: line {text.splitlines().index('  - ref: "c-0002"') + 1}"
-    )
-
-
-def test_the_counted_confirm_naming_another_take_is_stale(tmp_path: Path) -> None:
+def test_a_confirm_of_one_that_stays_not_ours_is_used_and_not_stale(tmp_path: Path) -> None:
     _, news, frozen = _d6()
     result = retake(tmp_path, news, frozen,
-                    entries={"confirm": [all_of_class(9, take=OLDER_TAKE)]})  # fmt: skip
-    assert stale(result)["decisions"] == ["c-0002"]
-    unsettled(row(result, news[0]), "unconfirmed")
+                    entries={"confirm": [confirm("c-0001", resource=news[0]["key"])]})  # fmt: skip
+    settled(row(result, news[0]), NOT_OURS, 7, NOTHING)
+    assert stale(result)["decisions"] == []
+
+
+def test_the_counted_confirm_form_is_retired(tmp_path: Path) -> None:
+    assert_does_not_read(tmp_path, render({"confirm": [confirm_counted()]}))
 
 
 def test_the_classified_inventory_is_read_from_the_store(tmp_path: Path) -> None:
@@ -1615,18 +1925,16 @@ def test_the_classified_inventory_is_read_from_the_store(tmp_path: Path) -> None
 
 def test_to_decide_gives_each_changed_resource_to_confirm(tmp_path: Path) -> None:
     # contracts/files.md "to-decide.yaml": "each changed resource to confirm, with what
-    # changed"; and decision D6's line, with the take and the count filled in
+    # changed"; the two that were and stay "not this configuration's" are not asked
     _, news, frozen = _d6()
     result = retake(tmp_path, news, frozen)
     text, count = classify.to_decide(result, [], _date(2026, 12, 12))
     loaded = yaml.safe_load(text)
-    singles = [e for e in loaded["confirm"] if "resource" in e]
-    assert [e["resource"] for e in singles] == [n["key"] for n in news[:4]]
+    assert [e["resource"] for e in loaded["confirm"]] == [n["key"] for n in news[2:4]]
     assert {e["take"] for e in loaded["confirm"]} == {TAKE}
     assert "# changed: name" in text
-    (counted,) = [e for e in loaded["confirm"] if "all_of_class" in e]
-    assert (counted["all_of_class"], counted["count"]) == (NOT_OURS, 2)
-    assert count == 5
+    assert not [e for e in loaded["confirm"] if "all_of_class" in e or "count" in e]
+    assert count == 2
     # completed and copied whole, the entries read and confirm every one of them
     entries = [{("on" if k is True else k): v for k, v in e.items()} for e in loaded["confirm"]]
     for entry in entries:

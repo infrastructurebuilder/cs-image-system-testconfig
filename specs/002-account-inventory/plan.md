@@ -38,6 +38,10 @@ This plan writes design only. Ten points are the operator's to decide
 before the tasks are written; they are listed under "Decisions for
 the operator".
 
+The specification was amended on 2026-12-16, after the walk reached
+its decision step; what that changed in this design is under "The
+amendment of 2026-12-16", below, and in research R15.
+
 ## Technical Context
 
 **Language/Version**: Python 3.12 or later, run with `uv`; a POSIX
@@ -218,6 +222,9 @@ are answered.
   except those that were and stay "not this configuration's", which
   one line of the decisions file may confirm by stating their count
   (refused if the count is wrong). Spec FR-015 says so.
+  **Retired on 2026-12-16** by the specification's amendment: such
+  a resource needs no confirmation at all, and the counted line is
+  no longer read (research R15).
 - **D7**: B (not the plan's default): after every change the script
   copies the operator's hand-written files (`decisions.yaml`,
   `shared.yaml`, the pointer to the classified inventory) to a
@@ -278,7 +285,10 @@ eight choices; the design files, spec and tasks follow these answers.
 - **B1**: A: one `unread:` line may accept every unread call with one
   reason by stating their count (`all_with_reason`, `count`), refused
   if the count is wrong; never for `would-bill`, which is decided call
-  by call.
+  by call. **Retired on 2026-12-16** by the specification's
+  amendment: an unread call asks only when it is on the table of
+  calls that ask, the rest are reported, and the counted line is no
+  longer read (research R15).
 - **C4**: A: `tag:GetResources` gets an answer kind of its own,
   `tags`: every page read, joined to resources by ARN, never a
   resource itself, and no part of reading J.
@@ -406,6 +416,44 @@ Checked again with the design written. Nothing changed the result:
 
 No gate fails without a justification. The plan stops here, at the
 end of Phase 1; `tasks.md` is `/speckit-tasks`'s.
+
+## The amendment of 2026-12-16
+
+The operator stopped the walk at its decision step and adopted an
+amendment of the specification ([spec.md](spec.md), "Amendment,
+2026-12-16: only resources ask for a decision"). The summary above
+is as it was planned; this is what the amendment changed in it. The
+reasoning is research R15; the tasks are T115 to T128, and T129 to
+T132 for the settings' shape (the regions were first one flat list;
+the operator had them written by type of cloud and by account).
+
+| What | Before | After | Where |
+| --- | --- | --- | --- |
+| What asks for a decision | every unread call, one by one or by a counted line (B1) | only a call of the committed table `data/asking-calls.yaml`, a state file not read, a recorded resource not found; the rest is reported | `classify.py`; [contracts/catalogue.md](contracts/catalogue.md) |
+| A thing only a record names | an `unread` decision each | listed, asking nothing | `classify.py` |
+| Urgent findings | every finding counts | only those on a resource that is this configuration's, "shared, kept" or unclassified | `urgent.py` |
+| Changed resources on a re-take | each confirmed, or a counted line (D6) | none needed for what was and stays "not this configuration's" | `classify.py` |
+| The regions a take reads | every region that is on | every region, or, for each account the operator's settings name (`settings.<type>.accounts`), that account's `regions` | `cli.py`, `places.py`, `sweep.py`; [contracts/cli.md](contracts/cli.md) |
+| Two takes of different regions | not possible | compared over the regions both read | `compare.py` |
+| The teardown list | "recorded", and what a decision approves | the same, and an approval is refused unless something shows this configuration made the resource; each row carries the evidence | `classify.py`, `teardown.py` |
+| What the bootstrap root makes | "recorded" unless the foundation list named it | "foundation" | `classify.py` |
+| A security group rule | no parent | a part of its group | `sweep.py`, `data/parents.yaml` |
+
+The check's words are unchanged: it exits 0 only when nothing is
+unread, unclassified, different or urgent. What changed is what
+`unread` and `urgent` count: the things that ask.
+
+**Constitution Check, after the amendment.** Nothing in it changes
+the result above: the script still reads and never writes either
+place; a restricted take makes fewer of the same calls and no new
+one; every new file is a committed public table or inside the store;
+no public record gains a count or a name (a restricted take's record
+says "restricted" and names no region). Principle VII's budget is
+unchanged or smaller.
+
+**Not built**: the second amendment, under which a take would make
+only the calls of the table. It is proposed in the specification
+and waits for the operator's word (T128).
 
 ## What this plan did not do
 
