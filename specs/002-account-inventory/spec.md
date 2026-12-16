@@ -8,13 +8,13 @@ branch name fails the `live` job at the Google Cloud sign-in, as
 
 **Created**: 2026-12-11
 
-**Status**: In progress (124 of 137 tasks), 2026-12-16 ([tasks](tasks.md)):
+**Status**: In progress (133 of 137 tasks), 2026-12-16 ([tasks](tasks.md)):
 T001 to T074 and T089 to T114 done, built and tested on synthetic data
 alone, committed, and moved to the main checkout for the walk; its
 converge run of 2026-12-12 appended T090 to T101, all done, and the
 gate was run again; the walk's takes, its proof, its same-twice test
 and its decision step found T102 to T114, all done; the proof passed on a new take, and
-the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); the rest of the operator's walk and the merge remain. On 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done). Tasks ready, 2026-12-11 (89, with the operator's answers to
+the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); on 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done); the operator accepted the inventory the same day, its check passed and the list for specification 001 was written (T080 to T083), and a re-take was compared, accepted and checked the same way (T084). The walk is done; the merge and the closing records (T085 to T088) remain. Tasks ready, 2026-12-11 (89, with the operator's answers to
 the analysis applied the same day);
 planned ([plan](plan.md)) and clarified the same day
 (Clarifications; its two open questions answered at drafting, the

@@ -300,6 +300,15 @@ copy's directory; never a `ref` or a `why` from the operator's files.
 | T136 | 2026-12-16. `just scripts/full-test`: lint clean, the type-check 0 errors, 788 tests passed (782 before T133), `catalogue: matches` offline and online. The root `just test`: passed. `scripts/inventory classify` on the latest take, which makes no call: this configuration's, recorded 70; this configuration's foundation, kept 16; this configuration's, unrecorded 42; shared, kept 21; unread 0; unclassified 13; differences `-`, as at T127. No take was made |
 | T137 | 2026-12-16, found in the walk (T079, boxes 12 and 13 on the first two takes of the amended script): the two takes differed, and every difference was a change made in the shared AWS account between them, as on the three takes of 2026-12-15 (T110's record). The operator's word, "record the same-twice test as changes by other work". `spec.md`: SC-001 gains the sentence for an account other work changes between every two takes, and one more Clarification of 2026-12-16 gives the rule, with the operator's words of both days; `quickstart.md`: the text under box 13 says the test is met when every difference is shown to be a change made between the two takes, and no longer that a third take should agree (the box itself is unchanged, v1); `research.md` R2: the same; the private page brought up to date. No code and no test changed: `compare` reports and `check` judges, as before. The root `just test`: passed |
 | T079 | 2026-12-16: the operator's word, "retake", then "record the same-twice test as changes by other work". Boxes 12 and 13 walked on two takes of the amended script, both restricted (`regions: restricted`) to the same regions, about two and a quarter hours apart; both settled (FR-017), the second with no pause for a session or the network. The second's lines: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0: the same six as the first take's. Box 13: differences above 0 (their number left out, FR-012, as in T110's record: every one is a resource "not this configuration's"). Each was read against both takes: every machine added was made after the first take ended, and every other resource added is a part of one of them or names one, but for tag keys that came into use between the takes; every machine removed was running at the first take, and every other resource removed was a part of one of them; every resource changed had belonged to a machine that was removed. Nothing recorded, foundation, unrecorded or shared is among them, no key made from a digest, no offering and no view; what each take could not read is the same, reason by reason. Other work's changes, not the take's: SC-001 is met as clarified that day (T137), as it was on the three takes of 2026-12-15 on the operator's word "SC-001 met" (T110's record) |
+| T075 | 2026-12-13 and 2026-12-14. Boxes 1 to 6 walked by the operator. Box 1 (v2): T074's record; its last line listed `develop`'s own records, and the operator ruled "walk 002 on the branch's records" (reading AH). Box 4 failed once, because another copy of the system, with none of the cloud families, came first on the terminal's path (environmental, no fault of the tree), then passed with the pinned release (354 files). Box 6: `strict: passed (before)`, before the first take that settled. The output of boxes 4 and 6 was seen; boxes 2, 3 and 5 rest on the operator's word (2026-12-16: "I've done up to box 22"). What box 3 runs has passed in the same checkout after every fix since (T102 to T136). SC-004's "before" and the first half of proof 4 |
+| T076 | 2026-12-14. Boxes 7 and 8 walked by the operator, the last line of box 8 naming `.gitignore:25:_private`. D3 (the `allow` entry for `state-files`), D5 and D7 carried out; `shared.yaml` starts with an empty list, and is still empty at the end of the walk. Box 7 has had newer versions since (T129 to T136 moved the sign-in and the regions onto each account's entry); the operator's file was brought to that form on the operator's word |
+| T077 | 2026-12-14. Box 9 walked by the operator, more than once: the first run ended in a fault (T102, T103), one was refused because a run of this repository's workflow was in progress (FR-017, as written), and the next settled, `took: 00:31:37` (its classification slow, T104). Its lines: this configuration's, recorded 79; this configuration's foundation, kept 11; this configuration's, unrecorded 0; shared, kept 17; unread 23944; unclassified 152; differences `-`. SC-001's first half. That take is not the accepted one: the walk's faults (T102 to T114) and the amendment (T115 to T136) changed what a take reads and what asks |
+| T078 | 2026-12-14. Boxes 10 and 11 walked by the operator. Box 10 failed on the first settled take (T105: one request that is not a reading alone, left out of the catalogue since) and, on the next take, on labels of AWS's audit record (T106, T107); with the reviewed table it ended `proof: passed`, and passed again the same day on a later take (T110's record). Box 11: `strict: passed (after)`. The four proofs of research R13: (1) by construction, box 3; (2) the take's own record and (3) the account's audit record, box 10; (4) the system's own query, boxes 6 and 11. For Google Cloud proof 3 has no equal part. The catalogue and the script changed after those two proofs (T110 to T136), so on 2026-12-16, on the operator's word "run the proof", Claude ran box 10 again, on the re-take the operator had accepted as the inventory (T084): `proof: passed`, `took: 00:01:19` (a restricted take makes far fewer requests). No write in the account's audit record, and the reviewed table needed no new line: the two AWS calls T114's record warned of were not among the events AWS does not label read-only |
+| T080 | 2026-12-15 and 2026-12-16. Boxes 14 and 15 walked. The decisions are the operator's, given one at a time in the session; the entries were typed into `decisions.yaml` by Claude on the operator's word, not by the operator's hand as this task says. D3's second half: the two bucket listings allowed and read by the next takes; Cost Explorer never allowed. The step was stopped by the operator on 2026-12-16 for its size, and taken up again after the amendment (T115 to T128). At its end: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences `-` (`regions: restricted`) |
+| T081 | 2026-12-16. Boxes 16 and 17 walked by the operator, who accepted the take as the classified inventory after box 15 showed the zeros; `classified/history.jsonl` has its one line. this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0 |
+| T082 | 2026-12-16. Boxes 18 to 21 walked by the operator ("I've done up to box 22"). Box 18, and box 21 run once more by Claude within the hour: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0; `check: exit 0`. Box 19, the strict state query: its closing line was not seen here; the report it wrote in the minute after the acceptance has 0 changed, 0 missing, 0 foreign, 0 stale, no drift and nothing unavailable. Box 20: nothing of the inventory in `git status`, and 0 files of `_private` known to git. The specification's acceptance, on the take accepted that day; a re-take made later the same day is T084's |
+| T083 | 2026-12-16. Box 22 walked by the operator: the list is written in the store and has no committed copy (FR-009, SC-006). this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0. Every row carries its evidence (SC-007). Writing it deleted nothing |
+| T084 | 2026-12-16. Walked now, the default (reading P). Box 1: the operator's word, "retake"; the take was made by Claude on it, restricted as the accepted one was, and settled, `took: 00:12:10`. Its lines were the accepted take's but for `differences`, above 0 (the number left out, FR-012: every one is a resource "not this configuration's"; T079's record says what they are). With that the check failed on the differences alone, as written: it judges the latest take against the accepted one. Box 2: `classify` gave 0 unread and 0 unclassified; nothing was to place or to confirm. Box 3: the operator accepted the re-take after reading what the comparison held; the inventory it replaces is kept. Box 4, run by Claude after it: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0; `check: exit 0`. The list for specification 001 was written again from the newly accepted take and names the same resources as the first. User Story 3 and SC-005 are shown against the accounts |
 
 ## Phase 1: Setup
 
@@ -2026,7 +2035,7 @@ nothing else started while a take runs (no real run, no cycle, no
 push); only the seven count lines copied into a record. Each task's
 record is written as reading L and the Records section say.
 
-- [ ] T075 **The operator's**: walk "Before the first take", boxes 1
+- [X] T075 **The operator's**: walk "Before the first take", boxes 1
   to 6 of `specs/002-account-inventory/quickstart.md`.
   - Box 1 (v2): the main checkout, nothing changed, the branch
     (decision D8), and `git diff --stat origin/main -- meta-state`
@@ -2049,7 +2058,7 @@ record is written as reading L and the Records section say.
 
   Record: the date, boxes 1 to 6 walked and passed. No count is
   printed here
-- [ ] T076 **The operator's**: walk "Your decisions before the first
+- [X] T076 **The operator's**: walk "Your decisions before the first
   take", boxes 7 and 8 of
   `specs/002-account-inventory/quickstart.md`. Each is a **YOUR
   DECISION**, already answered at planning; the box carries it out.
@@ -2071,7 +2080,7 @@ record is written as reading L and the Records section say.
 
   Record: the date, boxes 7 and 8 walked and passed, and that D3, D5
   and D7 were carried out; never the profile's name or the directory
-- [ ] T077 **The operator's**: walk "The first take", box 9 of
+- [X] T077 **The operator's**: walk "The first take", box 9 of
   `specs/002-account-inventory/quickstart.md`: `scripts/inventory
   take`. Time: I don't know how long this will take; by arithmetic it
   is between a quarter of an hour and two hours, and this take
@@ -2088,7 +2097,7 @@ record is written as reading L and the Records section say.
 
   Record: the date, box 9 walked, `take: settled`, and the seven count
   lines (FR-002, FR-017, SC-001's first half)
-- [ ] T078 **The operator's**: walk "The read-only proof (SC-004)",
+- [X] T078 **The operator's**: walk "The read-only proof (SC-004)",
   boxes 10 and 11 of `specs/002-account-inventory/quickstart.md`.
   - Box 10: `scripts/inventory proof`. Time: at least 15 minutes (it
     waits that long for AWS's audit record); beyond that I don't know
@@ -2123,7 +2132,7 @@ record is written as reading L and the Records section say.
 
   Record: the date, boxes 12 and 13 walked, and the seven count lines
   with `differences: 0` (SC-001)
-- [ ] T080 **The operator's**: walk "Classify, and your decisions",
+- [X] T080 **The operator's**: walk "Classify, and your decisions",
   boxes 14 and 15 of `specs/002-account-inventory/quickstart.md`. The
   decisions are the operator's, one at a time, written by the operator
   into `decisions.yaml` and `shared.yaml`.
@@ -2144,7 +2153,7 @@ record is written as reading L and the Records section say.
   Record: the date, boxes 14 and 15 walked, and the seven count lines
   (FR-004, FR-005, FR-010, SC-002, SC-003); never the `urgent:` line,
   a `ref` or a `why`
-- [ ] T081 **The operator's**: walk "Accept", boxes 16 and 17 of
+- [X] T081 **The operator's**: walk "Accept", boxes 16 and 17 of
   `specs/002-account-inventory/quickstart.md`. **YOUR DECISION**:
   accept this take as the classified inventory, the one specification
   001 starts from. The default: accept only when box 15 showed three
@@ -2152,7 +2161,7 @@ record is written as reading L and the Records section say.
   `differences: 0`; `refused: N unclassified, N unconfirmed` sends the
   walk back to box 14. Record: the date, boxes 16 and 17 walked, and
   the seven count lines (FR-015); never the take's id
-- [ ] T082 **The operator's**: walk "The acceptance", boxes 18 to 21
+- [X] T082 **The operator's**: walk "The acceptance", boxes 18 to 21
   of `specs/002-account-inventory/quickstart.md`. This is the
   specification's acceptance (FR-013; Principle II).
   - Box 18: `scripts/inventory check && echo "check: exit 0"`. Check:
@@ -2170,13 +2179,13 @@ record is written as reading L and the Records section say.
   Record: the date, boxes 18 to 21 walked, `check` exit 0, the strict
   state query passed, and box 21's seven count lines, which are the
   record, with its `check: exit 0` (FR-012, SC-005)
-- [ ] T083 **The operator's**: walk "The list for specification 001",
+- [X] T083 **The operator's**: walk "The list for specification 001",
   box 22 of `specs/002-account-inventory/quickstart.md`:
   `scripts/inventory teardown-list`. Check: the seven lines, and the
   path of the list under `_private/`. The list is read on the
   operator's local machine and has no committed copy (FR-009). Record:
   the date, box 22 walked, and the seven count lines; never the path
-- [ ] T084 **The operator's**: walk "Later: the re-take before each
+- [X] T084 **The operator's**: walk "Later: the re-take before each
   destructive run of 001", boxes 1 to 4 of 4 of
   `specs/002-account-inventory/quickstart.md`, once now (reading P).
   **YOUR DECISION**: walk it now, which is the default, since it is
