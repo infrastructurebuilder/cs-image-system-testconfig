@@ -1,0 +1,9 @@
+---
+# A synthetic configuration tree for the account inventory's fast tests
+# (specification 002, T008). Nothing here comes from an account.
+# The id holds a capital letter and a space, for the mark's rule (research R7):
+# lower-cased, every character outside a-z, 0-9, _ and - made -, cut to 63.
+id: Example Config Tree
+generation_directory: ./generated/
+config:
+  use_state_backends: true

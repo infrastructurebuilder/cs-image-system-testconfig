@@ -1,0 +1,101 @@
+{
+  "get-object": {
+    "service": "s3",
+    "operation": "GetObject",
+    "region": "us-east-2",
+    "parameters": {
+      "Bucket": "example-state-bucket",
+      "Key": "statefiles/example/aws_ebs.tfstate"
+    },
+    "note": "a state file's GetObject answer with its entity tag; the body is the synthetic state file named",
+    "pages": [
+      {
+        "response": {
+          "ETag": "\"0123456789abcdef0123456789abcdef\"",
+          "ContentLength": 3113,
+          "ContentType": "application/json"
+        }
+      }
+    ],
+    "body_file": "state/aws-ebs.json"
+  },
+  "get-object-recheck-unchanged": {
+    "service": "s3",
+    "operation": "GetObject",
+    "region": "us-east-2",
+    "parameters": {
+      "Bucket": "example-state-bucket",
+      "Key": "statefiles/example/aws_ebs.tfstate",
+      "IfNoneMatch": "\"0123456789abcdef0123456789abcdef\""
+    },
+    "note": "the re-check at the end, the entity tag unchanged: 304",
+    "pages": [
+      {
+        "error": {
+          "code": "304",
+          "message": "Not Modified",
+          "http_status": 304
+        }
+      }
+    ]
+  },
+  "get-object-recheck-moved": {
+    "service": "s3",
+    "operation": "GetObject",
+    "region": "us-east-2",
+    "parameters": {
+      "Bucket": "example-state-bucket",
+      "Key": "statefiles/example/aws_ebs.tfstate",
+      "IfNoneMatch": "\"0123456789abcdef0123456789abcdef\""
+    },
+    "note": "the re-check at the end, the entity tag moved: records moved",
+    "pages": [
+      {
+        "response": {
+          "ETag": "\"fedcba9876543210fedcba9876543210\"",
+          "ContentLength": 3113,
+          "ContentType": "application/json"
+        }
+      }
+    ],
+    "body_file": "state/aws-ebs.json"
+  },
+  "get-object-refused": {
+    "service": "s3",
+    "operation": "GetObject",
+    "region": "us-east-2",
+    "parameters": {
+      "Bucket": "example-state-bucket",
+      "Key": "statefiles/example/gcp_pd.tfstate"
+    },
+    "note": "a state file refused: state-file-unread",
+    "pages": [
+      {
+        "error": {
+          "code": "AccessDenied",
+          "message": "Access Denied",
+          "http_status": 403
+        }
+      }
+    ]
+  },
+  "get-object-missing": {
+    "service": "s3",
+    "operation": "GetObject",
+    "region": "us-east-2",
+    "parameters": {
+      "Bucket": "example-state-bucket",
+      "Key": "statefiles/example/gcp_pd.tfstate"
+    },
+    "note": "a state file missing: state-file-unread",
+    "pages": [
+      {
+        "error": {
+          "code": "NoSuchKey",
+          "message": "The specified key does not exist.",
+          "http_status": 404
+        }
+      }
+    ]
+  }
+}

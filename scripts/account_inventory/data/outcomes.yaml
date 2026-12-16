@@ -1,0 +1,217 @@
+# The closed table of answers (task T035). Its one source is
+# contracts/catalogue.md, "`outcomes.yaml`: the closed table" (the analysis's
+# finding A1); research R5 gives the reasoning. Every row there is a line here, and
+# nothing else. Reasons are written in the store exactly as below. Nothing is
+# inferred from wording, except in the rows that name a service's own documented
+# sentence.
+#
+# Each line: `cloud` (aws or gcp), `when` (what the answer must carry), and
+# `source` (where the meaning comes from). The lines of `empty` and `unread` also
+# carry `reason`. A `when` holds one or more of:
+#   code           an AWS error code
+#   exception      the name of an exception botocore or google-auth raises
+#   http_status    an HTTP status code
+#   status         Google's error status (`error.status`)
+#   error_reason   Google's ErrorInfo reason, or a legacy `errors[].reason`
+#   domain         Google's ErrorInfo domain
+#   consumer       `this-project` or `another`: the consumer the answer names, its
+#                  ErrorInfo `metadata.consumer`, else the project its documented
+#                  sentence names. Google names a project by its number or by its
+#                  id; either is this project (T113)
+#   situation      a state the script itself observes, with no answer to read: a
+#                  region's status, an endpoint that does not resolve, a call not
+#                  sent, a list that could not be read to its end, a record
+# An answer matched by no line is unread, reason `unknown-answer`: a Google HTTP 404
+# on a method's path gets no line of its own (A1), and is unread that way, with
+# `HTTP 404` as what the cloud said. The order of the groups is the order they are
+# tried: held, held while probed, retried, empty, unread; within a group, the order
+# of its lines.
+
+empty:
+  - reason: region-not-switched-on
+    cloud: aws
+    when: {situation: region-disabled}
+    source: "AWS Account Management API reference, ListRegions (RegionOptStatus DISABLED): https://docs.aws.amazon.com/accounts/latest/reference/API_ListRegions.html"
+  - reason: service-not-in-region
+    cloud: aws
+    when: {situation: endpoint-unresolved}
+    source: "research R5: the endpoint's name does not resolve while a control name in the region does; botocore's partition data (botocore/data/endpoints.json) kept beside it as a second witness"
+  - reason: service-not-in-region
+    cloud: gcp
+    when: {situation: location-not-listed}
+    source: "the service's own locations.list (google.cloud.location.Locations.ListLocations): https://cloud.google.com/service-infrastructure/docs/service-management/reference/rest/v1/projects.locations/list"
+  - reason: operation-not-offered
+    cloud: aws
+    when: {code: UnsupportedOperation}
+    source: "Amazon EC2 API reference, error codes: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/errors-overview.html"
+  - reason: operation-not-offered
+    cloud: aws
+    when: {code: UnsupportedOperationException}
+    source: "the AWS services' API references, which list UnsupportedOperationException among an operation's errors (for example AWS Organizations: https://docs.aws.amazon.com/organizations/latest/APIReference/CommonErrors.html)"
+  - reason: operation-not-offered
+    cloud: aws
+    when: {code: UnknownOperationException}
+    source: "the AWS JSON protocol's error for an operation the endpoint does not know (botocore's service models list it among the services' errors)"
+  - reason: operation-not-offered
+    cloud: aws
+    when: {code: InvalidAction}
+    source: "AWS common errors, InvalidAction (the action or operation requested is not valid): https://docs.aws.amazon.com/AWSEC2/latest/APIReference/errors-overview.html"
+  - reason: not-subscribed
+    cloud: aws
+    when: {code: OptInRequired}
+    source: "Amazon EC2 API reference, error codes, OptInRequired (you are not authorized to use the requested service): https://docs.aws.amazon.com/AWSEC2/latest/APIReference/errors-overview.html"
+  - reason: not-subscribed
+    cloud: aws
+    when: {code: SubscriptionRequiredException}
+    source: "AWS common errors, SubscriptionRequiredException (the AWS access key ID needs a subscription for the service): https://docs.aws.amazon.com/general/latest/gr/api-retries.html"
+  - reason: service-not-enabled
+    cloud: gcp
+    when: {http_status: 403, error_reason: SERVICE_DISABLED, domain: googleapis.com, consumer: this-project}
+    source: "Google AIP-193 and the ErrorInfo reasons of googleapis.com, SERVICE_DISABLED with metadata.consumer: https://cloud.google.com/apis/design/errors#error_info"
+  - reason: service-not-enabled
+    cloud: gcp
+    when: {http_status: 403, error_reason: accessNotConfigured, consumer: this-project}
+    source: "Google's legacy error reasons, accessNotConfigured (the API is not enabled for the project its sentence names): https://cloud.google.com/apis/design/errors"
+  # AWS rows of service-not-enabled: none yet. A row enters only with its service,
+  # its code and its documented sentence (task T035).
+
+unread:
+  - reason: would-bill
+    cloud: aws
+    when: {situation: not-sent-would-bill}
+    source: "scripts/account_inventory/data/would-bill.yaml and the decisions file's allow entries (decision D3; FR-002)"
+  - reason: would-bill
+    cloud: gcp
+    when: {situation: not-sent-would-bill}
+    source: "scripts/account_inventory/data/would-bill.yaml and the decisions file's allow entries (decision D3; FR-002)"
+  - reason: not-proven-read-only
+    cloud: aws
+    when: {situation: not-sent-not-proven}
+    source: "the catalogue's send `not-proven`: the Service Authorization Reference gives no read-only level (research R2)"
+  - reason: access-refused
+    cloud: aws
+    when: {code: AccessDenied}
+    source: "AWS common errors, AccessDenied: https://docs.aws.amazon.com/general/latest/gr/api-retries.html"
+  - reason: access-refused
+    cloud: aws
+    when: {code: AccessDeniedException}
+    source: "AWS common errors, AccessDeniedException (you do not have sufficient access to perform this action)"
+  - reason: access-refused
+    cloud: aws
+    when: {code: UnauthorizedOperation}
+    source: "Amazon EC2 API reference, error codes, UnauthorizedOperation: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/errors-overview.html"
+  # quota-project is tried before Google's access-refused: both are a 403
+  # PERMISSION_DENIED, and only this one names another consumer.
+  - reason: quota-project
+    cloud: gcp
+    when: {http_status: 403, error_reason: SERVICE_DISABLED, consumer: another}
+    source: "research R3: a SERVICE_DISABLED naming another consumer is about the sign-in's quota project, not this project (https://cloud.google.com/docs/quotas/set-quota-project)"
+  - reason: access-refused
+    cloud: gcp
+    when: {http_status: 403, status: PERMISSION_DENIED}
+    source: "Google AIP-193, PERMISSION_DENIED for any reason but SERVICE_DISABLED naming this project (IAM_PERMISSION_DENIED and BILLING_DISABLED among them): https://cloud.google.com/apis/design/errors"
+  - reason: credentials-refused-here
+    cloud: aws
+    when: {situation: refused-twice-while-the-probe-answers}
+    source: "research R5: UnrecognizedClientException, InvalidClientTokenId or AuthFailure in a region that is on, twice, while sts:GetCallerIdentity answers"
+  - reason: throttled
+    cloud: aws
+    when: {situation: throttled-after-retries}
+    source: "research R5: botocore's standard retry mode, then one more try when the sweep is otherwise done (botocore/retries/standard.py)"
+  - reason: throttled
+    cloud: gcp
+    when: {situation: throttled-after-retries}
+    source: "research R5: the retried codes below, then one more try when the sweep is otherwise done"
+  - reason: truncated
+    cloud: aws
+    when: {situation: truncated}
+    source: "research R2: an answer that says there is more and whose continuation cannot be followed (botocore/data/<service>/<version>/paginators-1.json)"
+  - reason: truncated
+    cloud: gcp
+    when: {situation: truncated}
+    source: "Google AIP-158, pagination by nextPageToken: https://google.aip.dev/158"
+  - reason: oversized
+    cloud: aws
+    when: {situation: oversized}
+    source: "research R2, the size tripwire: more than 10,000 items from a resources call in one region"
+  - reason: oversized
+    cloud: gcp
+    when: {situation: oversized}
+    source: "research R2, the size tripwire: more than 10,000 items from a resources call in one region"
+  - reason: region-changing
+    cloud: aws
+    when: {situation: region-changing}
+    source: "AWS Account Management API reference, ListRegions (RegionOptStatus ENABLING or DISABLING): https://docs.aws.amazon.com/accounts/latest/reference/API_ListRegions.html"
+  - reason: unreachable-location
+    cloud: gcp
+    when: {situation: unreachable-location}
+    source: "Google AIP-217, unreachable resources in a list answer: https://google.aip.dev/217"
+  - reason: timed-out
+    cloud: aws
+    when: {situation: timed-out}
+    source: "botocore's ReadTimeoutError and ConnectTimeoutError, after botocore's retries (botocore/exceptions.py)"
+  - reason: timed-out
+    cloud: gcp
+    when: {situation: timed-out}
+    source: "requests' Timeout, after the retries (requests/exceptions.py)"
+  - reason: state-file-unread
+    cloud: aws
+    when: {situation: state-file-unread}
+    source: "research R6: a state file refused or missing (Amazon S3 API reference, GetObject: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html)"
+  - reason: record-only
+    cloud: aws
+    when: {situation: record-only}
+    source: "research R6: a record names it and no listing call lists its kind"
+  - reason: record-only
+    cloud: gcp
+    when: {situation: record-only}
+    source: "research R6: a record names it and no listing call lists its kind"
+  - reason: recorded-not-found
+    cloud: aws
+    when: {situation: recorded-not-found}
+    source: "research R6 and SC-003: a record names it, its kind is listed, and it was not found"
+  - reason: recorded-not-found
+    cloud: gcp
+    when: {situation: recorded-not-found}
+    source: "research R6 and SC-003: a record names it, its kind is listed, and it was not found"
+
+held:
+  - {cloud: aws, when: {code: ExpiredToken}, source: "AWS common errors, ExpiredToken (botocore/retries/special.py lists the expired-token codes)"}
+  - {cloud: aws, when: {code: ExpiredTokenException}, source: "AWS common errors, ExpiredTokenException (the security token included in the request is expired)"}
+  - {cloud: aws, when: {code: RequestExpired}, source: "AWS common errors, RequestExpired (the request reached the service more than 15 minutes after the date stamp)"}
+  - {cloud: aws, when: {exception: UnauthorizedSSOTokenError}, source: "botocore/exceptions.py, UnauthorizedSSOTokenError (the SSO session has expired or is otherwise invalid)"}
+  - {cloud: aws, when: {exception: SSOTokenLoadError}, source: "botocore/exceptions.py, SSOTokenLoadError"}
+  - {cloud: aws, when: {exception: TokenRetrievalError}, source: "botocore/exceptions.py, TokenRetrievalError"}
+  - {cloud: aws, when: {exception: NoCredentialsError}, source: "botocore/exceptions.py, NoCredentialsError (unable to locate credentials)"}
+  - {cloud: aws, when: {exception: CredentialRetrievalError}, source: "botocore/exceptions.py, CredentialRetrievalError"}
+  - {cloud: gcp, when: {http_status: 401}, source: "Google AIP-193, UNAUTHENTICATED (HTTP 401): https://cloud.google.com/apis/design/errors"}
+  - {cloud: gcp, when: {exception: RefreshError}, source: "google-auth, google.auth.exceptions.RefreshError (the credentials could not be refreshed)"}
+
+held_while_probed:
+  - {cloud: aws, when: {code: UnrecognizedClientException}, source: "AWS common errors, UnrecognizedClientException (the security token included in the request is invalid); research R5"}
+  - {cloud: aws, when: {code: InvalidClientTokenId}, source: "AWS common errors, InvalidClientTokenId (the X.509 certificate or AWS access key ID does not exist in our records); research R5"}
+  - {cloud: aws, when: {code: AuthFailure}, source: "Amazon EC2 API reference, error codes, AuthFailure (the provided credentials could not be validated); research R5"}
+
+retried:
+  - {cloud: aws, when: {code: Throttling}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: ThrottlingException}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: ThrottledException}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: RequestThrottledException}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: TooManyRequestsException}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: ProvisionedThroughputExceededException}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: TransactionInProgressException}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: RequestLimitExceeded}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: BandwidthLimitExceeded}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: LimitExceededException}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: RequestThrottled}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: SlowDown}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: PriorRequestNotComplete}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {code: EC2ThrottledException}, source: "botocore/retries/standard.py, the throttling codes"}
+  - {cloud: aws, when: {http_status: 429}, source: "botocore/retries/standard.py, HTTP 429 among the throttling statuses"}
+  - {cloud: gcp, when: {http_status: 429}, source: "Google AIP-193, RESOURCE_EXHAUSTED (HTTP 429): https://cloud.google.com/apis/design/errors"}
+  - {cloud: gcp, when: {status: RESOURCE_EXHAUSTED}, source: "Google AIP-193, RESOURCE_EXHAUSTED: https://cloud.google.com/apis/design/errors"}
+  - {cloud: gcp, when: {error_reason: rateLimitExceeded}, source: "Google's legacy error reasons, rateLimitExceeded: https://cloud.google.com/apis/design/errors"}
+  - {cloud: gcp, when: {error_reason: userRateLimitExceeded}, source: "Google's legacy error reasons, userRateLimitExceeded: https://cloud.google.com/apis/design/errors"}
+  - {cloud: gcp, when: {error_reason: RATE_LIMIT_EXCEEDED}, source: "the ErrorInfo reasons of googleapis.com, RATE_LIMIT_EXCEEDED: https://cloud.google.com/apis/design/errors#error_info"}
+  - {cloud: gcp, when: {http_status: 500}, source: "Google AIP-194, INTERNAL is retried as a passing fault: https://google.aip.dev/194"}
+  - {cloud: gcp, when: {http_status: 503}, source: "Google AIP-194, UNAVAILABLE is retried as a passing fault: https://google.aip.dev/194"}

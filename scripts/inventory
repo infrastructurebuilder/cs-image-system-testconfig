@@ -1,0 +1,25 @@
+#!/bin/sh
+# The account inventory's command (specification 002, research R1; contracts/cli.md).
+# It installs nothing: a missing environment is a refusal that names just scripts/init.
+set -u
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P) || exit 2
+checkout=$(CDPATH='' cd -- "$here/.." && pwd -P) || exit 2
+
+# The same path scripts/Justfile computes: under the user's cache directory, in a
+# directory named for this checkout.
+UV_PROJECT_ENVIRONMENT="${XDG_CACHE_HOME:-$HOME/.cache}/account-inventory/$(basename -- "$checkout")-$(printf '%s' "$checkout" | cksum | cut -d ' ' -f 1)"
+export UV_PROJECT_ENVIRONMENT
+
+# The environment counts as present only when the package is installed in it: an
+# environment that `uv run --no-sync` made empty (a recipe run before `just scripts/init`)
+# has a bin/python but no account_inventory. `-I` keeps the current directory off the
+# search path, and find_spec looks the package up without running it.
+if ! "$UV_PROJECT_ENVIRONMENT/bin/python" -I -c \
+    'import importlib.util, sys; sys.exit(importlib.util.find_spec("account_inventory") is None)' \
+    >/dev/null 2>&1; then
+    echo "refused: the environment is missing; run: just scripts/init" >&2
+    exit 2
+fi
+
+exec uv run --no-sync --quiet --project "$here" python -m account_inventory "$@"

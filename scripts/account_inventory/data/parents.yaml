@@ -1,0 +1,34 @@
+# Which field of which kind names its parent (task T037; contracts/catalogue.md "An
+# entry of `parents.yaml`"; research R7 "Things inside things"; FR-003). A kind is
+# written as a Resource's `kind`. `field` is read in the item as listed: `a.b`
+# descends and `[]` is every item of a list.
+#
+# direction: child-names-parent  the item of `kind` names its parent's identifier
+#            parent-names-child  the item of `kind` names its children: each named
+#                                resource of `parent_kind` belongs to it
+#
+# For a parent-names-child line, `parent_kind` is the kind of the children named.
+#
+# named_by (optional): the field of the other kind's item that the value names, when
+#            it is not that item's identifier; looked up in the same place and region.
+- kind: "aws:ec2:DescribeVolumes:Volumes"
+  field: "Attachments[].InstanceId"            # a volume's attachment names its instance
+  parent_kind: "aws:ec2:DescribeInstances:Instances"
+  direction: child-names-parent
+- kind: "aws:ec2:DescribeNetworkInterfaces:NetworkInterfaces"
+  field: "Attachment.InstanceId"               # a network interface's attachment names its instance
+  parent_kind: "aws:ec2:DescribeInstances:Instances"
+  direction: child-names-parent
+- kind: "aws:ec2:DescribeImages:Images"
+  field: "BlockDeviceMappings[].Ebs.SnapshotId"   # a machine image's block devices name its snapshots
+  parent_kind: "aws:ec2:DescribeSnapshots:Snapshots"
+  direction: parent-names-child
+- kind: "gcp:compute.v1:compute.disks.aggregatedList:disks"
+  field: "users[]"                             # a disk's users name its instance
+  parent_kind: "gcp:compute.v1:compute.instances.aggregatedList:instances"
+  direction: child-names-parent
+- kind: "aws:ec2:DescribeSecurityGroupRules:SecurityGroupRules"
+  field: "GroupId"                             # a security group rule names its group (FR-003; T122)
+  parent_kind: "aws:ec2:DescribeSecurityGroups:SecurityGroups"
+  named_by: "GroupId"                          # the group's identifier is its ARN
+  direction: child-names-parent

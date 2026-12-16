@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "partitions": [
+    {
+      "partition": "aws",
+      "partitionName": "AWS Standard",
+      "dnsSuffix": "amazonaws.com",
+      "regionRegex": "^(us|eu|ap|sa|ca|me|af|il|mx)\\-\\w+\\-\\d+$",
+      "defaults": {
+        "hostname": "{service}.{region}.{dnsSuffix}",
+        "protocols": [
+          "https"
+        ],
+        "signatureVersions": [
+          "v4"
+        ]
+      },
+      "regions": {
+        "us-east-1": {
+          "description": "US East (N. Virginia)"
+        },
+        "us-east-2": {
+          "description": "US East (Ohio)"
+        }
+      },
+      "services": {
+        "widgets": {
+          "endpoints": {
+            "us-east-1": {},
+            "us-east-2": {}
+          }
+        },
+        "gizmos": {
+          "isRegionalized": false,
+          "partitionEndpoint": "aws-global",
+          "endpoints": {
+            "aws-global": {
+              "credentialScope": {
+                "region": "us-east-1"
+              },
+              "hostname": "gizmos.amazonaws.com"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

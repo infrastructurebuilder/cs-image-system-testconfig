@@ -1,0 +1,341 @@
+{
+  "disks-aggregated-one-page": {
+    "api": "compute.v1",
+    "method": "compute.disks.aggregatedList",
+    "url": "https://compute.googleapis.com/compute/v1/projects/example-project/aggregated/disks",
+    "note": "a list of one page; the disk marker-name-k7q2 carries the marker name and tag value",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "kind": "compute#diskAggregatedList",
+          "items": {
+            "zones/us-east1-b": {
+              "disks": [
+                {
+                  "kind": "compute#disk",
+                  "id": "1000000000000000001",
+                  "name": "marker-name-k7q2",
+                  "zone": "https://compute.googleapis.com/compute/v1/projects/example-project/zones/us-east1-b",
+                  "sizeGb": "10",
+                  "status": "READY",
+                  "creationTimestamp": "2026-12-01T00:00:00.000-08:00",
+                  "selfLink": "https://compute.googleapis.com/compute/v1/projects/example-project/zones/us-east1-b/disks/marker-name-k7q2",
+                  "labels": {
+                    "owner": "marker-tag-value-w4z8"
+                  }
+                },
+                {
+                  "kind": "compute#disk",
+                  "id": "1000000000000000002",
+                  "name": "example-disk",
+                  "zone": "https://compute.googleapis.com/compute/v1/projects/example-project/zones/us-east1-b",
+                  "sizeGb": "10",
+                  "status": "READY",
+                  "creationTimestamp": "2026-12-01T00:00:00.000-08:00",
+                  "selfLink": "https://compute.googleapis.com/compute/v1/projects/example-project/zones/us-east1-b/disks/example-disk",
+                  "labels": {
+                    "csis_config": "example-config-tree"
+                  },
+                  "users": [
+                    "https://compute.googleapis.com/compute/v1/projects/example-project/zones/us-east1-b/instances/example-gce-node"
+                  ]
+                }
+              ]
+            },
+            "zones/us-west1-a": {
+              "warning": {
+                "code": "NO_RESULTS_ON_PAGE",
+                "message": "There are no results for scope 'zones/us-west1-a' on this page."
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "firewalls-several-pages": {
+    "api": "compute.v1",
+    "method": "compute.firewalls.list",
+    "url": "https://compute.googleapis.com/compute/v1/projects/example-project/global/firewalls",
+    "note": "a list of three pages, paged by nextPageToken; one rule admits every address",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "kind": "compute#firewallList",
+          "items": [
+            {
+              "kind": "compute#firewall",
+              "name": "example-allow-iap",
+              "network": "https://compute.googleapis.com/compute/v1/projects/example-project/global/networks/default",
+              "direction": "INGRESS",
+              "sourceRanges": [
+                "35.235.240.0/20"
+              ],
+              "allowed": [
+                {
+                  "IPProtocol": "tcp",
+                  "ports": [
+                    "22"
+                  ]
+                }
+              ],
+              "selfLink": "https://compute.googleapis.com/compute/v1/projects/example-project/global/firewalls/example-allow-iap"
+            }
+          ],
+          "nextPageToken": "fw-page-2"
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "kind": "compute#firewallList",
+          "items": [
+            {
+              "kind": "compute#firewall",
+              "name": "example-open-ssh",
+              "network": "https://compute.googleapis.com/compute/v1/projects/example-project/global/networks/default",
+              "direction": "INGRESS",
+              "sourceRanges": [
+                "0.0.0.0/0"
+              ],
+              "allowed": [
+                {
+                  "IPProtocol": "tcp",
+                  "ports": [
+                    "22"
+                  ]
+                }
+              ],
+              "selfLink": "https://compute.googleapis.com/compute/v1/projects/example-project/global/firewalls/example-open-ssh"
+            }
+          ],
+          "nextPageToken": "fw-page-3"
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "kind": "compute#firewallList",
+          "items": [
+            {
+              "kind": "compute#firewall",
+              "name": "example-internal",
+              "network": "https://compute.googleapis.com/compute/v1/projects/example-project/global/networks/default",
+              "direction": "INGRESS",
+              "sourceRanges": [
+                "10.128.0.0/9"
+              ],
+              "allowed": [
+                {
+                  "IPProtocol": "tcp",
+                  "ports": [
+                    "22"
+                  ]
+                }
+              ],
+              "selfLink": "https://compute.googleapis.com/compute/v1/projects/example-project/global/firewalls/example-internal"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "images-truncated": {
+    "api": "compute.v1",
+    "method": "compute.images.list",
+    "url": "https://compute.googleapis.com/compute/v1/projects/example-project/global/images",
+    "note": "a truncated list: the next page cannot be read, so the list is not read to its end",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "kind": "compute#imageList",
+          "items": [
+            {
+              "kind": "compute#image",
+              "name": "example-series-20261201",
+              "status": "READY",
+              "labels": {
+                "csis_config": "example-config-tree"
+              }
+            }
+          ],
+          "nextPageToken": "img-page-2"
+        }
+      },
+      {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": 400,
+            "message": "Invalid value for field 'pageToken': 'img-page-2'.",
+            "status": "INVALID_ARGUMENT"
+          }
+        }
+      }
+    ]
+  },
+  "filestore-unreachable": {
+    "api": "file.v1",
+    "method": "file.projects.locations.instances.list",
+    "url": "https://file.googleapis.com/v1/projects/example-project/locations/-/instances",
+    "note": "a list that names a location it could not reach: unreachable-location",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "instances": [
+            {
+              "name": "projects/example-project/locations/us-east1-b/instances/example-share",
+              "state": "READY",
+              "labels": {
+                "csis_config": "example-config-tree"
+              }
+            }
+          ],
+          "unreachable": [
+            "projects/example-project/locations/europe-west9-a"
+          ]
+        }
+      }
+    ]
+  },
+  "filestore-locations": {
+    "api": "file.v1",
+    "method": "file.projects.locations.list",
+    "url": "https://file.googleapis.com/v1/projects/example-project/locations",
+    "note": "a service's own locations.list",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "locations": [
+            {
+              "name": "projects/example-project/locations/us-east1",
+              "locationId": "us-east1"
+            },
+            {
+              "name": "projects/example-project/locations/us-east1-b",
+              "locationId": "us-east1-b"
+            },
+            {
+              "name": "projects/example-project/locations/europe-west9-a",
+              "locationId": "europe-west9-a"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "regions": {
+    "api": "compute.v1",
+    "method": "compute.regions.list",
+    "url": "https://compute.googleapis.com/compute/v1/projects/example-project/regions",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "kind": "compute#regionList",
+          "items": [
+            {
+              "kind": "compute#region",
+              "name": "us-east1",
+              "status": "UP",
+              "zones": [
+                "https://compute.googleapis.com/compute/v1/projects/example-project/zones/us-east1-b",
+                "https://compute.googleapis.com/compute/v1/projects/example-project/zones/us-east1-c"
+              ]
+            },
+            {
+              "kind": "compute#region",
+              "name": "us-west1",
+              "status": "UP",
+              "zones": [
+                "https://compute.googleapis.com/compute/v1/projects/example-project/zones/us-west1-a"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "zones": {
+    "api": "compute.v1",
+    "method": "compute.zones.list",
+    "url": "https://compute.googleapis.com/compute/v1/projects/example-project/zones",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "kind": "compute#zoneList",
+          "items": [
+            {
+              "kind": "compute#zone",
+              "name": "us-east1-b",
+              "region": "https://compute.googleapis.com/compute/v1/projects/example-project/regions/us-east1",
+              "status": "UP"
+            },
+            {
+              "kind": "compute#zone",
+              "name": "us-east1-c",
+              "region": "https://compute.googleapis.com/compute/v1/projects/example-project/regions/us-east1",
+              "status": "UP"
+            },
+            {
+              "kind": "compute#zone",
+              "name": "us-west1-a",
+              "region": "https://compute.googleapis.com/compute/v1/projects/example-project/regions/us-west1",
+              "status": "UP"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "disks-expired-session": {
+    "api": "compute.v1",
+    "method": "compute.disks.aggregatedList",
+    "url": "https://compute.googleapis.com/compute/v1/projects/example-project/aggregated/disks",
+    "note": "an expired session: HTTP 401, held (FR-018), then answered once the session is back",
+    "pages": [
+      {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": 401,
+            "message": "Request had invalid authentication credentials.",
+            "status": "UNAUTHENTICATED"
+          }
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "kind": "compute#diskAggregatedList",
+          "items": {}
+        }
+      }
+    ]
+  },
+  "disks-throttled": {
+    "api": "compute.v1",
+    "method": "compute.disks.aggregatedList",
+    "url": "https://compute.googleapis.com/compute/v1/projects/example-project/aggregated/disks",
+    "note": "a throttled call: the last answer is given to every further request",
+    "pages": [
+      {
+        "status": 429,
+        "body": {
+          "error": {
+            "code": 429,
+            "message": "Quota exceeded for quota metric 'Read requests'.",
+            "status": "RESOURCE_EXHAUSTED"
+          }
+        }
+      }
+    ],
+    "repeat_last": true
+  }
+}

@@ -1,0 +1,14 @@
+builds:
+- build_id: ami-0123456789abcdef0
+  chain: []
+  input_fingerprint: 0000000000000000000000000000000000000000000000000000000000000001
+  local_mods: false
+  mods: []
+  name: example-series-aws-example-20261201_000000
+  parent: vendor
+  run: 2026_12_01t00_00_00_000001
+  runtime: aws-example
+  series: example-series
+  tests:
+    assertions: 3
+    in_bake: true

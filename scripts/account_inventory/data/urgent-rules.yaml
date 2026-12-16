@@ -1,0 +1,43 @@
+# The urgent rules (task T054; contracts/catalogue.md "An entry of `urgent-rules.yaml`";
+# data model "Urgent finding"; FR-010). Reviewed and committed by hand, one line at a
+# time. Each `open-to-the-world` line names the kind it reads and says in words what
+# it looks for; the code that reads the kind is urgent.py's, one check to a kind. No
+# address is written here: "every address" is in words.
+#
+# The file is a mapping of `rules` and `blind` (reading AD): the contract's example
+# sets a list and a key side by side, which one YAML document cannot hold.
+#
+# `blind` is copied into every take's urgent.json, so that the file says what the
+# rules cannot see.
+rules:
+  - rule: open-to-the-world
+    kind: "aws:ec2:DescribeSecurityGroupRules:SecurityGroupRules"
+    when: "an ingress rule whose source is every address"
+  - rule: open-to-the-world
+    kind: "aws:ec2:DescribeSecurityGroups:SecurityGroups"
+    when: "a security group with an ingress permission from every address"
+  - rule: open-to-the-world
+    kind: "gcp:compute.v1:compute.firewalls.list:items"
+    when: "a firewall rule, ingress and not disabled, whose source ranges hold every address"
+  - rule: open-to-the-world
+    kind: "aws:ec2:DescribeImages:Images"
+    when: "a machine image marked public"
+  - rule: open-to-the-world
+    kind: "aws:rds:DescribeDBInstances:DBInstances"
+    when: "a database instance marked publicly accessible"
+  - rule: open-to-the-world
+    kind: "aws:rds:DescribeDBClusters:DBClusters"
+    when: "a database cluster marked publicly accessible"
+  - rule: open-to-the-world
+    kind: "gcp:sqladmin.v1:sql.instances.list:items"
+    when: "a Cloud SQL instance whose authorised networks hold every address"
+  - rule: open-to-the-world
+    kind: "aws:iam:ListRoles:Roles"
+    when: "a role whose trust policy lets any principal assume it, with no condition"
+  - rule: billing-no-owner
+    when: "bills is yes, and no mark, creator, parent, record, declaration or list entry"
+blind:
+  - "whether a bucket is public: needs a call with the bucket as input"
+  - "whether a Google machine image is public: its IAM policy needs a call with the image as input"
+  - "whether a resource whose marks are not readable has an owner: its marks were not read"
+  - "a kind whose answer the catalogue does not list, or a call left unread"

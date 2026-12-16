@@ -1,0 +1,261 @@
+{
+  "kind": "discovery#restDescription",
+  "discoveryVersion": "v1",
+  "id": "machines:v1",
+  "name": "machines",
+  "version": "v1",
+  "title": "Example Machines API",
+  "description": "A synthetic API description for the account inventory's fast tests (T008, T013).",
+  "rootUrl": "https://machines.googleapis.com/machines/v1/",
+  "servicePath": "",
+  "batchPath": "batch",
+  "protocol": "rest",
+  "resources": {
+    "instances": {
+      "methods": {
+        "aggregatedList": {
+          "id": "machines.instances.aggregatedList",
+          "httpMethod": "GET",
+          "path": "projects/{project}/aggregated/instances",
+          "flatPath": "projects/{project}/aggregated/instances",
+          "parameters": {
+            "project": {
+              "location": "path",
+              "type": "string",
+              "description": "",
+              "required": true,
+              "pattern": "(?:(?:[-a-z0-9]{1,63}\\.)*(?:[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?):)?(?:[0-9]{1,19}|(?:[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?))"
+            },
+            "filter": {
+              "location": "query",
+              "type": "string",
+              "description": ""
+            },
+            "maxResults": {
+              "location": "query",
+              "type": "integer",
+              "format": "uint32"
+            },
+            "pageToken": {
+              "location": "query",
+              "type": "string",
+              "description": ""
+            }
+          },
+          "parameterOrder": [
+            "project"
+          ],
+          "response": {
+            "$ref": "ListResponse"
+          },
+          "scopes": [
+            "https://www.googleapis.com/auth/cloud-platform"
+          ]
+        },
+        "list": {
+          "id": "machines.instances.list",
+          "httpMethod": "GET",
+          "path": "projects/{project}/zones/{zone}/instances",
+          "flatPath": "projects/{project}/zones/{zone}/instances",
+          "parameters": {
+            "project": {
+              "location": "path",
+              "type": "string",
+              "description": "",
+              "required": true,
+              "pattern": "(?:(?:[-a-z0-9]{1,63}\\.)*(?:[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?):)?(?:[0-9]{1,19}|(?:[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?))"
+            },
+            "zone": {
+              "location": "path",
+              "type": "string",
+              "description": "",
+              "required": true,
+              "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?"
+            },
+            "filter": {
+              "location": "query",
+              "type": "string",
+              "description": ""
+            },
+            "maxResults": {
+              "location": "query",
+              "type": "integer",
+              "format": "uint32"
+            },
+            "pageToken": {
+              "location": "query",
+              "type": "string",
+              "description": ""
+            }
+          },
+          "parameterOrder": [
+            "project",
+            "zone"
+          ],
+          "response": {
+            "$ref": "ListResponse"
+          },
+          "scopes": [
+            "https://www.googleapis.com/auth/cloud-platform"
+          ]
+        },
+        "get": {
+          "id": "machines.instances.get",
+          "httpMethod": "GET",
+          "path": "projects/{project}/zones/{zone}/instances/{instance}",
+          "flatPath": "projects/{project}/zones/{zone}/instances/{instance}",
+          "parameters": {
+            "project": {
+              "location": "path",
+              "type": "string",
+              "description": "",
+              "required": true,
+              "pattern": "(?:(?:[-a-z0-9]{1,63}\\.)*(?:[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?):)?(?:[0-9]{1,19}|(?:[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?))"
+            },
+            "zone": {
+              "location": "path",
+              "type": "string",
+              "description": "",
+              "required": true,
+              "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?"
+            },
+            "instance": {
+              "location": "path",
+              "type": "string",
+              "description": "",
+              "required": true
+            }
+          },
+          "parameterOrder": [
+            "project",
+            "zone",
+            "instance"
+          ],
+          "response": {
+            "$ref": "ListResponse"
+          },
+          "scopes": [
+            "https://www.googleapis.com/auth/cloud-platform"
+          ]
+        }
+      }
+    },
+    "subnetworks": {
+      "methods": {
+        "list": {
+          "id": "machines.subnetworks.list",
+          "httpMethod": "GET",
+          "path": "projects/{project}/regions/{region}/subnetworks",
+          "flatPath": "projects/{project}/regions/{region}/subnetworks",
+          "parameters": {
+            "project": {
+              "location": "path",
+              "type": "string",
+              "description": "",
+              "required": true,
+              "pattern": "(?:(?:[-a-z0-9]{1,63}\\.)*(?:[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?):)?(?:[0-9]{1,19}|(?:[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?))"
+            },
+            "region": {
+              "location": "path",
+              "type": "string",
+              "description": "",
+              "required": true,
+              "pattern": "[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?"
+            },
+            "filter": {
+              "location": "query",
+              "type": "string",
+              "description": ""
+            },
+            "maxResults": {
+              "location": "query",
+              "type": "integer",
+              "format": "uint32"
+            },
+            "pageToken": {
+              "location": "query",
+              "type": "string",
+              "description": ""
+            }
+          },
+          "parameterOrder": [
+            "project",
+            "region"
+          ],
+          "response": {
+            "$ref": "ListResponse"
+          },
+          "scopes": [
+            "https://www.googleapis.com/auth/cloud-platform"
+          ]
+        }
+      }
+    },
+    "firewalls": {
+      "methods": {
+        "list": {
+          "id": "machines.firewalls.list",
+          "httpMethod": "GET",
+          "path": "projects/{project}/global/firewalls",
+          "flatPath": "projects/{project}/global/firewalls",
+          "parameters": {
+            "project": {
+              "location": "path",
+              "type": "string",
+              "description": "",
+              "required": true,
+              "pattern": "(?:(?:[-a-z0-9]{1,63}\\.)*(?:[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?):)?(?:[0-9]{1,19}|(?:[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?))"
+            },
+            "filter": {
+              "location": "query",
+              "type": "string",
+              "description": ""
+            },
+            "maxResults": {
+              "location": "query",
+              "type": "integer",
+              "format": "uint32"
+            },
+            "pageToken": {
+              "location": "query",
+              "type": "string",
+              "description": ""
+            }
+          },
+          "parameterOrder": [
+            "project"
+          ],
+          "response": {
+            "$ref": "ListResponse"
+          },
+          "scopes": [
+            "https://www.googleapis.com/auth/cloud-platform"
+          ]
+        }
+      }
+    }
+  },
+  "schemas": {
+    "ListResponse": {
+      "id": "ListResponse",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "unreachable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

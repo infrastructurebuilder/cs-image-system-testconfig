@@ -1,0 +1,116 @@
+# Readings CloudTrail does not mark read-only (research R13, proof 3; T106).
+#
+# `proof` asks CloudTrail's event history for the take's events and fails on any
+# event whose `ReadOnly` is not "true", unless its `eventSource` and `eventName`
+# are a line here. Each line is a reading that CloudTrail labels otherwise: an
+# operation of the committed catalogue that the Service Authorization Reference
+# rates List or Read, whose own reference text describes a reading and nothing
+# made. An operation that makes something on a reading (`iot:DescribeEndpoint`,
+# T105) is never written here: it is left out of the catalogue instead. A label
+# CloudTrail gives that is not here still fails the proof.
+#
+# Every line has `event_source` and `event` as CloudTrail writes them, `why`,
+# `source` (the operation's page) and `read_on`, and names its pair once.
+# Reviewed and committed one line at a time.
+# The first lines (T107): the readings the proof of take 20261214T134624Z found
+# not marked read-only, each an operation of the committed catalogue, sent.
+- event_source: "ram.amazonaws.com"
+  event: "ListPermissionAssociations"
+  why: "it lists a managed permission's associations with resource shares; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/ram/latest/APIReference/API_ListPermissionAssociations.html"
+  read_on: 2026-12-14
+- event_source: "ram.amazonaws.com"
+  event: "ListReplacePermissionAssociationsWork"
+  why: "it lists the status of earlier ReplacePermissionAssociations tasks; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/ram/latest/APIReference/API_ListReplacePermissionAssociationsWork.html"
+  read_on: 2026-12-14
+- event_source: "license-manager-user-subscriptions.amazonaws.com"
+  event: "ListIdentityProviders"
+  why: "it lists the Active Directory identity providers for user-based subscriptions; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/license-manager-user-subscriptions-2018-05-10/ListIdentityProviders"
+  read_on: 2026-12-14
+- event_source: "license-manager-user-subscriptions.amazonaws.com"
+  event: "ListInstances"
+  why: "it lists the EC2 instances that provide user-based subscriptions; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/license-manager-user-subscriptions-2018-05-10/ListInstances"
+  read_on: 2026-12-14
+- event_source: "license-manager-user-subscriptions.amazonaws.com"
+  event: "ListLicenseServerEndpoints"
+  why: "it lists the RDS License Server endpoints; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/license-manager-user-subscriptions-2018-05-10/ListLicenseServerEndpoints"
+  read_on: 2026-12-14
+- event_source: "license-manager-linux-subscriptions.amazonaws.com"
+  event: "GetServiceSettings"
+  why: "it reads the account's Linux subscriptions service settings; the Service Authorization Reference rates it Read, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/license-manager-linux-subscriptions-2018-05-10/GetServiceSettings"
+  read_on: 2026-12-14
+- event_source: "license-manager-linux-subscriptions.amazonaws.com"
+  event: "ListLinuxSubscriptionInstances"
+  why: "it lists the running EC2 instances found with commercial Linux subscriptions; the Service Authorization Reference rates it Read, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/license-manager-linux-subscriptions-2018-05-10/ListLinuxSubscriptionInstances"
+  read_on: 2026-12-14
+- event_source: "license-manager-linux-subscriptions.amazonaws.com"
+  event: "ListLinuxSubscriptions"
+  why: "it lists the Linux subscriptions that have been discovered; the Service Authorization Reference rates it Read, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/license-manager-linux-subscriptions-2018-05-10/ListLinuxSubscriptions"
+  read_on: 2026-12-14
+- event_source: "license-manager-linux-subscriptions.amazonaws.com"
+  event: "ListRegisteredSubscriptionProviders"
+  why: "it lists the account's BYOL subscription registrations; the Service Authorization Reference rates it Read, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/license-manager-linux-subscriptions-2018-05-10/ListRegisteredSubscriptionProviders"
+  read_on: 2026-12-14
+- event_source: "amplifybackend.amazonaws.com"
+  event: "ListS3Buckets"
+  why: "it lists the S3 buckets in the account; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/amplifybackend-2020-08-11/ListS3Buckets"
+  read_on: 2026-12-14
+- event_source: "sagemaker.amazonaws.com"
+  event: "ListMlflowApps"
+  why: "it lists the MLflow apps; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/sagemaker-2017-07-24/ListMlflowApps"
+  read_on: 2026-12-14
+- event_source: "iot.amazonaws.com"
+  event: "ListDomainConfigurations"
+  why: "it lists the domain configurations; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/iot-2015-05-28/ListDomainConfigurations"
+  read_on: 2026-12-14
+- event_source: "securityagent.amazonaws.com"
+  event: "ListPrivateConnections"
+  why: "it lists the private connections in the account; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/securityagent-2025-09-06/ListPrivateConnections"
+  read_on: 2026-12-14
+- event_source: "appflow.amazonaws.com"
+  event: "ListConnectors"
+  why: "it lists the custom connectors registered in the account; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/appflow-2020-08-23/ListConnectors"
+  read_on: 2026-12-14
+- event_source: "chime-sdk-voice.amazonaws.com"
+  event: "GetGlobalSettings"
+  why: "it reads the global settings for the account's Voice Connectors; the Service Authorization Reference rates it Read, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/chime-sdk-voice-2022-08-03/GetGlobalSettings"
+  read_on: 2026-12-14
+- event_source: "chime-sdk-voice.amazonaws.com"
+  event: "GetPhoneNumberSettings"
+  why: "it reads the account's phone number settings; the Service Authorization Reference rates it Read, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/chime-sdk-voice-2022-08-03/GetPhoneNumberSettings"
+  read_on: 2026-12-14
+- event_source: "chime-sdk-voice.amazonaws.com"
+  event: "ListPhoneNumberOrders"
+  why: "it lists the account's phone number orders; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/chime-sdk-voice-2022-08-03/ListPhoneNumberOrders"
+  read_on: 2026-12-14
+- event_source: "chime-sdk-voice.amazonaws.com"
+  event: "ListPhoneNumbers"
+  why: "it lists the account's phone numbers; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/chime-sdk-voice-2022-08-03/ListPhoneNumbers"
+  read_on: 2026-12-14
+- event_source: "migrationhub-strategy.amazonaws.com"
+  event: "ListApplicationComponents"
+  why: "it lists the application components found; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/migrationhubstrategy-2020-02-19/ListApplicationComponents"
+  read_on: 2026-12-14
+- event_source: "migrationhub-strategy.amazonaws.com"
+  event: "ListServers"
+  why: "it lists the servers found; the Service Authorization Reference rates it List, and its reference describes a reading and nothing made"
+  source: "https://docs.aws.amazon.com/goto/WebAPI/migrationhubstrategy-2020-02-19/ListServers"
+  read_on: 2026-12-14

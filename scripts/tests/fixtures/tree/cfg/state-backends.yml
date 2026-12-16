@@ -1,0 +1,11 @@
+---
+# The state backend the roots are bound to (research R7, rule 3: the bucket).
+state_backends:
+  - name: s3-example
+    type: s3
+    encrypt: true
+    is_default: true
+    bucket: example-state-bucket
+    key: statefiles/example/
+    region: us-east-2
+    profile: example-profile

@@ -1,0 +1,299 @@
+{
+  "describe-volumes-one-page": {
+    "service": "ec2",
+    "operation": "DescribeVolumes",
+    "region": "us-east-2",
+    "note": "a list of one page; the volume vol-0feedfacecafe0001 carries the three marker strings",
+    "pages": [
+      {
+        "response": {
+          "Volumes": [
+            {
+              "VolumeId": "vol-0feedfacecafe0001",
+              "Size": 10,
+              "AvailabilityZone": "us-east-2a",
+              "State": "available",
+              "CreateTime": "2026-12-01T00:00:00Z",
+              "Encrypted": true,
+              "VolumeType": "gp3",
+              "Attachments": [],
+              "Tags": [
+                {
+                  "Key": "Name",
+                  "Value": "marker-name-k7q2"
+                },
+                {
+                  "Key": "owner",
+                  "Value": "marker-tag-value-w4z8"
+                }
+              ]
+            },
+            {
+              "VolumeId": "vol-0123456789abcdef0",
+              "Size": 10,
+              "AvailabilityZone": "us-east-2a",
+              "State": "in-use",
+              "CreateTime": "2026-12-01T00:00:00Z",
+              "Encrypted": true,
+              "VolumeType": "gp3",
+              "Attachments": [
+                {
+                  "AttachTime": "2026-12-01T00:05:00Z",
+                  "Device": "/dev/xvdf",
+                  "InstanceId": "i-0123456789abcdef0",
+                  "State": "attached",
+                  "VolumeId": "vol-0123456789abcdef0",
+                  "DeleteOnTermination": false
+                }
+              ],
+              "Tags": [
+                {
+                  "Key": "Name",
+                  "Value": "example-volume"
+                },
+                {
+                  "Key": "csis_config",
+                  "Value": "example-config-tree"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "describe-instances-several-pages": {
+    "service": "ec2",
+    "operation": "DescribeInstances",
+    "region": "us-east-2",
+    "note": "a list of three pages, paged by the model's NextToken",
+    "pages": [
+      {
+        "response": {
+          "Reservations": [
+            {
+              "ReservationId": "r-0000000000000001",
+              "OwnerId": "111122223333",
+              "Instances": [
+                {
+                  "InstanceId": "i-0123456789abcdef0",
+                  "ImageId": "ami-0123456789abcdef0",
+                  "InstanceType": "t3.medium",
+                  "State": {
+                    "Code": 16,
+                    "Name": "running"
+                  },
+                  "LaunchTime": "2026-12-02T00:00:00Z",
+                  "Placement": {
+                    "AvailabilityZone": "us-east-2a"
+                  },
+                  "Tags": [
+                    {
+                      "Key": "csis_config",
+                      "Value": "example-config-tree"
+                    },
+                    {
+                      "Key": "Name",
+                      "Value": "example-node"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "NextToken": "page-2"
+        }
+      },
+      {
+        "response": {
+          "Reservations": [
+            {
+              "ReservationId": "r-0000000000000002",
+              "OwnerId": "111122223333",
+              "Instances": [
+                {
+                  "InstanceId": "i-0000000000000aaa1",
+                  "ImageId": "ami-0123456789abcdef0",
+                  "InstanceType": "t3.medium",
+                  "State": {
+                    "Code": 16,
+                    "Name": "running"
+                  },
+                  "LaunchTime": "2026-12-02T00:00:00Z",
+                  "Placement": {
+                    "AvailabilityZone": "us-east-2a"
+                  },
+                  "Tags": [
+                    {
+                      "Key": "Name",
+                      "Value": "another-project-node"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "NextToken": "page-3"
+        }
+      },
+      {
+        "response": {
+          "Reservations": [
+            {
+              "ReservationId": "r-0000000000000003",
+              "OwnerId": "111122223333",
+              "Instances": [
+                {
+                  "InstanceId": "i-0000000000000aaa2",
+                  "ImageId": "ami-0123456789abcdef0",
+                  "InstanceType": "t3.medium",
+                  "State": {
+                    "Code": 16,
+                    "Name": "running"
+                  },
+                  "LaunchTime": "2026-12-02T00:00:00Z",
+                  "Placement": {
+                    "AvailabilityZone": "us-east-2a"
+                  },
+                  "Tags": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "list-roles-truncated": {
+    "service": "iam",
+    "operation": "ListRoles",
+    "region": "global",
+    "note": "a truncated list: the answer says there is more (IsTruncated) and gives no Marker to follow",
+    "pages": [
+      {
+        "response": {
+          "Roles": [
+            {
+              "Path": "/",
+              "RoleName": "example-ci-read",
+              "RoleId": "AROAEXAMPLEROLE00001",
+              "Arn": "arn:aws:iam::111122223333:role/example-ci-read",
+              "CreateDate": "2026-11-01T00:00:00Z"
+            }
+          ],
+          "IsTruncated": true
+        }
+      }
+    ]
+  },
+  "get-resources-several-pages": {
+    "service": "resourcegroupstaggingapi",
+    "operation": "GetResources",
+    "region": "us-east-2",
+    "note": "tag:GetResources, answer kind tags (decision C4): every page is read; the last page's PaginationToken is empty; no item is a resource",
+    "pages": [
+      {
+        "response": {
+          "ResourceTagMappingList": [
+            {
+              "ResourceARN": "arn:aws:ec2:us-east-2:111122223333:volume/vol-0123456789abcdef0",
+              "Tags": [
+                {
+                  "Key": "csis_config",
+                  "Value": "example-config-tree"
+                }
+              ]
+            },
+            {
+              "ResourceARN": "arn:aws:ec2:us-east-2:111122223333:instance/i-0123456789abcdef0",
+              "Tags": [
+                {
+                  "Key": "csis_config",
+                  "Value": "example-config-tree"
+                }
+              ]
+            }
+          ],
+          "PaginationToken": "tags-page-2"
+        }
+      },
+      {
+        "response": {
+          "ResourceTagMappingList": [
+            {
+              "ResourceARN": "arn:aws:s3:::example-archive-bucket",
+              "Tags": [
+                {
+                  "Key": "csis_config",
+                  "Value": "example-config-tree"
+                }
+              ]
+            },
+            {
+              "ResourceARN": "arn:aws:ec2:us-east-2:111122223333:volume/vol-0feedfacecafe0001",
+              "Tags": [
+                {
+                  "Key": "owner",
+                  "Value": "marker-tag-value-w4z8"
+                }
+              ]
+            }
+          ],
+          "PaginationToken": "tags-page-3"
+        }
+      },
+      {
+        "response": {
+          "ResourceTagMappingList": [
+            {
+              "ResourceARN": "arn:aws:ec2:us-east-2:111122223333:security-group/sg-0123456789abcdef0",
+              "Tags": [
+                {
+                  "Key": "Name",
+                  "Value": "example-gateway"
+                }
+              ]
+            }
+          ],
+          "PaginationToken": ""
+        }
+      }
+    ]
+  },
+  "describe-volumes-expired-session": {
+    "service": "ec2",
+    "operation": "DescribeVolumes",
+    "region": "us-east-2",
+    "note": "an expired session: held (FR-018), then answered once the session is back",
+    "pages": [
+      {
+        "error": {
+          "code": "ExpiredTokenException",
+          "message": "The security token included in the request is expired",
+          "http_status": 400
+        }
+      },
+      {
+        "response": {
+          "Volumes": []
+        }
+      }
+    ]
+  },
+  "describe-volumes-throttled": {
+    "service": "ec2",
+    "operation": "DescribeVolumes",
+    "region": "us-east-2",
+    "note": "a throttled call: the last answer is given to every further request",
+    "pages": [
+      {
+        "error": {
+          "code": "ThrottlingException",
+          "message": "Rate exceeded",
+          "http_status": 400
+        }
+      }
+    ],
+    "repeat_last": true
+  }
+}

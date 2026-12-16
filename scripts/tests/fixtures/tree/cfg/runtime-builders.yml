@@ -1,0 +1,53 @@
+---
+# Three runtimes (T008): an AWS one on the account bootstrap.yaml names, a
+# Google Cloud one on the project it names, and an example one on an account
+# bootstrap.yaml does not name, which is never a place (data model, "Place").
+runtime_builders:
+    - name: aws-example
+      is_default: true
+      type: aws
+      account_id: "111122223333"
+      credentials:
+        profile_name: example-profile
+      region: us-east-2
+      session_mechanism: ssm
+      session_instance_profile: ExampleInstanceProfile
+      networking:
+        network: vpc-0123456789abcdef0
+        ssh_ingress_security_group_ids:
+        - sg-0123456789abcdef0
+        addl_security_groups:
+        - sg-0123456789abcdef0
+        subnets:
+        - name: example-private
+          subnet_id: subnet-0123456789abcdef0
+          availability_zone: us-east-2a
+          is_default: true
+        - name: example-public
+          subnet_id: subnet-0123456789abcdef1
+          availability_zone: us-east-2b
+          public: true
+    - name: gcloud-example
+      type: gcloud
+      project_id: example-project
+      region: us-east1
+      zone: us-east1-b
+      session_mechanism: iap
+      service_account_email: runner@example-project.iam.gserviceaccount.com
+      networking:
+        network: default
+        subnets:
+        - name: subnet1
+          subnet_id: projects/example-project/regions/us-east1/subnetworks/default
+          is_default: true
+    - name: aws-elsewhere
+      type: aws
+      account_id: "123456789012"
+      credentials:
+        profile_name: example-profile
+      region: us-west-1
+      networking:
+        network: vpc-0fedcba9876543210
+        subnets:
+        - name: elsewhere-1
+          subnet_id: subnet-0fedcba9876543210

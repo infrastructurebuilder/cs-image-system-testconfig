@@ -8,9 +8,17 @@ branch name fails the `live` job at the Google Cloud sign-in, as
 
 **Created**: 2026-12-11
 
-**Status**: Clarified, 2026-12-11 (Clarifications; its two open
-questions answered at drafting, the rest by three runs of
-`/speckit-clarify` the same day)
+**Status**: In progress (133 of 137 tasks), 2026-12-16 ([tasks](tasks.md)):
+T001 to T074 and T089 to T114 done, built and tested on synthetic data
+alone, committed, and moved to the main checkout for the walk; its
+converge run of 2026-12-12 appended T090 to T101, all done, and the
+gate was run again; the walk's takes, its proof, its same-twice test
+and its decision step found T102 to T114, all done; the proof passed on a new take, and
+the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); on 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done); the operator accepted the inventory the same day, its check passed and the list for specification 001 was written (T080 to T083), and a re-take was compared, accepted and checked the same way (T084). The walk is done; the merge and the closing records (T085 to T088) remain. Tasks ready, 2026-12-11 (89, with the operator's answers to
+the analysis applied the same day);
+planned ([plan](plan.md)) and clarified the same day
+(Clarifications; its two open questions answered at drafting, the
+rest by three runs of `/speckit-clarify`)
 
 **Input**: User description: "an inventory of both accounts" (the
 operator, 2026-12-11). It follows the operator's answer "C" to the first
@@ -136,6 +144,59 @@ safe to reach in accounts the system shares with other work.
   size, timestamps and other fields are compared and kept in
   `_private/` but are not differences.
 
+### Session 2026-12-16
+
+Asked when the operator adopted the amendment of 2026-12-16 (below,
+"Amendment, 2026-12-16: only resources ask for a decision"), one at
+a time.
+
+- Q: Must a thing that only this system's records name, of a kind no
+  cloud call lists, have the operator's written decision before the
+  inventory is complete? → A: No. It is listed, and asks for nothing
+  (the operator, "No entries; just list them").
+- Q: Should a take keep making every listing call of FR-002? → A: Not
+  for good: a second amendment is to be proposed that cuts a take to
+  the calls of FR-004's table (the operator, "Propose cutting to the
+  ~30"). Until it is adopted, a take makes every call.
+- Q: How does the operator say which regions a take may read? → A: In
+  the settings of the operator's private decisions file; the list
+  holds for every take until it is removed (the operator, "In a
+  settings file, until removed").
+- Q: Is that one list for both clouds, or a list for each account? →
+  A: A list for each account. The settings are written by type of
+  cloud, then by account, each account with the identifiers its cloud
+  needs and its own regions (the operator, correcting the first form,
+  which was one list for both: "The settings: element should have a
+  type (gcp, aws, azure, etc...) and an account configuraton
+  including whatever identifiers are needed for that cloud under
+  that, and then a "regions:" field under accounts"; and, of three
+  forms shown, "Type, then accounts").
+- Q: Where is the read-only sign-in of the AWS account named? → A: On
+  that account's own entry in the settings, with its identifier and
+  its regions, and no longer as a setting of its own (the operator:
+  "aws_profile: should become a "profile" element under a given
+  account").
+- Q: What does a take do when the list of regions leaves out a region
+  where this system's records say it made something? → A: It stops at
+  once, before it reads anything, and names the region to add (the
+  operator, "Stop at once, name the region").
+- Q: What may be deleted, or put on the list of what the reset would
+  delete? → A: Only what this system made (the operator: "The existing
+  resources that we didn't make AREN'T OURS. They cannot be deleted or
+  part of any teardown unless we specifically created them within the
+  execution of this software. We only control what we create.").
+- Q: When do two takes "list the same resources" (SC-001) in an
+  account other work also uses, where something has changed between
+  every two takes? → A: When every difference between them is shown
+  to be a change made in the account between the two takes (a
+  resource made after the earlier take, one that stood then and is
+  gone, or one that moved with it), and none is an answer that
+  differs every time. The test is then met, whatever the number, and
+  it does not wait for two takes that agree (the operator, on three
+  takes, 2026-12-15: "SC-001 met"; and on two takes of the amended
+  script, 2026-12-16: "record the same-twice test as changes by
+  other work").
+
 ## Why
 
 The reference configuration has run for months in two places: an AWS
@@ -182,13 +243,14 @@ query still passes.
 
 1. **Given** the operator's read access to both places, **When** the
    inventory is taken, **Then** it lists every resource of every kind
-   in scope (FR-002) in every region, and changes nothing in either
-   place.
+   in scope (FR-002) in every region it reads (every region, unless
+   the operator restricts them), and changes nothing in either place.
 2. **Given** a region or a kind the operator's access cannot read, or
    one that only a service not yet switched on could list, **When** the
-   inventory is taken, **Then** it says so by name, and
-   the inventory is not counted as complete until the operator decides
-   what to do about it.
+   inventory is taken, **Then** it says so by name; when it is one
+   of the things FR-004 says ask, the inventory is not counted as
+   complete until the operator decides what to do about it, and
+   otherwise it is reported and asks for nothing.
 3. **Given** the system's records, **When** they are compared with the
    inventory, **Then** every recorded resource is found in it; a
    recorded resource the inventory does not find is reported as a
@@ -221,7 +283,8 @@ record or the operator's decision behind it.
    decision.
 3. **Given** a resource this configuration uses but did not make and
    does not own (the account's networking, the state backends, the
-   identity state, the roles CI signs in with), named by the
+   identity state, the identity pool CI signs in through, which the
+   configuration only reads), named by the
    configuration's declarations or by the operator's list of shared
    things in `_private/` (FR-014), **When** it is classified, **Then**
    it is "shared, kept", its evidence names which of the two placed
@@ -232,10 +295,10 @@ record or the operator's decision behind it.
    a resource the evidence cannot settle is the operator's to place,
    and until the operator places it, it counts as "not this
    configuration's".
-5. **Given** a resource the system's records or state name and that
-   the configuration needs to run at all (the CI sign-in roles and
-   identity pool its bootstrap declares, its state files), **When** it
-   is classified, **Then** it is "this configuration's foundation,
+5. **Given** a resource the system's records or state record as made
+   and that the configuration needs to run at all (the CI sign-in
+   roles its bootstrap root makes, its state files), **When** it is
+   classified, **Then** it is "this configuration's foundation,
    kept", its evidence names both the record and the need, and
    specification 001's reset keeps it.
 
@@ -281,8 +344,7 @@ When every one is classified and the operator accepts the re-take
   on (Google's Cloud Asset API not enabled on the project; no AWS
   Resource Explorer index in the account), the inventory does not
   switch it on. It reads that kind another way, service by service and
-  region by region, or names it as unread (FR-004) for the operator's
-  decision.
+  region by region, or names it as unread (FR-004).
 - **Kinds the system never makes.** The account holds kinds of
   resources this system has never created (other projects' databases,
   functions, queues). They are listed and classified like any other;
@@ -304,11 +366,16 @@ When every one is classified and the operator accepts the re-take
   this inventory. They are carried unchanged by 001 (its FR-008).
 - **The local docker daemon** is not an account and is outside this
   inventory; 001 handles its containers by this configuration's mark.
-- **Cost.** Taking the inventory costs nothing: a listing call that
-  bills when made (AWS's cost-reporting service charges for each
-  request, for example) is not made, but named unread as "would bill"
-  (FR-002), and making it is the operator's decision. The AWS account
-  is shared, so its bill is not only the operator's.
+- **Cost.** A listing call that bills when made (AWS's cost-reporting
+  service charges for each request, for example) is not made, but
+  named unread as "would bill" (FR-002), and making it is the
+  operator's decision. The AWS account is shared, so its bill is not
+  only the operator's. The operator's decision D3 at planning allows
+  the reads of the state files (FR-006; about twenty priced requests
+  a take, each state file's read and its re-check at the end, a small
+  fraction of a cent) and, after the first take's list
+  is seen, the two bucket listings; AWS's cost-reporting service is
+  never called.
 - **A long sweep.** Making every listing call in every region is many
   calls and takes time; the inventory says how long the take ran. A
   call the cloud throttles is retried, and one that still fails is
@@ -342,8 +409,8 @@ When every one is classified and the operator accepts the re-take
   as "urgent: N" on the terminal and its details in `_private/`
   (FR-010); doing anything about it is the operator's decision and no
   part of this specification. Some of these may be other work's in the
-  shared account; that is why the details never reach the terminal or
-  a public record.
+  shared account; those are reported and ask for nothing (FR-010), and
+  that is why the details never reach the terminal or a public record.
 - **Evidence without disclosure.** A task's record proves its work by
   the FR-012 counts (for example "this configuration's, recorded: 14;
   unread: 0; unclassified: 0; differences: 0"); how much the other work
@@ -359,7 +426,8 @@ When every one is classified and the operator accepts the re-take
   listing service (an API enabled on the project, an index made in the
   account); it reads with what is already switched on.
 - **FR-002**: The inventory MUST cover the AWS account and the Google
-  Cloud project this configuration declares, in every region, and every
+  Cloud project this configuration declares, in every region (unless
+  the operator restricts the regions, as below), and every
   kind of resource the two clouds can list in them, not only the kinds
   this system can create or that bill. "Every kind" is every read-only
   listing call the clouds' own command-line tools offer that needs no
@@ -372,18 +440,68 @@ When every one is classified and the operator accepts the re-take
   service is not enabled on the project) counts as answered and empty,
   its reason recorded in `_private/`; any other failure (access
   refused, throttled past its retries, an unknown error) is unread. A
+  call's answer is read by its kind, from a reviewed and committed
+  table (the operator's decision D2 at planning): its items are
+  resources unless a reasoned line says the call lists what the cloud
+  offers, a history, a view of things another call lists, or the
+  signed-in caller, in which case the call is still made, to prove it
+  answers, and lists no resource; a call that can be limited to this
+  account by an optional setting is made with it. A
   call known to bill when it is made is not made: it is named unread
-  with the reason "would bill", for the operator's decision; the
+  with the reason "would bill"; the operator MAY allow it, and it
+  waits for a decision only when FR-004 says it asks; the
   script keeps the list of such calls, and the inventory names the
   list it used.
+  **The operator MAY restrict the regions a take reads** (amended
+  2026-12-16), account by account, in the operator's private
+  settings: these name each account under the type of its cloud, by
+  the identifiers that cloud needs, and give it its own list of
+  regions, which holds for every take until it is removed. An account
+  with no list is read in every region. For an account with a list:
+  - the take makes its per-region calls in the listed regions alone; a
+    Google Cloud zone is read when its region is listed;
+  - what belongs to no region is always read, and so is a call that
+    answers for every region in one request; what such a call lists
+    is kept, wherever it sits;
+  - a list restricts its own account and no other;
+  - the settings never add an account to what the inventory reads: no
+    take is started when they name an account that is not one of the
+    places this configuration declares;
+  - no take is started, and the refusal names the regions, when the
+    list holds a name that is no region of its account, or when it
+    leaves out a region in which a runtime of this configuration is
+    declared for that account, so that a restriction never hides what
+    this configuration's records name (the operator's decision of
+    2026-12-16: "Stop at once, name the region");
+  - a region left out is neither read nor unread: nothing in it is
+    listed, nothing in it asks for a decision, and the take makes no
+    statement about it. The take names its restriction and the
+    regions it left out, in `_private/`.
 - **FR-003**: Every resource listed MUST carry its kind, where it is,
   what it belongs to (for a part of another resource), whether it
   bills, and the evidence about who made it.
 - **FR-004**: A region or a kind the operator's access cannot read,
   or that can be read only by switching something on (FR-001), MUST be
-  named in the inventory (an answer that nothing can exist there is
-  not unread: FR-002), and the inventory MUST NOT be counted
-  complete while one is left unread without the operator's decision.
+  named in the inventory, with its reason (an answer that nothing can
+  exist there is not unread: FR-002). It needs the operator's
+  decision, and the inventory MUST NOT be counted complete while it
+  is left without one, only when it is one of these (amended
+  2026-12-16):
+  - a listing call whose resources this configuration's records or
+    declarations can name, or that lists the parts and the leftovers
+    of such kinds (snapshots, network interfaces, security group
+    rules, the listing of tags), left unread in a region the take
+    reads. These calls are named in one reviewed, committed table;
+  - a state file the records name that could not be read (FR-006);
+  - a resource a record names, of a kind a call does list, that the
+    call did not find (FR-006's finding).
+
+  Every other unread thing is reported: the take names it and counts
+  it by its reason, in `_private/`, and it asks for nothing. That is
+  every other call (refused, answered in a way the script has no line
+  for, not proven read-only, known to bill, timed out, throttled),
+  and a thing only a record names, of a kind no call lists (the
+  operator's decision of 2026-12-16: "No entries; just list them").
 - **FR-005**: Every resource MUST be placed in exactly one of five
   classes: "this configuration's, recorded"; "this configuration's
   foundation, kept"; "this configuration's, unrecorded"; "shared,
@@ -392,25 +510,37 @@ When every one is classified and the operator accepts the re-take
 - **FR-014**: A resource is "shared, kept" on one of two pieces of
   evidence, and its evidence names which: the configuration (its
   declarations name it and do not create it, such as the networking
-  its machines launch into, its state backends, the roles CI signs in
-  with), or the operator's list of shared things in `_private/`, for
+  its machines launch into, its state backends, the identity pool CI
+  signs in through, which it only reads), or the operator's list of shared things in `_private/`, for
   those the configuration does not name. The script reads both and
   guesses at neither. A resource the configuration needs to run at all
-  that this configuration's records or state also name is not "shared,
-  kept" but FR-016's class.
+  that this configuration's records or state also record as made is
+  not "shared, kept" but FR-016's class.
 - **FR-016**: A resource that this configuration's records or state
-  name (FR-006) and that the configuration needs to run at all (its CI
-  sign-in roles and identity pool, its state files, the other parts
-  its bootstrap declares) MUST be "this configuration's foundation,
+  record as made (FR-006) and that the configuration needs to run at
+  all (its CI sign-in roles, its state files, the other parts its
+  bootstrap root makes) MUST be "this configuration's foundation,
   kept": its evidence names both the record and the need, and
-  specification 001's reset keeps it.
-- **FR-006**: Every resource the system's records name MUST be found
-  in the inventory; one that is not is reported as a finding. The
-  system's records are `meta-state/` and every OpenTofu state file
-  `meta-state/state-locations.yaml` names, read without changing or
-  locking them; a state file that cannot be read is named unread
-  (FR-004); the identity root's Okta and OPA objects are not in either
-  cloud and are skipped.
+  specification 001's reset keeps it. Each OpenTofu state file
+  `meta-state/state-locations.yaml` names, and the bootstrap root's
+  state file, is a record of itself as made, and is found when its
+  read answers, so the state files are "this configuration's
+  foundation, kept"; something a state file only reads as a data
+  source (the Google identity pool and its provider, the read service
+  account, the AWS OIDC provider CI signs in through, when it is read
+  so) is "shared, kept" (the operator's decision C1b at the analysis).
+- **FR-006**: Every resource the system's records name MUST be found in
+  the inventory; one that is not is reported as a finding. The system's
+  records are `meta-state/`, every OpenTofu state file
+  `meta-state/state-locations.yaml` names, and the bootstrap root's
+  state file, whose place the committed emission gives (the operator's
+  decision D4 at planning), all read without changing or locking them; a
+  state file that cannot be read is named unread (FR-004), and the
+  operator decides it by name: accepting it
+  accepts that nothing it would have recorded counts as recorded (a fix
+  after the analysis, widening the operator's decision C1a); the
+  identity root's Okta and OPA objects are not in either cloud and are
+  skipped.
 - **FR-007**: The inventory MUST be re-takeable by one command, and a
   re-taken inventory MUST be comparable with the classified one,
   naming every resource added, removed or changed since. A resource is
@@ -440,42 +570,78 @@ When every one is classified and the operator accepts the re-take
   the operator's acceptance: one command of the script, run on the
   operator's word, and refused while any resource in the re-take is
   unclassified. On acceptance, an unchanged resource keeps its class
-  and evidence, a changed one keeps its class only when the operator
-  confirms it, and the classified inventory it replaces is kept in
-  `_private/` beside it, never overwritten. Nothing else resets the
-  differences.
+  and evidence, a changed one takes the class the rules now give it,
+  and only when the operator confirms it, one at a time (aligned
+  with the design by the analysis's finding F4). A changed resource
+  that was and stays "not this configuration's" needs no
+  confirmation; the comparison still names it (amended 2026-12-16;
+  the counted line of the operator's decision D6 at planning is
+  retired). Two takes are compared over the regions both read
+  (FR-002): a resource in a region only one of them read is neither
+  added nor removed, and the comparison names those regions. The
+  classified inventory a re-take replaces is kept in `_private/`
+  beside it, never overwritten. Nothing else resets the differences.
 - **FR-013**: The script MUST have a check that passes (exit 0) only
   when the latest inventory has 0 unread, 0 unclassified and 0
   differences from the classified one, and fails otherwise; what it
   prints to the terminal is the FR-012 counts. This check is the
   specification's acceptance (constitution II). It also fails while
-  "urgent: N" (FR-010) is above 0, and "urgent: N" is the one line it
-  prints beyond the FR-012 counts.
+  "urgent: N" (FR-010) is above 0. Unread is counted as FR-012 says,
+  and urgent as FR-010 says; for a take whose regions were restricted
+  (FR-002) the check judges the regions it read. Beyond the FR-012
+  counts it prints only "urgent: N", a line that says so when the
+  take's regions were restricted, and one status line with no count
+  and no resource: `check: passed`, or `check: failed:` and the
+  reasons by name (the operator's decision F2 at the analysis).
 - **FR-008**: No part of the inventory MUST be committed: the
   inventory, its classes, its evidence and its comparisons are kept in
   `_private/`, which this repository never commits (constitution V).
   What is committed is how to take it (the command, its recipe and
-  this specification), never what it found.
+  this specification), never what it found. The operator's own
+  hand-written files (the decisions and the list of shared things)
+  are also copied, after every change, to a directory the operator
+  names outside every repository, so that `just mirror-clean`, which
+  removes `_private/`, cannot erase them (the operator's decision D7
+  at planning); that copy is never committed either.
 - **FR-012**: The public records of this work (`tasks.md`, the specs
   index, commit messages) MAY carry only these counts as evidence: the
   number of resources "this configuration's, recorded", "this
   configuration's foundation, kept", "this configuration's,
   unrecorded" and "shared, kept", and the numbers
-  unread, unclassified and different. They MUST NOT carry a count of
+  unread, unclassified and different. "Unread" there is the unread
+  things that ask for the operator's decision (FR-004) and have none.
+  They MUST NOT carry a count of
   "not this configuration's", nor any resource's name, identifier,
-  region or tag.
-- **FR-009**: Specification 001's teardown list MUST be derivable from
+  region or tag. A public record of an inventory taken with its
+  regions restricted (FR-002) MUST say that it was restricted, and
+  does not name the regions.
+- **FR-009**: Specification 001's teardown list (the list of what
+  its reset would delete) MUST be derivable from
   the inventory: the "this configuration's, recorded" class, plus the
   "this configuration's, unrecorded" resources the operator approves,
   and nothing else; "this configuration's foundation, kept" and
-  "shared, kept" are never on it.
+  "shared, kept" are never on it. Nothing is on it unless this system
+  made it (the operator, 2026-12-16: "We only control what we
+  create"): a record this system wrote says it made the resource; or
+  the resource is a part of one that is on the list; or it carries
+  this configuration's own mark and the operator approved it. The
+  script refuses an approval of anything else, and the list gives,
+  for each resource, the evidence that this system made it. A
+  resource that was there before, or that somebody else made, is
+  never on the list, whatever a decision says. Making the list
+  deletes nothing.
 - **FR-010**: A resource found billing with no owner, or open to the
   world, MUST be reported to the operator when it is found: the script
-  prints "urgent: N" and writes the details to a file in `_private/`
-  whose path it prints. Nothing is done about the resource here; a
-  finding stops counting in N once the operator's decision about it is
-  recorded in `_private/`, as for an unread region (FR-004). "urgent:
-  N" is not one of the FR-012 counts and never reaches a public record.
+  prints "urgent: N" and writes the details of every finding to a file
+  in `_private/` whose path it prints. N counts, and the check
+  (FR-013) fails on, only the findings on a resource that is this
+  configuration's (recorded, foundation or unrecorded), is "shared,
+  kept", or is not yet classified; a finding on a resource that is
+  "not this configuration's" is in the same file, marked as such, and
+  asks for nothing (amended 2026-12-16). Nothing is done about the
+  resource here; a finding stops counting in N once the operator's
+  decision about it is recorded in `_private/`. "urgent: N" is not one
+  of the FR-012 counts and never reaches a public record.
 - **FR-011**: Specification 001's FR-000 and its row in
   `specs/README.md` MUST name this specification as the one it waits
   for.
@@ -510,10 +676,14 @@ When every one is classified and the operator accepts the re-take
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of FR-002's listing calls, in every region, either
+- **SC-001**: 100% of FR-002's listing calls, in every region the
+  take reads, either
   answered (and what they found is listed) or are named unread; two
   settled inventories (FR-017) taken with nothing changed between them
-  list the same resources.
+  list the same resources. Where other work changes the account
+  between every two takes, the two list the same resources but for
+  those changes, each difference shown to be one (Clarifications,
+  2026-12-16).
 - **SC-002**: 100% of the listed resources carry exactly one class and
   its evidence; 0 resources are "this configuration's" without a record
   or the operator's decision behind it.
@@ -529,6 +699,9 @@ When every one is classified and the operator accepts the re-take
   reach a commit of this repository; the public-safe gate passes on
   every commit of this work; each task's evidence is the FR-012 counts
   and nothing more.
+- **SC-007**: 0 resources are on the teardown list without evidence
+  that this system made them (FR-009); an approval of anything else
+  is refused.
 
 ## Assumptions
 
@@ -549,3 +722,211 @@ When every one is classified and the operator accepts the re-take
   rather than assuming it.
 - This specification removes nothing. Removing is specification 001's,
   run on the operator's word, after this one is complete.
+
+## Amendment, 2026-12-16: only resources ask for a decision
+
+**Adopted 2026-12-16**, on the operator's word, "adopt the amendment
+and build it". It was proposed the same day on the operator's word,
+"narrow 002 to resources", given when the walk reached its decision
+step. The requirements above carry it; this section is the record of
+why, and of what was given up.
+
+### Why
+
+The decision step asked the operator for a written decision on every
+call-and-region pair the take could not read, and on every urgent
+finding. At that step the seven lines read `unread: 23177` and
+`unclassified: 13`. Nearly all of the unread pairs were listing calls
+of services this configuration makes nothing in, and nearly all of the
+urgent findings were on resources that are not this configuration's.
+The operator's words: the process "is too labor intensive and
+repetitive". Deciding them changed nothing in what specification
+001's reset removes or keeps, and every re-take asked for the same
+decisions again.
+
+What the reset needs from this specification is narrower: every
+resource that is, or may be, this configuration's has a class the
+operator stands behind, nothing the records name is missing
+unnoticed, and nothing is listed for deletion that this system did
+not make.
+
+### What changed
+
+- **What asks** (FR-004, FR-012, FR-013): an unread thing asks for
+  the operator only when a record or a declaration can name it. Every
+  other unread call is reported.
+- **Calls known to bill** (FR-002): not made, and listed; they no
+  longer wait for a decision of their own.
+- **Urgent findings** (FR-010): all reported; only those on a
+  resource that is this configuration's, "shared, kept" or
+  unclassified count and fail the check.
+- **Re-takes** (FR-015): a changed resource that was and stays "not
+  this configuration's" needs no confirmation. Two takes are compared
+  over the regions both read.
+- **Regions** (FR-002): the operator may restrict the regions a take
+  reads, on the operator's words, "I want to be able to restrict
+  which regions are read. By default, if no restrictions are
+  provided, go ahead and read every region. But if I constrain the
+  read, then only read the constrained whitelist of regions." The
+  list is written for each account, under the type of its cloud (the
+  Clarifications of 2026-12-16).
+- **What may be deleted** (FR-009, SC-007): only what this system
+  made, on the operator's words in the Clarifications of 2026-12-16.
+- **Retired**: the decision that accepts every unread pair of one
+  reason by its count (decision B1 of the analysis), and the counted
+  confirmation (decision D6 at planning). Nothing they covered asks
+  any more.
+
+FR-001, FR-003, FR-005 and the seven rules, FR-007, FR-008, FR-011,
+FR-014, FR-016, FR-017 and FR-018 did not change; nor did the five
+classes, the operator's decisions that place a resource, or that no
+part of the inventory is committed.
+
+### What it gives up, stated explicitly
+
+Before, an accepted inventory said: nothing in either place was left
+unread without the operator's written decision. Now it says: every
+kind this configuration's records or declarations can name was read
+in every region the take read, and every resource found there was
+classified; whatever else could not be read is listed, and nobody
+decided it. A leftover of this configuration's would be missed when
+it is of a kind outside the table and its call was refused. It would
+have been missed before as well, under a decision that accepted the
+refusal; the difference is the written acceptance.
+
+A restricted take gives up more, and only when the operator restricts
+it: an inventory accepted from one says nothing about the regions
+left out. A leftover of this configuration's in one of them is not
+seen, by that take or by the reset that follows it. The regions in
+which this configuration declares a runtime cannot be left out.
+
+### Faults the decision step showed, mended with it
+
+These were against the requirements as they already stood.
+
+- FR-016: the other parts the bootstrap root makes (the sign-in
+  roles' inline policies, the read account's bindings) were classed
+  "this configuration's, recorded", and so were on the teardown list.
+  They are "this configuration's foundation, kept".
+- FR-003: a security group rule did not carry the group it belongs
+  to, so it never took its group's class.
+
+### The second amendment
+
+The operator asked for a second one on 2026-12-16 ("Propose cutting
+to the ~30"): a take makes only the calls of FR-004's table. It is
+proposed in the next section, written after this one was built
+(T128). It is not adopted, and nothing is built from it.
+
+## Proposed amendment, not adopted: a take makes only the calls that can name this configuration's resources
+
+**Proposed 2026-12-16**, on the operator's word, "Propose cutting to
+the ~30". **Not adopted.** No requirement above says what this
+section says, no task builds it, and the script does none of it. It
+is adopted only on the operator's word, and its tasks are written
+then.
+
+### Why
+
+Since the amendment above, a take's listing calls are of two sorts:
+
+- the calls of FR-004's table: 29 of them (16 of AWS, 13 of Google
+  Cloud), which list every kind this configuration's records or
+  declarations can name and the parts and leftovers of such kinds.
+  Their unread outcomes ask for the operator;
+- every other call of the catalogue: about 2,700 kinds of AWS call
+  in each region and about 900 of Google Cloud. Their unread
+  outcomes are reported and decided by nobody, and nearly all of
+  what they list is "not this configuration's".
+
+The second sort is nearly all of a take's calls and of its time, and
+after the first amendment nothing the reset does depends on it. The
+operator's words when the walk stopped: "I allowed this to happen
+because I thought the scope was smaller than it actually is."
+
+### What would change
+
+- **FR-002**: "every kind of resource the two clouds can list"
+  becomes "every kind this configuration's records or declarations
+  can name, and the parts and leftovers of such kinds". A take makes
+  the calls of FR-004's table, in every region it reads, and no
+  other listing call. The list is still not chosen by hand: the
+  table is held, by a test, to what the script's own reading of the
+  records and the declarations can name, and each of its calls is
+  still proven read-only by the rule the catalogue is derived by.
+- **FR-004**: every call a take makes is then one that asks. An
+  unread call is always the operator's to decide; the reported sort
+  of unread call is gone. A thing only a record names is still
+  listed, and asks nothing.
+- **FR-005, FR-012**: "not this configuration's" then holds only
+  resources of the table's kinds that are not this configuration's
+  (other work's instances, images, snapshots, security groups,
+  buckets). Other work's resources of any other kind are not listed
+  at all, and the inventory says nothing about them.
+- **FR-010**: the urgent rules see only the table's kinds. Open
+  security groups and their rules, public machine images, open
+  Google Cloud firewall rules and roles any principal may assume are
+  on it. A database marked publicly accessible is not, and neither
+  is a billing resource of any other kind with no owner.
+- **SC-001**: "100% of FR-002's listing calls" reads the same and
+  means the table's calls.
+- **The title and User Story 1** ("everything in the AWS account and
+  the Google Cloud project", "an operator sees everything in both
+  places") are no longer true as written, and change with it:
+  everything this configuration could have made or used is listed
+  and classified.
+
+FR-001, FR-003, FR-006 to FR-009, FR-011, FR-013 to FR-018, the five
+classes, the seven rules, the operator's decisions, the restriction
+of regions, and "only what this system made may be deleted" would
+not change.
+
+### What it would give up, stated explicitly
+
+- **The wide look.** The inventory was specified to answer "what is
+  in this account that the records do not know about?" for every
+  kind. It would answer it for the table's kinds alone. Something
+  made for this work by hand, of a kind the system never makes (a
+  load balancer, a database, a queue), would not be listed. Today it
+  is listed, as "not this configuration's" unless it carries this
+  configuration's mark.
+- **Other work's resources of other kinds** are no longer seen, so
+  nothing about them can be reported: not that one bills with no
+  owner, and not that one is open to the world.
+- **A kind added to the system later** is seen only once its call is
+  on the table. The test that holds the table to the records' tables
+  fails when a record or a declaration comes to name a kind the
+  table lacks; a kind the system makes and no record names would be
+  missed, as it is today when its call is refused.
+- **Comparing with an earlier, wide take**: two takes can be
+  compared only over the calls both made, as they are compared today
+  over the regions both read.
+
+It would give up nothing of what the reset needs: every resource
+that is, or may be, this configuration's has a class; nothing the
+records name is missing unnoticed; nothing is listed for deletion
+that this system did not make.
+
+### What it would gain
+
+A take would make 29 kinds of call where it now makes about 3,600.
+How long such a take runs is not known until one is made. The
+decision step would hold only resources, findings on them, and the
+unread calls of the table.
+
+### The operator's decisions it would need
+
+Each is asked when the amendment is adopted, not before.
+
+1. Whether the wide take stays available on the operator's word (a
+   setting, as the regions are), so that the whole account can still
+   be read once before a first reset. Recommended: yes, with the
+   table as the default.
+2. Whether the urgent rules' other kinds (a database marked publicly
+   accessible) are added to the table, for a third reason, or left
+   unseen. Recommended: left unseen, and said so wherever the
+   urgent findings are written.
+3. Whether an inventory accepted from a wide take stays the
+   classified inventory when the next take is narrow, compared over
+   the calls both made. Recommended: yes.
+4. The specification's new title.

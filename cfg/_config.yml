@@ -19,6 +19,12 @@ public_safe:
   allow:
     - ".iam.gserviceaccount.com"     # the runner service account's address is an identifier, not a person
     - "mykelalvis@infrastructurebuilder.org"   # the copyright holder's address in every SPDX header and REUSE.toml: public by intent
+    # spec 002, the operator's decision of 2026-12-12 ("allow the three data files"):
+    # public interface data only; the soft high-entropy rule reads their public web
+    # addresses (AWS API reference pages, Price List offer files) as tokens
+    - "path:scripts/account_inventory/data/aws-catalogue.json"   # generated from the pinned models and the public reference
+    - "path:scripts/account_inventory/data/aws-overrides.yaml"   # the AWS answer kinds, each sourced to its API reference page
+    - "path:scripts/account_inventory/data/would-bill.yaml"      # prices and price-list offer files, all public
 gitignore:
   - ".*" # Ignore all dotfiles except for .gitignore and the tf lockfiles
   - "!.terraform.lock.hcl"

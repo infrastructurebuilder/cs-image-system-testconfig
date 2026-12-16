@@ -1,0 +1,48 @@
+# A synthetic bootstrap.yaml (T008): three wanted sections, placeholders only.
+version: 1
+sections:
+  aws:
+    account_id: '111122223333'
+    instance_profile: ExampleInstanceProfile
+    instance_profile_exists: true
+    oidc_provider_exists: true
+    production_branch: main
+    profile: example-profile
+    read_role_exists: true
+    read_role_name: example-ci-read
+    region: us-east-2
+    repository: example-org/example-config
+    state_bucket: example-state-bucket
+    state_bucket_exists: true
+    state_prefix: statefiles/example
+    state_region: us-east-2
+    tags: Environment=Example,Project=Example
+    wanted: true
+    write_role_exists: true
+    write_role_name: example-ci-apply
+  gcp:
+    attribute_condition: assertion.repository in ['example-org/example-config']
+    labels: Environment=Example,Project=example-project
+    pool: example-pool
+    pool_exists: true
+    principal_attribute: repository
+    production_branch: main
+    project: example-project
+    project_number: '111111111111'
+    provider: example-provider
+    provider_exists: true
+    read_account: example-ci-read
+    read_account_exists: true
+    read_roles: roles/compute.viewer
+    repository: example-org/example-config
+    state_bucket: ''
+    want_write: false
+    wanted: true
+  github:
+    aws_region: us-east-2
+    default_branch: develop
+    perform_runtime: aws-example
+    production_branch: main
+    protect_production: true
+    repository: example-org/example-config
+    wanted: true

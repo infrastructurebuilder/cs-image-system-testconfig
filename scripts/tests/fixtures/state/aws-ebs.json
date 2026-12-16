@@ -1,0 +1,113 @@
+{
+  "version": 4,
+  "terraform_version": "1.8.0",
+  "serial": 1,
+  "lineage": "00000000-0000-4000-8000-000000000001",
+  "outputs": {},
+  "resources": [
+    {
+      "module": "module.storage",
+      "mode": "managed",
+      "type": "aws_ebs_volume",
+      "name": "storage",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/aws\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "vol-0123456789abcdef0",
+            "arn": "arn:aws:ec2:us-east-2:111122223333:volume/vol-0123456789abcdef0",
+            "availability_zone": "us-east-2a",
+            "size": 10,
+            "type": "gp3",
+            "encrypted": true,
+            "tags": {
+              "csis_config": "example-config-tree",
+              "Name": "example-volume"
+            }
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "archive",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/aws\"]",
+      "instances": [
+        {
+          "index_key": 0,
+          "schema_version": 0,
+          "attributes": {
+            "id": "example-archive-bucket",
+            "arn": "arn:aws:s3:::example-archive-bucket",
+            "bucket": "example-archive-bucket",
+            "region": "us-east-2",
+            "tags": {
+              "csis_config": "example-config-tree"
+            }
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "data",
+      "type": "aws_vpc",
+      "name": "runtime",
+      "provider": "provider[\"registry.opentofu.org/hashicorp/aws\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "vpc-0123456789abcdef0",
+            "arn": "arn:aws:ec2:us-east-2:111122223333:vpc/vpc-0123456789abcdef0",
+            "cidr_block": "10.0.0.0/16"
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "managed",
+      "type": "okta_group",
+      "name": "example",
+      "provider": "provider[\"registry.opentofu.org/okta/okta\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "00g0000000000example",
+            "name": "example-group",
+            "description": "a synthetic group"
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "managed",
+      "type": "oktapam_server_enrollment_token",
+      "name": "example",
+      "provider": "provider[\"registry.opentofu.org/okta/oktapam\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "example-enrollment",
+            "token": "synthetic-enrollment-value-not-real",
+            "project_name": "example-project-pam"
+          },
+          "sensitive_attributes": [],
+          "private": "bnVsbA=="
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

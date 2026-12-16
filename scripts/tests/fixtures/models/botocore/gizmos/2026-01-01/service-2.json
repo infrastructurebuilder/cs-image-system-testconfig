@@ -1,0 +1,119 @@
+{
+  "version": "2.0",
+  "metadata": {
+    "apiVersion": "2026-01-01",
+    "endpointPrefix": "gizmos",
+    "globalEndpoint": "gizmos.amazonaws.com",
+    "protocol": "query",
+    "protocols": [
+      "query"
+    ],
+    "serviceFullName": "Example Gizmos",
+    "serviceId": "Gizmos",
+    "signatureVersion": "v4",
+    "signingName": "gizmos",
+    "uid": "gizmos-2026-01-01",
+    "xmlNamespace": "https://gizmos.amazonaws.com/doc/2026-01-01/"
+  },
+  "operations": {
+    "DescribeGizmoEvents": {
+      "name": "DescribeGizmoEvents",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "The same-name action is Read: yes.",
+      "output": {
+        "shape": "DescribeGizmoEventsResponse"
+      }
+    },
+    "GetGizmoAccount": {
+      "name": "GetGizmoAccount",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "No action of the same name under the prefix: not-proven.",
+      "output": {
+        "shape": "GetGizmoAccountResponse"
+      }
+    },
+    "ListGizmos": {
+      "name": "ListGizmos",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "documentation": "No operation mapping in the reference: the action of the same name under the prefix gizmo (not the SDK name gizmos) is used; List: yes. A global service.",
+      "output": {
+        "shape": "ListGizmosResponse"
+      }
+    }
+  },
+  "shapes": {
+    "Boolean": {
+      "type": "boolean"
+    },
+    "DescribeGizmoEventsResponse": {
+      "type": "structure",
+      "members": {
+        "Events": {
+          "shape": "GizmoList"
+        }
+      }
+    },
+    "GetGizmoAccountResponse": {
+      "type": "structure",
+      "members": {
+        "AccountName": {
+          "shape": "String"
+        }
+      }
+    },
+    "Gizmo": {
+      "type": "structure",
+      "members": {
+        "GizmoArn": {
+          "shape": "String"
+        },
+        "Name": {
+          "shape": "String"
+        }
+      }
+    },
+    "GizmoList": {
+      "type": "list",
+      "member": {
+        "shape": "Gizmo"
+      }
+    },
+    "Integer": {
+      "type": "integer"
+    },
+    "ListGizmosResponse": {
+      "type": "structure",
+      "members": {
+        "Gizmos": {
+          "shape": "GizmoList"
+        },
+        "Marker": {
+          "shape": "String"
+        },
+        "IsTruncated": {
+          "shape": "Boolean"
+        }
+      }
+    },
+    "SecretString": {
+      "type": "string",
+      "sensitive": true
+    },
+    "String": {
+      "type": "string"
+    },
+    "Timestamp": {
+      "type": "timestamp"
+    }
+  },
+  "documentation": "A synthetic global service model for the account inventory's fast tests (T008, T013)."
+}
