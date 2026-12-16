@@ -298,6 +298,8 @@ copy's directory; never a `ref` or a `why` from the operator's files.
 | T134 | 2026-12-16. `classify.py`: `Account.profile`; the table of types gives each cloud the keys its entries may carry (`aws`: `profile`, `regions`; `gcp`: `regions`), so a `profile` under `gcp` is a key the entry does not have; `Settings.aws_profile` is gone, and the flat key no longer reads (`decisions.yaml does not read: line N`). `cli.py`: `_profile(accounts, place)` gives the profile of the entry that is the place; step 2's sign-in and the state-file reads of steps 6 and 8 take it. `places.aws_profile` says `settings.aws.accounts` for where the profile was named (`take.json`'s `profile_from`). What a take does with the profile (decision D5, research R2) is unchanged |
 | T135 | 2026-12-16. `spec.md` (one more Clarification, with the operator's words), `contracts/files.md` (the settings' form; the rule of `profile`), `contracts/cli.md` ("Which sign-in"), `data-model.md` (the settings' fields), `research.md` (R2, R15), `quickstart.md` (the decision "which AWS sign-in"; box 7, now v4, writes the profile as an entry of `settings.aws.accounts`, reading the account's id from `bootstrap.yaml`; an account is written once, so the regions go on that same entry). The private page: sections 6.4 and 8. The operator's own `decisions.yaml` had no `aws_profile` line and none was written. The same hour the operator asked "Where is the gcp setting in decisions.yaml ?": T131 had written the AWS account's entry alone, Google Cloud having no list. An entry for the project was added under `settings.gcp.accounts`, a copy of the file kept first, with its `project_id` and no `regions`, which restricts nothing (read with the new code and laid over the latest take in memory, with no call: AWS restricted as before, Google Cloud read whole) |
 | T136 | 2026-12-16. `just scripts/full-test`: lint clean, the type-check 0 errors, 788 tests passed (782 before T133), `catalogue: matches` offline and online. The root `just test`: passed. `scripts/inventory classify` on the latest take, which makes no call: this configuration's, recorded 70; this configuration's foundation, kept 16; this configuration's, unrecorded 42; shared, kept 21; unread 0; unclassified 13; differences `-`, as at T127. No take was made |
+| T137 | 2026-12-16, found in the walk (T079, boxes 12 and 13 on the first two takes of the amended script): the two takes differed, and every difference was a change made in the shared AWS account between them, as on the three takes of 2026-12-15 (T110's record). The operator's word, "record the same-twice test as changes by other work". `spec.md`: SC-001 gains the sentence for an account other work changes between every two takes, and one more Clarification of 2026-12-16 gives the rule, with the operator's words of both days; `quickstart.md`: the text under box 13 says the test is met when every difference is shown to be a change made between the two takes, and no longer that a third take should agree (the box itself is unchanged, v1); `research.md` R2: the same; the private page brought up to date. No code and no test changed: `compare` reports and `check` judges, as before. The root `just test`: passed |
+| T079 | 2026-12-16: the operator's word, "retake", then "record the same-twice test as changes by other work". Boxes 12 and 13 walked on two takes of the amended script, both restricted (`regions: restricted`) to the same regions, about two and a quarter hours apart; both settled (FR-017), the second with no pause for a session or the network. The second's lines: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0: the same six as the first take's. Box 13: differences above 0 (their number left out, FR-012, as in T110's record: every one is a resource "not this configuration's"). Each was read against both takes: every machine added was made after the first take ended, and every other resource added is a part of one of them or names one, but for tag keys that came into use between the takes; every machine removed was running at the first take, and every other resource removed was a part of one of them; every resource changed had belonged to a machine that was removed. Nothing recorded, foundation, unrecorded or shared is among them, no key made from a digest, no offering and no view; what each take could not read is the same, reason by reason. Other work's changes, not the take's: SC-001 is met as clarified that day (T137), as it was on the three takes of 2026-12-15 on the operator's word "SC-001 met" (T110's record) |
 
 ## Phase 1: Setup
 
@@ -2102,7 +2104,7 @@ record is written as reading L and the Records section say.
 
   Record: the date, boxes 10 and 11 walked and passed, the four proofs
   named. No count is printed here (FR-001, SC-004)
-- [ ] T079 **The operator's**: walk "The same-twice test (SC-001)",
+- [X] T079 **The operator's**: walk "The same-twice test (SC-001)",
   boxes 12 and 13 of `specs/002-account-inventory/quickstart.md`: a
   second take with nothing changed and no run of CI during either
   (time: about what the first take's `took:` line said), then
@@ -2910,3 +2912,22 @@ where the operator writes it is what changes. Tests first.
 - [X] T136 Verify: `just scripts/full-test` and the root `just test`
   pass; `scripts/inventory classify` on the latest take, which makes
   no call, gives the seven counts of T127 again.
+
+### The same-twice test in an account other work uses (2026-12-16)
+
+Box 13 asks for `differences: 0` between two takes with nothing
+changed between them. In the shared AWS account something has changed
+between every two takes of the walk: other work starts and stops
+machines there all day. The operator ruled on it twice: on three
+takes, 2026-12-15, "SC-001 met" (T110's record); and on the first two
+takes of the amended script, 2026-12-16, "record the same-twice test
+as changes by other work". The rule is written down, so that the next
+reader of box 13 does not wait for two takes that agree. No code
+changes, so no test comes first.
+
+- [X] T137 The documents: `spec.md` (SC-001, and one more
+  Clarification of 2026-12-16, with the operator's words of both
+  days), `quickstart.md` (what box 13's check means when it is not
+  0), `research.md` (R2, the same-twice test); the private page
+  `_private/account-inventory/README.md`. Then T079's record, by the
+  rule.

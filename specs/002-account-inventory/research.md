@@ -240,7 +240,10 @@ being a list chosen by hand in the sense FR-002 forbids:
   unnoticed, and nothing is dropped unnoticed.
 - The **same-twice test** (SC-001): a call whose answers differ between
   two takes with nothing changed is, on that evidence, not listing
-  things that stand; it is reviewed.
+  things that stand; it is reviewed. A difference that is a change
+  made in the account between the two takes (other work's, in a
+  shared account) is not that, and asks for no review (SC-001 as
+  clarified on 2026-12-16).
 
 As a first sieve, 344 operation names match the words that usually
 mark offerings, histories and views (`Offerings`, `History`, `Events`,

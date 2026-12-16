@@ -374,10 +374,14 @@ same resources.
 If it is not 0, read the file the comparison wrote (run the last line
 again without `2>/dev/null` to see its path). Other work in the AWS
 account may have made or removed something between the two takes;
-that is a change, not a fault, and a third take should agree with the
-second. A kind of call whose answer differs every time is a fault in
-the catalogue's table of answer kinds (research R2), to be fixed
-before going on.
+that is a change, not a fault. In an account other work uses all day
+a third take differs again, for the same reason, so the test does not
+wait for two takes that agree: it is met when every difference is
+shown to be such a change (a resource made after the earlier take,
+one that stood then and is gone, or one that moved with it; SC-001 as
+clarified on 2026-12-16). A kind of call whose answer differs every
+time is a fault in the catalogue's table of answer kinds (research
+R2), to be fixed before going on.
 
 ## Classify, and your decisions
 

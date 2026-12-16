@@ -8,13 +8,13 @@ branch name fails the `live` job at the Google Cloud sign-in, as
 
 **Created**: 2026-12-11
 
-**Status**: In progress (122 of 136 tasks), 2026-12-16 ([tasks](tasks.md)):
+**Status**: In progress (124 of 137 tasks), 2026-12-16 ([tasks](tasks.md)):
 T001 to T074 and T089 to T114 done, built and tested on synthetic data
 alone, committed, and moved to the main checkout for the walk; its
 converge run of 2026-12-12 appended T090 to T101, all done, and the
 gate was run again; the walk's takes, its proof, its same-twice test
 and its decision step found T102 to T114, all done; the proof passed on a new take, and
-the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); the rest of the operator's walk and the merge remain. On 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted. Tasks ready, 2026-12-11 (89, with the operator's answers to
+the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); the rest of the operator's walk and the merge remain. On 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done). Tasks ready, 2026-12-11 (89, with the operator's answers to
 the analysis applied the same day);
 planned ([plan](plan.md)) and clarified the same day
 (Clarifications; its two open questions answered at drafting, the
@@ -185,6 +185,17 @@ a time.
   resources that we didn't make AREN'T OURS. They cannot be deleted or
   part of any teardown unless we specifically created them within the
   execution of this software. We only control what we create.").
+- Q: When do two takes "list the same resources" (SC-001) in an
+  account other work also uses, where something has changed between
+  every two takes? → A: When every difference between them is shown
+  to be a change made in the account between the two takes (a
+  resource made after the earlier take, one that stood then and is
+  gone, or one that moved with it), and none is an answer that
+  differs every time. The test is then met, whatever the number, and
+  it does not wait for two takes that agree (the operator, on three
+  takes, 2026-12-15: "SC-001 met"; and on two takes of the amended
+  script, 2026-12-16: "record the same-twice test as changes by
+  other work").
 
 ## Why
 
@@ -669,7 +680,10 @@ When every one is classified and the operator accepts the re-take
   take reads, either
   answered (and what they found is listed) or are named unread; two
   settled inventories (FR-017) taken with nothing changed between them
-  list the same resources.
+  list the same resources. Where other work changes the account
+  between every two takes, the two list the same resources but for
+  those changes, each difference shown to be one (Clarifications,
+  2026-12-16).
 - **SC-002**: 100% of the listed resources carry exactly one class and
   its evidence; 0 resources are "this configuration's" without a record
   or the operator's decision behind it.
