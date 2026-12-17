@@ -32,7 +32,7 @@ from typing import Any
 
 import pytest
 
-from account_inventory import classify, cli, store
+from account_inventory import classify, cli, store, teardown
 from tests.conftest import (
     DEFAULT_TAKE_ID,
     MARKER_ID,
@@ -139,6 +139,7 @@ CHECK_REASONS = (
     "unclassified",
     "differences",
     "urgent",
+    "the latest take takes something off the list and is not accepted",
 )
 UNSETTLED_REASONS = (
     "a workflow run started",
@@ -2073,6 +2074,9 @@ def _beside(st: Path, *, differences: int, rows: list[dict[str, Any]] | None = N
     )  # fmt: skip
 
 
+TAKEN_OFF = CHECK_REASONS[-1]
+
+
 def _status(err: str) -> tuple[str, list[str]]:
     """The status line of `check`, and its reasons."""
     (line,) = [x for x in err.splitlines() if x.startswith("check: ")]
@@ -2212,7 +2216,7 @@ def test_check_passes_when_all_hold(
 @pytest.mark.parametrize(
     "reason",
     ["no take", "the latest take is unsettled", "no classified inventory", "unread",
-     "unclassified", "differences", "urgent"],
+     "unclassified", "differences", "urgent", TAKEN_OFF],
 )  # fmt: skip
 def test_check_fails_naming_each_reason(
     reason: str,
@@ -2242,6 +2246,12 @@ def test_check_fails_naming_each_reason(
         _beside(st, differences=0, rows=rows)
     elif reason == "differences":
         _beside(st, differences=1)
+    elif reason == TAKEN_OFF:
+        _beside(st, differences=0)
+        rows[1] = {**rows[1], "class": "this configuration's, recorded", "rule": 2}
+        (st / "classified" / OLDER_TAKE / "classes.jsonl").write_text(
+            "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8"
+        )
     else:
         directory = _passing(st)
         found = {"resource": rows[0]["resource"], "rule": "billing-no-owner",
@@ -2334,10 +2344,10 @@ def _placed(st: Path, *entries: tuple[str, str, str]) -> None:
     """``decisions.yaml`` with a ``place`` for each resource: its key, its class, and
     ``teardown`` when it is not empty."""
     lines = ["version: 1"] + (["place:"] if entries else [])
-    for n, (key, cls, teardown) in enumerate(entries, 1):
+    for n, (key, cls, teardown_) in enumerate(entries, 1):
         lines += [f"  - ref: p-{n:04d}", f'    resource: "{key}"', f'    class: "{cls}"',
                   '    why: "the case decides"', f"    on: {DECIDED_ON}"]  # fmt: skip
-        lines += [f"    teardown: {teardown}"] if teardown else []
+        lines += [f"    teardown: {teardown_}"] if teardown_ else []
     (st / "decisions.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -2459,6 +2469,127 @@ def test_an_approval_whose_entry_is_gone_leaves_the_list(
     assert not (st / "teardown" / f"teardown-{NEWER_TAKE}.json").exists()
     _placed(st, (machine["key"], *off), (other["key"], *off))
     assert listed(NEWER_TAKE) == []
+
+
+def _recorded_machine() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """A machine a record says was made, its volume, and a role another root records."""
+    machine = resource(
+        PLACES_AWS, "us-east-2", "aws:ec2:DescribeInstances:Instances", "i-0aaaaaaaaaaaaaaa1",
+        record_ref="meta-state/instance-state.yaml instances.example.current.instance_id (made)",
+    )  # fmt: skip
+    disk = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes",
+                    "vol-0aaaaaaaaaaaaaaa1", belongs_to=machine["key"])  # fmt: skip
+    role = resource(
+        PLACES_AWS, "global", "aws:iam:ListRoles:Roles",
+        f"arn:aws:iam::{ACCOUNT_ID}:role/example-ci-read", name="example-ci-read",
+        record_ref="state file meta-state/state-locations.yaml workspaces.example "
+                   "aws_iam_role.read (made)",
+    )  # fmt: skip
+    return machine, disk, role
+
+
+@pytest.mark.parametrize("by", ["shared.yaml", "bootstrap.yaml", "decisions.yaml"])
+def test_the_list_is_not_used_while_a_later_take_says_something_is_off_it(
+    by: str,
+    checkout: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T161: what moves a class moves without the resource changing, so `differences` is
+    # 0, and the accepted list still holds what the latest take keeps
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    machine, disk, role = _recorded_machine()
+    marked = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes",
+                      "vol-0aaaaaaaaaaaaaaa2", marks={"csis_config": MARK_VALUE})  # fmt: skip
+    items = [machine, disk, role, marked]
+    approved = (marked["key"], "this configuration's, unrecorded", "approved")
+
+    def step(*argv: str) -> tuple[int, str]:
+        code, out, err = run([*argv], checkout, capsys, monkeypatch)
+        assert_streams(out, err, st, code=code)
+        return code, err
+
+    def listed(take_id: str) -> list[str]:
+        assert step("teardown-list")[0] == 0
+        file = st / "teardown" / f"teardown-{take_id}.json"
+        return [r["key"] for r in json.loads(file.read_text(encoding="utf-8"))["resources"]]
+
+    nothing: dict[str, Any] = {"declarations": [], "foundation": [], "names": []}
+    write_take(st, take_id=OLDER_TAKE, calls=[], resources=items, declarations=nothing)
+    _placed(st, approved)
+    assert step("accept", OLDER_TAKE)[0] == 0
+    accepted = teardown.from_store(st)
+    assert accepted is not None and [r["key"] for r in accepted[1]] == [i["key"] for i in items]
+    assert step("classify")[0] == 0 and step("check")[0] == 0
+    directory = write_take(st, take_id=NEWER_TAKE, calls=[], resources=items, declarations=nothing)
+    assert step("classify")[0] == 0 and step("check")[0] == 0  # the same again
+    if by == "shared.yaml":
+        off = disk
+        (st / "shared.yaml").write_text(
+            "version: 1\nshared:\n  - ref: s-0001\n    match:\n"
+            f"      id: {disk['identifier']}\n"
+            '    why: "kept for another project"\n    on: 2026-12-12\n',
+            encoding="utf-8",
+        )
+    elif by == "bootstrap.yaml":
+        off = role
+        need = {"value": "example-ci-read", "place": PLACES_AWS, "calls": ["aws:iam:ListRoles"],
+                "needed": "bootstrap.yaml sections.aws.read_role_name"}  # fmt: skip
+        (directory / "declarations.json").write_text(
+            json.dumps({**nothing, "foundation": [need]}), encoding="utf-8"
+        )
+    else:
+        off = marked
+        _placed(st, (marked["key"], approved[1], "not approved"))
+    assert step("classify")[0] == 0
+    code, err = step("check")
+    assert (code, _status(err)[1]) == (1, [TAKEN_OFF])
+    code, err = step("teardown-list")
+    assert (code, _status(err)[1]) == (1, [TAKEN_OFF])
+    assert not (st / "teardown").exists()
+    # one acceptance answers it
+    assert step("accept", NEWER_TAKE)[0] == 0 and step("check")[0] == 0
+    assert listed(NEWER_TAKE) == [i["key"] for i in items if i is not off]
+
+
+def test_the_accepted_take_never_fails_for_what_was_withdrawn_since(
+    checkout: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # T161: accepting it again writes nothing, so a check that failed on it would have
+    # no answer but a new take (contracts/cli.md, "A decision written after")
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    marked = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes",
+                      "vol-0aaaaaaaaaaaaaaa2", marks={"csis_config": MARK_VALUE})  # fmt: skip
+    write_take(st, take_id=NEWER_TAKE, calls=[], resources=[marked])
+    _placed(st, (marked["key"], "this configuration's, unrecorded", "approved"))
+    assert run(["accept", NEWER_TAKE], checkout, capsys, monkeypatch)[0] == 0
+    _placed(st, (marked["key"], "this configuration's, unrecorded", "not approved"))
+    for argv in (["classify"], ["check"], ["teardown-list"]):
+        code, out, err = run(argv, checkout, capsys, monkeypatch)
+        assert code == 0, (argv, err)
+        assert_streams(out, err, st, code=code)
+
+
+def test_what_a_later_take_puts_on_the_list_fails_nothing(
+    checkout: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # T161: the list in use does not hold it yet, so it lists nothing wrong
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    marked = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes",
+                      "vol-0aaaaaaaaaaaaaaa2", marks={"csis_config": MARK_VALUE})  # fmt: skip
+    for take_id, teardown_ in ((OLDER_TAKE, "not approved"), (NEWER_TAKE, "approved")):
+        write_take(st, take_id=take_id, calls=[], resources=[marked])
+        _placed(st, (marked["key"], "this configuration's, unrecorded", teardown_))
+        assert run(["classify"], checkout, capsys, monkeypatch)[0] == 0
+        if take_id == OLDER_TAKE:
+            assert run(["accept", take_id], checkout, capsys, monkeypatch)[0] == 0
+    code, _, err = run(["teardown-list"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    listed = json.loads((st / "teardown" / f"teardown-{OLDER_TAKE}.json").read_text("utf-8"))
+    assert listed["resources"] == []
 
 
 def test_accept_says_that_an_entry_matches_nothing(
@@ -2650,3 +2781,40 @@ def test_the_whole_flow_on_the_synthetic_clouds(
     assert_streams(out, err, st, code=code)
     history = (st / "classified" / "history.jsonl").read_text(encoding="utf-8").splitlines()
     assert [json.loads(h)["replaces"] for h in history] == [None, first.name]
+
+
+# The review of T161 (2026-12-17) planted faults that no test above caught; these catch them.
+
+
+def test_check_names_its_reasons_in_the_contracts_order(
+    checkout: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    rows = _settled_rows(synthetic_resources())
+    directory = _beside(st, differences=1)
+    rows[1] = {**rows[1], "class": "this configuration's, recorded", "rule": 2}
+    (st / "classified" / OLDER_TAKE / "classes.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8"
+    )
+    found = {"resource": rows[0]["resource"], "rule": "billing-no-owner",
+             "detail": "a kind that bills, and no owner", "decision": None}  # fmt: skip
+    (directory / "urgent.json").write_text(
+        json.dumps({"take": NEWER_TAKE, "findings": [found]}), encoding="utf-8"
+    )
+    code, _, err = run(["check"], checkout, capsys, monkeypatch)
+    assert code == 1 and _status(err)[1] == ["differences", "urgent", TAKEN_OFF]
+
+
+def test_an_unsettled_take_is_judged_for_nothing_else(
+    checkout: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    rows = _settled_rows(synthetic_resources())
+    listed = [{**rows[1], "class": "this configuration's, recorded", "rule": 2}]
+    write_take(st, take_id=OLDER_TAKE, calls=[], extra={"classes-1.jsonl": listed})
+    _frozen(st, OLDER_TAKE, listed)
+    write_take(st, take_id=NEWER_TAKE, settled=False, extra={"classes-1.jsonl": rows})
+    code, _, err = run(["check"], checkout, capsys, monkeypatch)
+    assert code == 1 and _status(err)[1] == ["the latest take is unsettled"]

@@ -338,7 +338,7 @@ constrained whitelist of regions."):
 **Writes**: `takes/<take-id>/` whole ([files.md](files.md)).
 
 **Prints**: the seven lines when settled, nothing on standard output
-when unsettled; on standard error `urgent: N`, `regions: restricted`
+when unsettled or when step 10 refuses (Exits); on standard error `urgent: N`, `regions: restricted`
 when the take was restricted, the paths, `take: settled` or `take:
 unsettled: <reason>`, `took:`.
 
@@ -346,7 +346,16 @@ unsettled: <reason>`, `took:`.
 not be read`; `session lost`; `network lost`; `records moved`;
 `interrupted`.
 
-**Exits**: 0 settled; 4 unsettled; 3, 5, 7, 9 refused before starting.
+**Exits**: 0 settled; 4 unsettled; 3, 5, 7, 9 refused before
+starting; 9 as well at step 10, after the sweep, when the rules
+refuse: the mark, or an approval for teardown that cannot stand.
+Nothing is then on standard output, and the last line is `refused:
+…`, not `take: settled`. The take itself is settled, and it is kept:
+mend what the line names and run `classify`, which does step 10
+again. Another take is not needed. For an approval that is the entry
+the line names; for the mark, whatever made the value differ: the
+`id` of `cfg/_config.yml`, or the script's copy of the system's rule
+(research R7, "The mark").
 
 A take is never continued. A second `take` makes a new one.
 
@@ -412,13 +421,15 @@ is typed out, so that accepting is never a slip of the hand; it must
 be the latest take.
 
 **Refused** (exit 6) while the take is unsettled, any resource is
-unclassified, or any changed resource is unconfirmed; the refusal says
-how many. A changed resource that was "not this configuration's" and
-still is needs no confirmation (FR-015 as amended on 2026-12-16); one
-the operator approved for teardown does (T155). It applies the rules
-once more before it freezes anything, so an approval for teardown that
-nothing supports, or of something this configuration or the operator
-keeps, or of a part of what stays, is refused here too (exit 9).
+unclassified, or any changed resource, or one held like it, is
+unconfirmed; the refusal says how many. A changed resource that was
+"not this configuration's" and still is needs no confirmation (FR-015
+as amended on 2026-12-16); one the operator approved for teardown does
+(T155), and so does an unchanged one the rules would newly put on the
+teardown list (T160). It applies the rules once more before it freezes
+anything, so an approval for teardown that nothing supports, or of
+something this configuration or the operator keeps, or of a part of
+what stays, is refused here too (exit 9).
 
 **Writes**: `classified/<take-id>/` (the frozen classification and
 copies of `decisions.yaml` and `shared.yaml` as they stood), one line
@@ -433,18 +444,23 @@ effect (T153).
 
 **A decision written after an acceptance** changes nothing in the
 classified inventory, nor in the list drawn from it, until the next
-take is accepted. The take that already is the classified inventory
-is accepted again by writing nothing (exit 0). So an approval that is
+take is accepted. The take that already is the classified inventory is
+accepted again by writing nothing (exit 0). So an approval that is
 withdrawn, or a new entry of `shared.yaml`, takes a resource off the
-list only through a new take, classified and accepted. `classify` on
-the accepted take judges its urgent findings beside the frozen
-classes: a decision written since silences none of them by moving the
-resource's class (T156).
+list only through a new take, classified and accepted. Once a take
+made after the accepted one says that something is off the list,
+`check` fails, and `teardown-list` with it, until that take is
+accepted (T161). `classify` on the accepted take judges its urgent
+findings beside the frozen classes: a decision written since silences
+none of them by moving the resource's class (T156).
 
 **To withdraw an approval**, change its entry to `teardown: not
 approved`, or give the resource another class: it stays placed and
-asks nothing. Deleting the entry withdraws it as well, and the
-resource then asks again at the next take (T149). An entry of
+asks nothing. Deleting the entry withdraws it as well, and the rules
+judge the resource again at the next take (T149): one with this
+configuration's mark asks, but a part of something on the list, with
+nothing of its own that asks, follows its parent and is still on it.
+To keep such a part off the list, write `not approved`. An entry of
 `shared.yaml` about an approved resource does not withdraw the
 approval by itself: the approval is refused until it is changed or
 removed (T150).
@@ -463,7 +479,11 @@ call and writes nothing.
 - there is a take, and the latest one is settled;
 - there is a classified inventory;
 - `unread`, `unclassified` and `differences` are 0;
-- `urgent` is 0.
+- `urgent` is 0;
+- the latest take takes nothing off the list: no resource on the list
+  drawn from the classified inventory has, in the latest take's own
+  classification, a settled class that is off it (FR-013 as amended
+  on 2026-12-17; T161).
 
 `unread` and `urgent` are the counts of what asks (above): an unread
 call outside the table of calls that ask, and a finding on a resource
@@ -473,14 +493,30 @@ the line `regions: restricted` says, each time, that the inventory
 is of the regions the operator chose and not of the whole account
 (FR-013 as amended on 2026-12-16).
 
-**Prints**: the seven lines; on standard error `urgent: N`,
-`regions: restricted` when the take was restricted, and one
-status line, `check: passed` or `check: failed: <reasons>`, the
-reasons being any of: `no take`; `the latest take is unsettled`; `no
-classified inventory`; `unread`; `unclassified`; `differences`;
-`urgent`. The status line carries no count and names no resource:
-the reasons are named, never counted (FR-013, the operator's
-decision F2 at the analysis).
+A settled take whose step 10 was refused (`take`, Exits) has no
+classification yet: each of its resources counts as `unclassified`,
+in `check` and in `compare` alike, until `classify` runs without a
+refusal.
+
+The last condition is for what can move a class while the resource
+itself does not change: `decisions.yaml` and `shared.yaml`, and this
+repository's `cfg/`, `bootstrap.yaml` and `meta-state/`. `accept`
+answers it. It speaks of nothing else: a resource that still waits
+for the operator is `unclassified`; one the latest take does not hold
+is in `differences`, unless that take left its region out; one that
+take newly puts on the list fails nothing, since the list in use does
+not have it; and the take that is the classified inventory is judged
+by its frozen classes, so it never fails for this.
+
+**Prints**: the seven lines; on standard error `urgent: N`, `regions:
+restricted` when the take was restricted, and one status line, `check:
+passed` or `check: failed: <reasons>`, the reasons being any of: `no
+take`; `the latest take is unsettled`; `no classified inventory`;
+`unread`; `unclassified`; `differences`; `urgent`; `the latest take
+takes something off the list and is not accepted`. They are in this
+order, separated by a comma and a space. The status line carries no
+count and names no resource: the reasons are named, never counted
+(FR-013, the operator's decision F2 at the analysis).
 
 **Exits**: 0 or 1; 5 refused.
 
@@ -543,7 +579,11 @@ Each row carries that evidence. Making the list deletes nothing:
 specification 001 reads it, and deletes only on the operator's word.
 
 **Refused** (exit 1, with the check's reasons) unless `check` would
-pass: a list drawn from a stale inventory is a guess.
+pass: a list drawn from a stale inventory is a guess, and one that
+holds what a later take keeps is wrong (T161). A refusal writes
+nothing and removes nothing, so a list written before is left as it
+was: it is not to be used. Specification 001 takes its list from
+this command, run when the list is needed, never from an older file.
 
 **Writes**: `teardown/teardown-<take-id>.json`.
 

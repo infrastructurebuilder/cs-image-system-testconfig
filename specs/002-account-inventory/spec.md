@@ -8,14 +8,14 @@ branch name fails the `live` job at the Google Cloud sign-in, as
 
 **Created**: 2026-12-11
 
-**Status**: Merged (156 of 157 tasks), 2026-12-17 ([tasks](tasks.md)).
+**Status**: Merged (162 of 163 tasks), 2026-12-17 ([tasks](tasks.md)).
 How it got there:
 T001 to T074 and T089 to T114 done, built and tested on synthetic data
 alone, committed, and moved to the main checkout for the walk; its
 converge run of 2026-12-12 appended T090 to T101, all done, and the
 gate was run again; the walk's takes, its proof, its same-twice test
 and its decision step found T102 to T114, all done; the proof passed on a new take, and
-the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); on 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done); the operator accepted the inventory the same day, its check passed and the list for specification 001 was written (T080 to T083), and a re-take was compared, accepted and checked the same way (T084). The walk is done and the branch is merged (`4335008`), and the check passed from `develop` (T086); the converge run of 2026-12-16 over the merged code appended T138 to T148; T138 to T147 were done and merged on 2026-12-17 (`8a84822`), and a new take was made, accepted and checked with them the same day (T148, T088); the converge run of 2026-12-17 over that code appended T149 to T157; T149 to T156 were done the same day and T157 waits for their commit and merge. Tasks ready, 2026-12-11 (89, with the operator's answers to
+the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); on 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done); the operator accepted the inventory the same day, its check passed and the list for specification 001 was written (T080 to T083), and a re-take was compared, accepted and checked the same way (T084). The walk is done and the branch is merged (`4335008`), and the check passed from `develop` (T086); the converge run of 2026-12-16 over the merged code appended T138 to T148; T138 to T147 were done and merged on 2026-12-17 (`8a84822`), and a new take was made, accepted and checked with them the same day (T148, T088); the converge run of 2026-12-17 over that code appended T149 to T157; they were done and merged the same day (`6cb5dc5`), and the accepted inventory stands; one more converge run that day, over that code, appended T158 to T163; T158 to T162 were done the same day, with the operator's default answers, and the accepted inventory stands; T163 waits for the commit and merge. Tasks ready, 2026-12-11 (89, with the operator's answers to
 the analysis applied the same day);
 planned ([plan](plan.md)) and clarified the same day
 (Clarifications; its two open questions answered at drafting, the
@@ -225,7 +225,10 @@ the defaults and do T149 to T157".
 
 - Q: Does deleting the entry of an approval withdraw it? → A: Yes. At
   the next take the rules judge the resource again, and it asks, as
-  if it had never been approved.
+  if it had never been approved; but a part with nothing of its own
+  that asks follows its parent instead, onto the list when the parent
+  is on it, and only `teardown: not approved` keeps it off (amended
+  2026-12-17, T162).
 - Q: When the operator approves a resource and the list of shared
   things names it, which wins? → A: The list. The approval is
   refused, whether or not a record of this system names the resource
@@ -241,6 +244,21 @@ the defaults and do T149 to T157".
 - Q: Which resources that an entry of the operator's placed ask for a
   confirmation when they change? → A: Those the entry puts on the
   teardown list. Any other stays where the operator placed it.
+
+Two more, left to the operator by the converge run made over those
+mends, each with a default (tasks T160 and T161). The operator: "use
+the defaults and do T158 to T163".
+
+- Q: Does an unchanged resource keep its class when what gave it is
+  gone: its entry in the list of shared things, or its declaration?
+  → A: No. The rules judge every unchanged resource again. One the
+  operator placed anywhere but on the teardown list stays there after
+  its entry is gone. One the rules would newly put on that list waits
+  for the operator's confirmation, unless it is a part that already
+  took its class from the resource it belongs to.
+- Q: May the teardown list be used while the latest take says that
+  something is off it, and that take is not accepted yet? → A: No.
+  The check fails, and no list is written, until it is accepted.
 
 ## Why
 
@@ -580,10 +598,14 @@ When every one is classified and the operator accepts the re-take
   `meta-state/state-locations.yaml` names, and the bootstrap root's
   state file, whose place the committed emission gives (the operator's
   decision D4 at planning), all read without changing or locking them.
-  A record that gives only a name is a record of a resource of that
-  name only when the resource carries this configuration's mark; any
-  other resource of the name is the operator's to place (amended
-  2026-12-17). A state file that cannot be read is named unread
+  A record that gives only a name, one that several resources of a
+  kind can bear (a disk's name, in each zone), is a record of a
+  resource of that name only when the resource carries this
+  configuration's mark; any other resource of the name is the
+  operator's to place (amended 2026-12-17). A name that only one
+  resource of its kind in the place can bear (a role's, a bucket's)
+  is that resource's identifier, whatever it looks like (research
+  R6). A state file that cannot be read is named unread
   (FR-004), and the operator decides it by name: accepting it accepts
   that nothing it would have recorded counts as recorded (a fix after
   the analysis, widening the operator's decision C1a); the
@@ -596,10 +618,13 @@ When every one is classified and the operator accepts the re-take
   changed: its marks (tags or labels), its name, what it belongs to,
   its creator, the record or state file that names it, or whether it
   bills. Its power state, size, timestamps and other fields are
-  compared and kept in `_private/`, but are not differences. The command
-  is a script of this repository's own, outside the files the release
-  owns (constitution VI), run on the operator's machine and never in
-  CI (a public repository's job logs are public).
+  compared and kept in `_private/`, but are not differences. Nor is
+  the place its record has in a list of `meta-state/`: disposing of
+  one build moves every later one up, and changes none of them
+  (amended 2026-12-17). The command is a script of this repository's
+  own, outside the files the release owns (constitution VI), run on
+  the operator's machine and never in CI (a public repository's job
+  logs are public).
 - **FR-017**: The script MUST NOT start a take while a run of this
   repository's workflow is in progress, and MUST look again when the
   sweep ends: if a run started during the sweep, the take is marked
@@ -618,38 +643,43 @@ When every one is classified and the operator accepts the re-take
   the operator's acceptance: one command of the script, run on the
   operator's word, and refused while any resource in the re-take is
   unclassified. On acceptance, an unchanged resource keeps its class
-  and evidence while what gave them still stands. The rules judge it
-  again when the operator's list of shared things names it; when it
-  is a part of another resource, which it follows; when nothing named
-  it at the last acceptance (it was "not this configuration's"), for
-  a declaration or a record may name it now; and when it is on
-  specification 001's teardown list and the entry that approved it is
-  gone, or nothing shows any more that this system made it, or this
-  configuration keeps it (amended 2026-12-17). A changed one takes
-  the class the rules now give it, and only when the operator
-  confirms it, one at a time (aligned with the design by the
+  while what gave it still stands: the rules judge every one again in
+  each re-take, as a first take would, and it keeps its class when
+  they give the same one, with its evidence as they find it now. One
+  the operator placed anywhere but on specification 001's teardown
+  list stays there after its entry is gone, with the evidence it had,
+  until the operator's list of shared things names it or, when it was
+  placed as "not this configuration's", the configuration keeps it.
+  One the rules would newly put on that list reaches it only when the
+  operator confirms it, unless it is a part that already took its
+  class from the resource it belongs to (amended 2026-12-17). A
+  changed one takes the class the rules now give it, and only when the
+  operator confirms it, one at a time (aligned with the design by the
   analysis's finding F4); so does a changed one that the operator's
-  approval puts on the teardown list. A changed resource
-  that was and stays "not this configuration's" needs no
-  confirmation; the comparison still names it (amended 2026-12-16;
-  the counted line of the operator's decision D6 at planning is
-  retired). Two takes are compared over the regions both read
-  (FR-002): a resource in a region only one of them read is neither
-  added nor removed, and the comparison names those regions. The
-  classified inventory a re-take replaces is kept in `_private/`
-  beside it, never overwritten. Nothing else resets the differences.
+  approval puts on the teardown list. A changed resource that was and
+  stays "not this configuration's" needs no confirmation; the
+  comparison still names it (amended 2026-12-16; the counted line of
+  the operator's decision D6 at planning is retired). Two takes are
+  compared over the regions both read (FR-002): a resource in a region
+  only one of them read is neither added nor removed, and the
+  comparison names those regions. The classified inventory a re-take
+  replaces is kept in `_private/` beside it, never overwritten.
+  Nothing else resets the differences.
 - **FR-013**: The script MUST have a check that passes (exit 0) only
   when the latest inventory has 0 unread, 0 unclassified and 0
   differences from the classified one, and fails otherwise; what it
   prints to the terminal is the FR-012 counts. This check is the
   specification's acceptance (constitution II). It also fails while
-  "urgent: N" (FR-010) is above 0. Unread is counted as FR-012 says,
-  and urgent as FR-010 says; for a take whose regions were restricted
-  (FR-002) the check judges the regions it read. Beyond the FR-012
-  counts it prints only "urgent: N", a line that says so when the
-  take's regions were restricted, and one status line with no count
-  and no resource: `check: passed`, or `check: failed:` and the
-  reasons by name (the operator's decision F2 at the analysis).
+  "urgent: N" (FR-010) is above 0, and while the latest inventory, not
+  yet accepted, takes something off specification 001's teardown list
+  that the accepted one holds on it (amended 2026-12-17). Unread is
+  counted as FR-012 says, and urgent as FR-010 says; for a take whose
+  regions were restricted (FR-002) the check judges the regions it
+  read. Beyond the FR-012 counts it prints only "urgent: N", a line
+  that says so when the take's regions were restricted, and one status
+  line with no count and no resource: `check: passed`, or `check:
+  failed:` and the reasons by name (the operator's decision F2 at the
+  analysis).
 - **FR-008**: No part of the inventory MUST be committed: the
   inventory, its classes, its evidence and its comparisons are kept in
   `_private/`, which this repository never commits (constitution V).

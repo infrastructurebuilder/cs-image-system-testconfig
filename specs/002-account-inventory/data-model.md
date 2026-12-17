@@ -203,7 +203,7 @@ names that no call lists.
 | `marks` | map, or `not readable` | tags or labels; compared. A complete Tagging API answer without its ARN gives an empty map, "no mark"; `not readable` sends the resource to rule 7 (decision C2) |
 | `belongs_to` | Resource key, a list of them, or none | its parent (FR-003): one key, or every parent's key, sorted, when it has several (a volume attached to two instances, a snapshot behind two images; T141). Of several, one the take did not see is kept too, by the key it would have (T151); compared |
 | `creator` | text or `unknown` | what the item says of who made or owns it; compared |
-| `record_ref` | text or none | the record or state file that names it, and in which sense, `made` or `used` (research R6). A third sense, `named`, marks a record that gives only this resource's name, on a resource that does not carry this configuration's mark: it is no record of it and places nothing (T139); compared |
+| `record_ref` | text or none | the record or state file that names it, and in which sense, `made` or `used` (research R6). A third sense, `named`, marks a record that gives only this resource's name, where the resource does not carry this configuration's mark or the record holds an identifier of its own, which is another's: it is no record of it and places nothing (T139); compared, but for the place it gives in a list of `meta-state/` (Comparison, below) |
 | `bills` | `yes`, `no`, `unknown` | by kind; compared |
 | `created` | time or none | evidence only |
 | `other` | map | every other field of the item, sensitive values as keyed digests; kept, not a difference |
@@ -259,7 +259,7 @@ A resource's **classification** is:
 | `proposed_class` | one of the five, or none | what the rules suggest when they cannot settle |
 | `rule` | 1 to 7, or `decision` | research R7 |
 | `evidence` | one line | Evidence, below |
-| `carried_from` | take id or none | when the class came over unchanged from the classified inventory |
+| `carried_from` | take id or none | the classified inventory's take, when an unchanged resource was judged again and given the same class, status and teardown by the same rule, a placement the operator's entry still makes among them (its evidence is then as the rules find it now), or when the operator's placement is kept without its entry, with the evidence it had (Classified inventory, below) |
 | `teardown` | `approved`, `not approved`, or none | only for "this configuration's, unrecorded" |
 
 **Rules**
@@ -281,12 +281,16 @@ A resource's **classification** is:
   added to the line of evidence after `made:`.
 - A part of several resources is on the teardown list only when every
   one of them is, whatever else shows that it was made: a record, the
-  mark, or nothing but its parents (T141, T151). While one of them is
-  unclassified, the part waits for it, approved or not, and asks
-  nothing of its own. While one was not seen by the take, the part is
-  unclassified and asks. Once every one is settled and one of them is
-  off the list, an approval of the part is a refusal, and a part a
-  record names is the operator's to place.
+  mark, or nothing but its parents (T141, T151). While every one of
+  them that is off the list is unclassified, the part waits for them,
+  approved or not, and asks nothing of its own: their answers decide
+  the part's. When one was not seen by the take, or one is settled
+  and off the list, no answer of the operator's can put the part on
+  it: the part is unclassified and asks at once, and an approval of it
+  is not refused yet (`to-decide.yaml` says that the entry waits).
+  Once every one is settled and one of them is off the list, an
+  approval of the part is a refusal, and a part a record names is the
+  operator's to place.
 - No resource that rule 1 or rule 3 settles, and none an entry of
   `shared.yaml` names, has `teardown: approved`, whatever shows that
   it was made: what this configuration or the operator keeps is never
@@ -333,7 +337,7 @@ and never writes it.
 | `allow` | a would-bill call, or the state-file reads | the call is sent from the next take on |
 | `unread` | one call, one reason, some regions; or, for the reasons `record-only`, `recorded-not-found` and `state-file-unread` only, one resource or state file (decision C1a) | those outcomes, or that resource, stop counting in **unread** (FR-004); needed only for what asks |
 | `place` | one resource | gives its class; for "unrecorded", carries `teardown` (FR-005, FR-009) |
-| `confirm` | one changed resource in one take | the changed resource takes the class the rules now give it, or the one your approval gives it (FR-015; T155); not needed for a resource that was and stays "not this configuration's", nor for one a `place` decision puts anywhere but on the teardown list |
+| `confirm` | one changed resource in one take, or an unchanged one that is held like it (Classified inventory, below) | the resource takes the class the rules now give it, or the one your approval gives it (FR-015; T155); not needed for a resource that was and stays "not this configuration's", nor for one a `place` decision puts anywhere but on the teardown list |
 | `urgent` | one finding | the finding stops counting in **urgent** (FR-010) |
 
 Every decision has a `ref` (unique in the file), `why` and `on` (a
@@ -367,9 +371,12 @@ date).
   Neither deletes anything.
 - An approval lasts as long as its entry. Changed to `teardown: not
   approved`, or given another class, it is withdrawn, and the
-  resource stays placed. Deleted, it is withdrawn too, and the
-  resource asks again (T149). Either reaches the teardown list with
-  the next take that is accepted.
+  resource stays placed. Deleted, it is withdrawn too, and the rules
+  judge the resource again (T149): one that only its mark or its name
+  links to this configuration asks; a part with nothing of its own
+  follows its parent, onto the teardown list when the parent is on
+  it. Either reaches the teardown list with the next take that is
+  accepted.
 
 ### The decisions file's settings
 
@@ -501,31 +508,37 @@ The accepted take and its frozen classification: what specification
 
 - It changes only by `accept`, on the operator's word (FR-015).
 - `accept` is refused while the take is unsettled, any resource is
-  unclassified, or any changed resource is unconfirmed; the refusal
-  says how many. A changed resource that was "not this
-  configuration's" and still is needs no confirmation (FR-015 as
-  amended on 2026-12-16). One the operator approved for teardown
-  does (T155).
-- A part whose class came from its parents, when the take sees none of
-  them any more, is held as a changed resource is: it needs a
-  `confirm` before it becomes "not this configuration's", and another
-  before it comes back onto the teardown list when they are seen
-  again (T151).
+  unclassified, or any changed resource, or one held like it, is
+  unconfirmed; the refusal says how many. A changed resource that was
+  "not this configuration's" and still is needs no confirmation
+  (FR-015 as amended on 2026-12-16). One the operator approved for
+  teardown does (T155).
+- Every unchanged resource is judged again in each re-take, as a
+  first take would judge it (FR-015 as amended on 2026-12-17; T160).
+  Given the same class, status and teardown by the same rule it is
+  carried over, its evidence as the rules find it now. A re-take
+  differs from a first take in three things alone:
+  - What the operator placed off the teardown list stays where it was
+    placed after its entry is gone, with the line of evidence it had,
+    until an entry of `shared.yaml` names the resource (T142) or,
+    when it was placed as "not this configuration's", this
+    configuration keeps it (T154): its foundation or a declaration
+    names it, or the bootstrap root's record says it made it, as they
+    stand at the run. An approval does not outlive its entry (T149).
+  - A resource that was off the teardown list, and that the rules now
+    put on it, is held as a changed one is: it needs a `confirm`. Two
+    examples: a role `bootstrap.yaml` names no more, and that a
+    record says was made; a volume of an approved machine whose own
+    entry in `shared.yaml` is gone. Only a resource whose class came
+    from its parents already (rule 6) follows them onto the list with
+    no `confirm` of its own.
+  - A part whose class came from its parents, none of which the take
+    sees any more, is held before it becomes "not this
+    configuration's" (T151), unless it was that already.
 - A part follows its parents only while nothing names the part itself:
   one the configuration or the operator's list names is kept, whatever
   its parent is (FR-009, T144).
-- An unchanged resource keeps its class and evidence while what gave
-  them stands (FR-015 as amended on 2026-12-17). It is judged again
-  when the operator placed it; when an entry of `shared.yaml` names it
-  (T142); when its class came from its parents, which it follows as
-  they are now (T138); when rule 7 gave its class, for something may
-  name it now, and when the operator placed it as "not this
-  configuration's" and the configuration names it now (T154); and when
-  it is on the teardown list and the entry that approved it is gone
-  (T149), nothing shows any more that it was made, or this
-  configuration keeps it. Judged again and given the same class on the
-  same evidence, it is still carried over. Nothing else resets the
-  differences.
+- Nothing else resets the differences.
 - The teardown list (FR-009), the list of what specification 001's
   reset would delete, is derived from it and from nothing else: every
   "recorded" resource, and the "unrecorded" ones whose decision says
@@ -552,6 +565,13 @@ A take set beside the classified inventory, or beside another take.
 
 - A resource is changed only when `marks`, `name`, `belongs_to`,
   `creator`, `record_ref` or `bills` differs (FR-007).
+- A `record_ref` into a file of `meta-state/` is compared without the
+  positions it gives: `builds[3].build_id` becomes `builds[2].build_id`
+  when an earlier build is disposed of, and is the same record (FR-007
+  as amended on 2026-12-17; T159). Such a move alone is neither in
+  `changed` nor in `moved`; the resource is judged again like any
+  other, and its evidence gives the position of today. The address a
+  state file gives is compared whole, its index with it.
 - `moved` never counts (FR-007).
 - Two takes are compared over the regions both read. A resource, or
   a setting, that only one take holds is not added and not removed

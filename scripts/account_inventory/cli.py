@@ -246,10 +246,15 @@ def seven_counts(
     take_dir = take_dir if take_dir is not None else latest_take(store_dir)
     if take_dir is None or not is_settled(take_dir):
         return [DASH] * 7
-    classes_file = _frozen_classification(store_dir, take_dir) or latest_classification(take_dir)
-    rows_all = _read_jsonl(classes_file) if classes_file is not None else []
     shown = str(differences) if differences is not None else _differences(store_dir, take_dir)
-    return [*_six(take_dir, rows_all), shown]
+    return [*_six(take_dir, _classification(store_dir, take_dir)), shown]
+
+
+def _classification(store_dir: Path, take_dir: Path) -> list[dict[str, Any]]:
+    """A take's classification in force: the frozen one when it is the classified
+    inventory, else its latest."""
+    file = _frozen_classification(store_dir, take_dir) or latest_classification(take_dir)
+    return _read_jsonl(file) if file is not None else []
 
 
 def _frozen_classification(store_dir: Path, take_dir: Path) -> Path | None:
@@ -1400,6 +1405,7 @@ def _accept(st: Store, args: argparse.Namespace) -> int:
 
 CHECK_PASSED = "check: passed"
 CHECK_FAILED_LINE = "check: failed: {reasons}"
+TAKEN_OFF = "the latest take takes something off the list and is not accepted"
 
 
 def _judge(st: Store) -> tuple[Path | None, list[str], str, list[str]]:
@@ -1417,7 +1423,7 @@ def _judge(st: Store) -> tuple[Path | None, list[str], str, list[str]]:
         reasons.append("no classified inventory")
     values = seven_counts(st.path, take_dir)
     line = _urgent_line(take_dir if settled else None)
-    if settled:
+    if take_dir is not None and settled:
         for name, value in (("unread", values[4]), ("unclassified", values[5])):
             if value != "0":
                 reasons.append(name)
@@ -1425,6 +1431,9 @@ def _judge(st: Store) -> tuple[Path | None, list[str], str, list[str]]:
             reasons.append("differences")
         if line != "urgent: 0":
             reasons.append("urgent")
+        if teardown.taken_off(st.path, _classification(st.path, take_dir)):
+            # what moves a class moves without the resource changing (T161)
+            reasons.append(TAKEN_OFF)
     return take_dir, values, line, reasons
 
 

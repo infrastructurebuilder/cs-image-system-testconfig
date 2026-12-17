@@ -782,22 +782,39 @@ def _candidates(resource: Mapping[str, Any]) -> set[str]:
     return {v for v in values if v}
 
 
-def listed_by(value: str) -> str | None:
-    """The listing call that lists a recorded identifier of this form (reading X)."""
+def listed_by(value: str, place: str | None) -> str | None:
+    """The listing call that lists a recorded identifier of this form (reading X), in
+    its own cloud alone: a name Google Cloud holds may look like an id of EC2 (T158)."""
+    cloud = str(place or "").split(":", 1)[0]
     for pattern, call in _LISTED_BY:
-        if pattern.search(value):
+        if call.split(":", 1)[0] == cloud and pattern.search(value):
             return call
     return None
+
+
+def _form_call(
+    value: str, place: str | None, calls: Iterable[str], *, is_key: bool = False
+) -> str | None:
+    """The call whose id a value has the form of, where the form counts (T158): in its
+    own cloud, and only from a field that can name that call's kind, or from one with
+    no line of its own. A field that names kinds with names alone (a role, a bucket)
+    gives a name, whatever it looks like; so does a storage's key (T152)."""
+    if is_key:
+        return None
+    call, fields = listed_by(value, place), set(calls)
+    return None if call is None or (fields and call not in fields) else call
 
 
 # Reading AG (T091): what a record's or a declaration's field can name. A value joins
 # a resource only in the value's own place, and only as research R7 allows ("A match
 # is exact: an identifier, or a kind and a name"): an ARN or a self link names only
-# the resource whose identifier it is; a value of a form `_LISTED_BY` knows names
-# only a resource of that call's kind; any other value names only a resource of a
-# kind its field can name, by the resource's identifier, the identifier's last part
-# or its name. A field with no line here names nothing by a bare value, so another
-# project's resource that merely shares a name is never "recorded" nor "shared".
+# the resource whose identifier it is; a value of a form `_LISTED_BY` knows in that
+# place names only a resource of that call's kind, where its field can name that kind
+# or has no line here (T158: a role's name may look like an instance's id); any other
+# value names only one of a kind its field can name, by the resource's identifier, the
+# identifier's last part or its name. A field with no line here names nothing by a bare
+# value, so another project's resource that merely shares a name is never "recorded"
+# nor "shared".
 _STORAGE = (
     "aws:ec2:DescribeVolumes",
     "aws:efs:DescribeFileSystems",
@@ -956,7 +973,18 @@ def _itself(value: str, resource: Mapping[str, Any]) -> bool:
 # last part of any other identifier (a global image's, a role's, a bucket's) is the
 # only one of its kind in the place.
 _WITHIN = re.compile(r"/(?:zones|regions|locations)/(?!global/)[^/]+/|^arn:[^:]*:[^:]*:[^:]+:")
-_AWS_ID = re.compile(r"^[a-z]+-[0-9a-f]{8,}$")
+# T158: the ARNs that end in an id AWS gives once: those of EC2 and EFS, but for four of
+# EC2's types, which end in a name (AWS's Service Authorization Reference, 2026-12-17).
+# How a value looks says nothing: `data-20261201` has the form of an id, and is a name.
+_GIVES_AN_ID = re.compile(
+    r"^arn:[^:]*:(?:ec2|elasticfilesystem):[^:]*:[^:]*:"
+    r"(?!(?:group|key-pair|placement-group|role)/)"
+)
+
+
+def _ends_in(arn: str, an_id: str) -> bool:
+    """Whether an ARN ends in an id AWS gives once, and this is that id."""
+    return _GIVES_AN_ID.match(arn) is not None and re.split(r"[:/]", arn)[-1] == an_id
 
 
 def is_identity(value: str, resource: Mapping[str, Any]) -> bool:
@@ -968,35 +996,37 @@ def is_identity(value: str, resource: Mapping[str, Any]) -> bool:
     identifier = str(resource.get("identifier") or "")
     if value not in {identifier.rsplit("/", 1)[-1], identifier.rsplit(":", 1)[-1]}:
         return False
-    return _AWS_ID.match(value) is not None or _WITHIN.search(identifier) is None
+    return _ends_in(identifier, value) or _WITHIN.search(identifier) is None
 
 
-_ARN = re.compile(r"^arn:[^:]*:[^:]*:(?P<region>[^:]*):(?P<account>[^:]*):(?P<rest>.+)$")
+_ARN = re.compile(
+    r"^arn:[^:]*:(?P<service>[^:]*):(?P<region>[^:]*):(?P<account>[^:]*):(?P<rest>.+)$"
+)
 
 
 def is_written_as(value: str, resource: Mapping[str, Any]) -> bool:
     """Whether an identifier or an ARN the operator wrote is this resource's (T153;
     contracts/files.md, ``id`` of ``shared.yaml``). Beside the take's own identifier:
-    the id AWS gives once (``sg-…``), a bucket's name, or a service account's address,
+    the id EC2 or EFS gave (``sg-…``), a bucket's name, or a service account's address,
     where the take holds an ARN or a path; and the ARN, in the resource's own account
-    and region, where the take holds the id (an image's or a snapshot's ARN names no
-    account, a bucket's neither an account nor a region). A bare name that another kind
-    could bear is no identifier (FR-014): it goes with its kind."""
+    and region, where the take holds that id (an image's or a snapshot's ARN names no
+    account) or a bucket's name. A bare name that another kind could bear is no
+    identifier (FR-014), also when it looks like an id (T158): it goes with its kind."""
     if _itself(value, resource):
         return True
+    identifier, call = str(resource.get("identifier") or ""), call_of(resource)
     arn = _ARN.match(value)
-    if arn is not None:
-        identifier = str(resource.get("identifier") or "")
-        if call_of(resource) == "aws:s3:ListBuckets":
-            return value.split(":")[2] == "s3" and arn["rest"] == identifier
-        return (
-            _AWS_ID.match(identifier) is not None
-            and re.split(r"[:/]", arn["rest"])[-1] == identifier
-            and (not arn["account"] or resource.get("place") == f"aws:{arn['account']}")
-            and resource.get("region") == arn["region"]
-        )
-    alone = _AWS_ID.match(value) is not None or call_of(resource) in (*_BUCKETS, *_ACCOUNTS)
-    return alone and is_identity(value, resource)
+    if arn is None:
+        alone = _ends_in(identifier, value) or call in (*_BUCKETS, *_ACCOUNTS)
+        return alone and is_identity(value, resource)
+    if call == "aws:s3:ListBuckets":
+        return arn["service"] == "s3" and arn["rest"] == identifier
+    return (
+        call.startswith(("aws:ec2:", "aws:efs:"))
+        and _ends_in(value, identifier)
+        and (not arn["account"] or resource.get("place") == f"aws:{arn['account']}")
+        and resource.get("region") == arn["region"]
+    )
 
 
 def call_of(resource: Mapping[str, Any]) -> str:
@@ -1004,17 +1034,25 @@ def call_of(resource: Mapping[str, Any]) -> str:
     return ":".join(str(resource.get("kind") or "").split(":")[:3])
 
 
-def names(value: str, place: str | None, calls: Iterable[str], resource: Mapping[str, Any]) -> bool:
+def names(
+    value: str,
+    place: str | None,
+    calls: Iterable[str],
+    resource: Mapping[str, Any],
+    *,
+    is_key: bool = False,
+) -> bool:
     """Whether a recorded or declared value, from ``place`` and a field that can name
     ``calls``' resources, names this resource (reading AG). A Google path without a
     host does not say which service it is of, so it names only a resource of those
-    calls."""
+    calls. A storage's key (``is_key``) is a name, whatever it looks like (T152), and
+    so is a value with the form of an id of a kind the field cannot name (T158)."""
     if not value or place is None or resource.get("place") != place:
         return False
     fields = set(calls)
     if _qualified(value) and _itself(value, resource):
         return not (fields and value.startswith("projects/")) or call_of(resource) in fields
-    call = listed_by(value)
+    call = _form_call(value, place, fields, is_key=is_key)
     allowed = {call} if call is not None else fields
     return call_of(resource) in allowed and value in _candidates(resource)
 
@@ -1041,11 +1079,14 @@ def _lookups(value: str) -> set[str]:
 
 def _missing_from(record: Mapping[str, Any], values: Iterable[str], place: str) -> str | None:
     """The call that lists what an unmatched record names (T140): by the form of any of
-    its values, else by what its field or its Terraform type names, in its own cloud.
-    None for what no call lists: a storage by its key, and a part that only bears its
-    parent's name (an ``aws_s3_bucket_versioning``)."""
+    its values, where its field can name that form's kind (T158), else by what its
+    field or its Terraform type names, in its own cloud. None for what no call lists:
+    a storage by its key, and a part that only bears its parent's name (an
+    ``aws_s3_bucket_versioning``)."""
+    if record["is_key"]:
+        return None
     for value in values:
-        call = listed_by(value)
+        call = _form_call(value, place, record["calls"])
         if call is not None:
             return call
     cloud = place.split(":", 1)[0]
@@ -1113,9 +1154,10 @@ def link(
         for value in _lookups(record["value"]):
             by_value.setdefault(value, []).append(record)
     identified = {
-        ref
-        for ref, values in values_of.items()
-        if any(_qualified(v) or listed_by(v) is not None for v in values)
+        r["ref"]
+        for r in named
+        if _qualified(r["value"])
+        or _form_call(r["value"], r["place"], r["calls"], is_key=r["is_key"]) is not None
     }
     matched_refs: set[str] = set()
     for resource in resources:
@@ -1123,7 +1165,13 @@ def link(
         hits: list[dict[str, Any]] = []
         only_named: list[dict[str, Any]] = []
         for record in (r for v in sorted(looked) for r in by_value.get(v, [])):
-            if not names(record["value"], record["place"], record["calls"], resource):
+            if not names(
+                record["value"],
+                record["place"],
+                record["calls"],
+                resource,
+                is_key=record["is_key"],
+            ):
                 continue
             sure = record["sense"] != "made" or (
                 not record["is_key"] and is_identity(record["value"], resource)

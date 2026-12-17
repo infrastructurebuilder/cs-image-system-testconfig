@@ -8,7 +8,8 @@ A resource's identity is its ``key``. ``changed`` holds the resources in both ta
 whose ``marks``, ``name``, ``belongs_to``, ``creator``, ``record_ref`` or ``bills``
 differ, with the old and new value of each; ``moved`` holds, apart, the resources whose
 other fields alone moved, by name, and never counts. A ``setting`` that differs is
-listed apart with ``moved``. ``differences`` is added + removed + changed.
+listed apart with ``moved``. ``differences`` is added + removed + changed. The place a
+record has in a list of ``meta-state/`` is no difference (T159).
 
 Two takes are compared over the regions both read (FR-015 as amended on 2026-12-16;
 T125): a resource, or a setting, that only one take holds is no difference when the
@@ -91,6 +92,17 @@ def _moved_fields(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]:
     return sorted(names)
 
 
+def _compared(resource: Mapping[str, Any], name: str) -> Any:
+    """One of the six as it is compared: a reference into ``meta-state/`` without the
+    places it gives in that file's lists, which move when an earlier entry goes
+    (``builds[3].build_id``; FR-007 as amended on 2026-12-17; T159). The address a
+    state file gives is whole."""
+    value = resource.get(name)
+    if name == "record_ref" and str(value).startswith("meta-state/"):
+        return re.sub(r"\[\d+\]", "[]", str(value))
+    return value
+
+
 Unseen = Callable[[Mapping[str, Any]], bool]
 
 
@@ -160,7 +172,7 @@ def compare_resources(
         fields = {
             name: {"old": old.get(name), "new": new.get(name)}
             for name in SIX
-            if old.get(name) != new.get(name)
+            if _compared(old, name) != _compared(new, name)
         }
         if fields:
             changed.append({"key": key, "fields": fields})

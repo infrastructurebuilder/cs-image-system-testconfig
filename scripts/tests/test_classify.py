@@ -704,7 +704,7 @@ def test_neither_file_is_ever_opened_for_writing(tmp_path: Path, outside: Path) 
 
 from datetime import date as _date  # noqa: E402
 
-from account_inventory import cli, records, sweep  # noqa: E402
+from account_inventory import cli, records, sweep, teardown  # noqa: E402
 from account_inventory import store as store_module  # noqa: E402
 from tests.conftest import (  # noqa: E402
     CONFIG_ID,
@@ -1879,26 +1879,46 @@ def retake(
     *,
     entries: Mapping[str, Sequence[Entry]] | None = None,
     shared: Sequence[str] = (),
+    declared: Mapping[str, Any] | None = None,
 ) -> Any:
     decisions = read(tmp_path, render(entries or {}))
     listed = classify.read_shared(write(tmp_path, shared_file(*shared), "shared.yaml"))
     return classify.apply_rules(
-        view(newer), decisions, listed, mark=MARK_VALUE, classified=classified
+        view(newer, declared=declared), decisions, listed, mark=MARK_VALUE, classified=classified
     )
 
 
+SUBNET_AT = "runtime_builders[0].networking.subnets[0].subnet_id"
+ROLE_NEEDED = "bootstrap.yaml sections.aws.read_role_name"
 NOT_OURS_LINE = (NOT_OURS, 7, NOTHING)
 LISTED_LINE = (SHARED_KEPT, 4, "the operator's list: shared.yaml s-0001")
 
 
 def test_an_unchanged_resource_keeps_its_class_and_evidence(tmp_path: Path) -> None:
-    item = vol("vol-0aaaaaaaaaaaaaaa1")
-    # placed by an entry the operator's list no longer holds: the rules would now say
-    # "not this configuration's", but nothing changed, so nothing resets
-    result = retake(tmp_path, [item], _frozen([item], [LISTED_LINE]))
-    found = row(result, item)
-    settled(found, SHARED_KEPT, 4, "the operator's list: shared.yaml s-0001")
-    assert found["carried_from"] == OLDER_TAKE
+    # FR-015: judged again, and given the same class by the same rule, whichever it is
+    needed = role(record_ref=f"{VOLUME_REF} (made)")
+    recorded = vol("vol-0aaaaaaaaaaaaaaa1", record_ref=f"{VOLUME_REF} (made)")
+    part = resource(AWS, "us-east-2", SNAPSHOTS, "snap-0123456789abcdef0",
+                    belongs_to=recorded["key"])  # fmt: skip
+    subnet = resource(AWS, "us-east-2", SUBNETS, "subnet-0123456789abcdef0")
+    kept, stranger = vol("vol-0aaaaaaaaaaaaaaa2"), vol("vol-0aaaaaaaaaaaaaaa3")
+    placed = vol("vol-0aaaaaaaaaaaaaaa4", marks={"csis_config": MARK_VALUE})
+    items = [needed, recorded, part, subnet, kept, stranger, placed]
+    given: dict[str, Any] = {
+        "shared": [shared_entry("s-0001", {"id": kept["identifier"]})],
+        "declared": declarations(
+            [(subnet["identifier"], "cfg/runtime-builders.yml", SUBNET_AT)],
+            foundation=[("example-ci-read", ROLE_NEEDED)],
+        ),
+    }
+    entries = {"place": [place("p-0001", resource=placed["key"])]}
+    first = rules(tmp_path, items, entries=entries, **given)
+    assert [row(first, i)["rule"] for i in items] == [1, 2, 6, 3, 4, 7, "decision"]
+    result = retake(tmp_path, items, _as_classified(first, items), entries=entries, **given)
+    for item in items:
+        new = {**row(first, item), "carried_from": OLDER_TAKE}
+        assert row(result, item) == new, item["key"]
+    assert result.to_decide() == [] and stale(result) == {"decisions": [], "shared": []}
 
 
 def test_an_added_resource_has_no_class_until_placed(tmp_path: Path) -> None:
@@ -2645,3 +2665,279 @@ def test_what_the_operator_placed_as_anothers_and_cfg_now_declares_is_shared(
             classified=frozen,
         )
         assert row(result, group)["class"] == cls  # an entry that stands comes first
+
+
+# ------------- every unchanged resource is judged again (T160)
+#
+# Data model "Classified inventory": "as a first take would judge it", but for three
+# things: what the operator placed off the list stays there; what would newly reach it
+# waits for a `confirm`, but for a part that follows its parents; and a part none of
+# whose parents is seen is held.
+
+KEPT_OFF = "# changed: what kept it off the list is gone: "
+INSTEAD = "# confirmed, it is on the list of what the reset would delete; to keep it off"
+
+
+def test_a_shared_entry_that_is_removed_places_nothing_any_more(tmp_path: Path) -> None:
+    # A3: each was "shared, kept" on the word of a line that is gone
+    marked = vol("vol-0aaaaaaaaaaaaaaa1", marks={"csis_config": MARK_VALUE})
+    named = vol("vol-0aaaaaaaaaaaaaaa2", name="example-data")
+    stranger = vol("vol-0aaaaaaaaaaaaaaa3")
+    items = [marked, named, stranger]
+    entries = [shared_entry(f"s-{n:04d}", {"id": i["identifier"]}) for n, i in enumerate(items)]
+    names = declarations(names=[("example-data", "recorded storage")])
+    frozen = _as_classified(rules(tmp_path, items, shared=entries, declared=names), items)
+    assert {r["class"] for r in frozen.classes} == {SHARED_KEPT}
+    result = retake(tmp_path, items, frozen, declared=names)
+    unsettled(row(result, marked), "proposed")
+    unsettled(row(result, named), "proposed")
+    settled(row(result, stranger), NOT_OURS, 7, NOTHING)
+    assert row(result, stranger)["carried_from"] is None  # it has another class now
+    assert [r["resource"] for r in result.to_decide()] == [marked["key"], named["key"]]
+    # the entry written again gives the class again, and nothing asks
+    again = retake(tmp_path, items, frozen, declared=names, shared=entries)
+    assert again.to_decide() == [] and {r["class"] for r in again.classes} == {SHARED_KEPT}
+
+
+def test_a_declaration_that_left_cfg_places_nothing_any_more(tmp_path: Path) -> None:
+    subnet = resource(AWS, "us-east-2", SUBNETS, "subnet-0123456789abcdef0")
+    provider = role("example-ci-read")
+    items = [subnet, provider]
+    declared = declarations([(subnet["identifier"], "cfg/runtime-builders.yml", SUBNET_AT)],
+                            foundation=[("example-ci-read", ROLE_NEEDED)])  # fmt: skip
+    frozen = _as_classified(rules(tmp_path, items, declared=declared), items)
+    assert [(r["class"], r["rule"]) for r in frozen.classes] == [(SHARED_KEPT, 3)] * 2
+    result = retake(tmp_path, items, frozen)
+    for item in items:
+        settled(row(result, item), NOT_OURS, 7, f"{NOTHING}; a kind this system never makes")
+    assert result.to_decide() == []
+
+
+def test_a_part_of_anothers_thing_that_a_record_comes_to_name_is_proposed(tmp_path: Path) -> None:
+    # A6: rule 5 comes before rule 6, in a re-take as in a first take
+    stranger = _machine(marks={})
+    disk = vol("vol-0aaaaaaaaaaaaaaa1", name="example-data", belongs_to=stranger["key"])
+    items = [stranger, disk]
+    frozen = _as_classified(rules(tmp_path, items), items)
+    assert row(_as_result(frozen), disk)["rule"] == 6
+    named = declarations(names=[("example-data", "recorded storage")])
+    result = retake(tmp_path, items, frozen, declared=named)
+    unsettled(row(result, disk), "proposed")
+    assert row(result, disk)["proposed_class"] == UNRECORDED
+
+
+def _needed_no_more(tmp_path: Path) -> tuple[list[dict[str, Any]], Any]:
+    """A role another root records, that bootstrap.yaml named at the acceptance; its
+    instance profile; and a role nothing names."""
+    needed = role(record_ref=f"{VOLUME_REF} (made)")
+    profile = resource(AWS, "global", "aws:iam:ListInstanceProfiles:InstanceProfiles",
+                       f"arn:aws:iam::{ACCOUNT_ID}:instance-profile/example-ci-read",
+                       belongs_to=needed["key"])  # fmt: skip
+    items = [needed, profile, role("example-other")]
+    declared = declarations(foundation=[("example-ci-read", ROLE_NEEDED)])
+    frozen = _as_classified(rules(tmp_path, items, declared=declared), items)
+    assert [r["class"] for r in frozen.classes] == [FOUNDATION, FOUNDATION, NOT_OURS]
+    return items, frozen
+
+
+def test_what_would_newly_reach_the_list_waits_for_a_confirm(tmp_path: Path) -> None:
+    items, frozen = _needed_no_more(tmp_path)
+    needed, profile, _ = items
+    record = "record: state aws-ebs module.storage.aws_ebs_volume.storage"
+    result = retake(tmp_path, items, frozen)
+    found = row(result, needed)
+    unsettled(found, "unconfirmed")
+    assert (found["proposed_class"], found["rule"], found["evidence"]) == (RECORDED, 2, record)
+    assert found["carried_from"] is None
+    unsettled(row(result, profile))  # its part waits with it, and asks nothing of its own
+    assert _listed(result) == []
+    assert [r["resource"] for r in result.to_decide()] == [needed["key"]]
+    # to-decide.yaml says what kept it off, what the rules say, and the other way out
+    text, count = classify.to_decide(result, [], _date(2026, 12, 12))
+    assert count == 1 and f"{KEPT_OFF}{record} ; needed: {ROLE_NEEDED}" in text
+    assert f"# the rules now say: {RECORDED}" in text and INSTEAD in text
+    # confirmed, it is on the list, and its part follows it; the entry is not stale
+    said = {"confirm": [confirm("c-0001", resource=needed["key"])]}
+    confirmed = retake(tmp_path, items, frozen, entries=said)
+    assert _listed(confirmed) == sorted([needed["key"], profile["key"]])
+    assert stale(confirmed)["decisions"] == [] and confirmed.to_decide() == []
+    # placed off the list in place of the confirm, it is settled so
+    placed = {"place": [place("p-0001", SHARED_KEPT, needed["key"])]}
+    kept = retake(tmp_path, items, frozen, entries=placed)
+    assert _listed(kept) == [] and kept.to_decide() == []
+    # and once accepted on the list, the next take asks nothing again
+    after = retake(tmp_path, items, _as_classified(confirmed, items))
+    assert _listed(after) == sorted([needed["key"], profile["key"]]) and after.to_decide() == []
+
+
+@pytest.mark.parametrize("by", ["shared.yaml", "cfg/"])
+def test_anothers_part_of_an_approved_machine_does_not_reach_the_list_by_itself(
+    tmp_path: Path, by: str
+) -> None:
+    # another team's subnet behind our approved machine, kept off the list by its own
+    # line; the line is removed, and nothing about either resource changed
+    machine = _machine()
+    theirs = resource(AWS, "us-east-2", SUBNETS, "subnet-0123456789abcdef0",
+                      belongs_to=machine["key"])  # fmt: skip
+    items = [machine, theirs]
+    approval = {"place": [place("p-0001", resource=machine["key"])]}
+    given: dict[str, Any] = (
+        {"shared": [shared_entry("s-0001", {"id": theirs["identifier"]})]}
+        if by == "shared.yaml"
+        else {
+            "declared": declarations(
+                [(theirs["identifier"], "cfg/runtime-builders.yml", SUBNET_AT)]
+            )
+        }
+    )
+    first = rules(tmp_path, items, entries=approval, **given)
+    assert _listed(first) == [machine["key"]]
+    frozen = _as_classified(first, items)
+    result = retake(tmp_path, items, frozen, entries=approval)
+    unsettled(row(result, theirs), "unconfirmed")
+    assert _listed(result) == [machine["key"]]
+    text, count = classify.to_decide(result, [], _date(2026, 12, 12))
+    assert count == 1 and f"{KEPT_OFF}{row(first, theirs)['evidence']}" in text
+    both = {**approval, "confirm": [confirm("c-0001", resource=theirs["key"])]}
+    confirmed = retake(tmp_path, items, frozen, entries=both)
+    assert _listed(confirmed) == sorted(i["key"] for i in items)
+    # with the machine off the list, there is nothing to ask: the part follows it
+    off = {"place": [place("p-0001", NOT_OURS, machine["key"])]}
+    followed = retake(tmp_path, items, frozen, entries=off)
+    assert row(followed, theirs)["class"] == NOT_OURS and followed.to_decide() == []
+
+
+def test_a_part_follows_its_parent_onto_the_list_without_a_word_of_its_own(
+    tmp_path: Path,
+) -> None:
+    # its class came from its parent already: the one decision is the parent's
+    machine = _machine()
+    disk = vol("vol-0aaaaaaaaaaaaaaa1", belongs_to=machine["key"])
+    items = [machine, disk]
+    off = {"place": [place("p-0001", resource=machine["key"], teardown="not approved")]}
+    frozen = _as_classified(rules(tmp_path, items, entries=off), items)
+    assert row(_as_result(frozen), disk)["teardown"] == "not approved"
+    on = {"place": [place("p-0001", resource=machine["key"])]}
+    result = retake(tmp_path, items, frozen, entries=on)
+    assert _listed(result) == sorted(i["key"] for i in items) and result.to_decide() == []
+
+
+def test_the_evidence_of_a_carried_row_is_the_one_of_today(tmp_path: Path) -> None:
+    # T159, T160: an earlier build was disposed of; its line is another build's now
+    image = resource(AWS, "us-east-2", IMAGES, "ami-0123456789abcdef0",
+                     record_ref="meta-state/lineage.yaml builds[3].build_id (made)")  # fmt: skip
+    frozen = _as_classified(rules(tmp_path, [image]), [image])
+    up = {**image, "record_ref": "meta-state/lineage.yaml builds[2].build_id (made)"}
+    result = retake(tmp_path, [up], frozen)
+    assert field(result, "changed") == {} and result.to_decide() == []
+    found = row(result, up)
+    settled(found, RECORDED, 2, "record: meta-state/lineage.yaml builds[2].build_id")
+    assert found["carried_from"] == OLDER_TAKE
+    (listed,) = teardown.derive(field(result, "classes"), [up])
+    assert listed["record"] == up["record_ref"]
+    assert listed["evidence"] == f"record: {listed['record'].removesuffix(' (made)')}"
+
+
+def test_a_name_that_looks_like_an_id_matches_nothing_in_the_shared_list(tmp_path: Path) -> None:
+    # T158: `app-20261201` is a role's name, an image's and a disk's; which one is meant
+    # only its kind can say
+    link = f"https://www.googleapis.com/compute/v1/projects/{PROJECT_ID}"
+    name = "app-20261201"
+    items = [
+        resource(AWS, "global", ROLES, f"arn:aws:iam::{ACCOUNT_ID}:role/{name}", name=name),
+        resource(GCP, "global", "gcp:compute.v1:compute.images.list:items",
+                 f"{link}/global/images/{name}", name=name),
+        resource(GCP, "us-east1-b", "gcp:compute.v1:compute.disks.aggregatedList:disks",
+                 f"{link}/zones/us-east1-b/disks/{name}", name=name),
+    ]  # fmt: skip
+    result = rules(tmp_path, items, shared=[shared_entry("s-0001", {"id": name})])
+    assert {r["class"] for r in field(result, "classes")} == {NOT_OURS}
+    assert stale(result)["shared"] == ["s-0001"]
+    one = [shared_entry("s-0001", {"kind": ROLES, "name": name})]
+    result = rules(tmp_path, items, shared=one)
+    assert [row(result, i)["class"] for i in items] == [SHARED_KEPT, NOT_OURS, NOT_OURS]
+
+
+# The review of T160 (2026-12-17) planted faults that no test above caught; these catch them.
+
+
+def test_a_placement_whose_entry_is_gone_yields_to_the_shared_list(tmp_path: Path) -> None:
+    item = vol("vol-0aaaaaaaaaaaaaaa1")
+    off = {"place": [place("p-0001", resource=item["key"], teardown="not approved")]}
+    frozen = _as_classified(rules(tmp_path, [item], entries=off), [item])
+    listed = [shared_entry("s-0001", {"id": item["identifier"]})]
+    result = retake(tmp_path, [item], frozen, shared=listed)
+    assert (row(result, item)["class"], row(result, item)["rule"]) == (SHARED_KEPT, 4)
+
+
+def test_a_part_whose_parents_teardown_moved_is_not_carried(tmp_path: Path) -> None:
+    machine = _machine()
+    disk = vol("vol-0aaaaaaaaaaaaaaa1", belongs_to=machine["key"])
+    items = [machine, disk]
+    off = {"place": [place("p-0001", resource=machine["key"], teardown="not approved")]}
+    frozen = _as_classified(rules(tmp_path, items, entries=off), items)
+    on = {"place": [place("p-0001", resource=machine["key"])]}
+    result = retake(tmp_path, items, frozen, entries=on)
+    assert row(result, disk)["teardown"] == "approved"
+    assert row(result, disk)["carried_from"] is None
+
+
+def test_a_part_whose_own_approval_is_withdrawn_follows_its_parent_unasked(
+    tmp_path: Path,
+) -> None:
+    machine = _machine()
+    disk = vol("vol-0aaaaaaaaaaaaaaa1", belongs_to=machine["key"])
+    items = [machine, disk]
+    both = {"place": [place("p-0001", resource=machine["key"]),
+                      place("p-0002", resource=disk["key"])]}  # fmt: skip
+    first = rules(tmp_path, items, entries=both)
+    assert _listed(first) == sorted(i["key"] for i in items)
+    one = {"place": [place("p-0001", resource=machine["key"])]}
+    result = retake(tmp_path, items, _as_classified(first, items), entries=one)
+    found = row(result, disk)
+    assert (found["status"], found["class"], found["rule"]) == ("settled", UNRECORDED, 6)
+    assert result.to_decide() == []
+
+
+def test_a_changed_resource_the_rules_can_only_propose_asks_for_a_place(
+    tmp_path: Path,
+) -> None:
+    item = vol("vol-0aaaaaaaaaaaaaaa1")
+    frozen = _as_classified(rules(tmp_path, [item]), [item])
+    named = declarations(names=[("example-data", "recorded storage")])
+    new = {**item, "name": "example-data"}
+    result = retake(tmp_path, [new], frozen, declared=named)
+    unsettled(row(result, new), "proposed")
+    assert row(result, new)["proposed_class"] == UNRECORDED
+
+
+def test_a_changed_approval_is_not_told_to_write_a_place_in_place_of_itself(
+    tmp_path: Path,
+) -> None:
+    machine = _machine()
+    approval = {"place": [place("p-0001", resource=machine["key"])]}
+    frozen = _as_classified(rules(tmp_path, [machine], entries=approval), [machine])
+    new = {**machine, "name": "renamed"}
+    result = retake(tmp_path, [new], frozen, entries=approval)
+    unsettled(row(result, new), "unconfirmed")
+    text, _ = classify.to_decide(result, [], _date(2026, 12, 12))
+    assert INSTEAD not in text
+
+
+def test_a_part_none_of_whose_parents_is_seen_is_not_said_to_go_on_the_list(
+    tmp_path: Path,
+) -> None:
+    one = _machine()
+    other = resource(AWS, "us-east-2", INSTANCES, "i-0123456789abcdef1",
+                     marks={"csis_config": MARK_VALUE})  # fmt: skip
+    disk = vol("vol-0aaaaaaaaaaaaaaa1")
+    disk["belongs_to"] = sorted([one["key"], other["key"]])
+    entries = {"place": [place("p-0001", resource=one["key"]),
+                         place("p-0002", resource=other["key"])]}  # fmt: skip
+    items = [one, other, disk]
+    frozen = _as_classified(rules(tmp_path, items, entries=entries), items)
+    result = retake(tmp_path, [disk], frozen)
+    assert row(result, disk)["proposed_class"] == NOT_OURS
+    text, _ = classify.to_decide(result, [], _date(2026, 12, 12))
+    assert "# changed: nothing it is a part of was seen" in text
+    assert INSTEAD not in text

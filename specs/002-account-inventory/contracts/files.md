@@ -138,10 +138,17 @@ unread:
     on: 2026-12-12
   # Decision C1a: a resource a record names, or a state file not read,
   # by resource, one to a line; only for the reasons record-only,
-  # recorded-not-found and state-file-unread.
+  # recorded-not-found and state-file-unread. Copy `resource` from
+  # `to-decide.yaml`.
   - ref: u-0002
+    resource: "<the value the record gives>"   # no resource key: no call found it
+    reason: recorded-not-found
+    decision: accept
+    why: "<why>"
+    on: 2026-12-12
+  - ref: u-0003
     resource: "<resource key>"
-    reason: recorded-not-found     # or: state-file-unread, record-only
+    reason: state-file-unread      # or: record-only
     decision: accept
     why: "<why>"
     on: 2026-12-12
@@ -241,11 +248,13 @@ urgent:
   a resource that is itself on the list and shown to have been made
   (FR-009 as amended on 2026-12-16; SC-007). A part of several
   resources needs every one of them on the list, whatever else shows
-  that it was made; when one is classified and is not on it, the
-  approval is refused (T151): in a sentence of its own when the part's
-  mark or a record shows it was made. While one is unclassified, or
-  was not seen by the take, the approval is not refused: the part
-  waits, unclassified. The system's older `csis_` tags without
+  that it was made; when every one is classified and one is not on
+  it, the approval is refused (T151): in a sentence of its own when
+  the part's mark or a record shows it was made. While one is
+  unclassified, or was not seen by the take, the approval is not
+  refused: the part is unclassified, and it asks at once when one was
+  not seen or another is already off the list (data model, "Class").
+  The system's older `csis_` tags without
   `csis_config` show nothing: another configuration's run writes them
   too. What showed it is added to the resource's evidence (`made: …`).
 - `teardown: approved` is refused as well (exit 9, with the entry's
@@ -258,27 +267,35 @@ urgent:
 - `teardown: not approved` is never refused, and writing either
   deletes nothing.
 - An approval lasts as long as its entry (T149). To withdraw one,
-  change it to `teardown: not approved`; deleted, or pointed at
-  another resource, it is withdrawn too, and the resource it named
-  asks again. Either takes effect with the next take that is accepted
+  change it to `teardown: not approved`. Deleted, or pointed at
+  another resource, it is withdrawn too, and the rules judge the
+  resource it named again: a resource with this configuration's mark
+  asks. A part of something on the list, with nothing of its own that
+  asks, follows its parent instead and is still on the list: only
+  `teardown: not approved`, or another class, keeps it off. Either
+  takes effect with the next take that is accepted
   ([cli.md](cli.md), "`accept`"). An entry that places a resource
   anywhere but on the list may be deleted after an acceptance: the
-  class is carried over, until the configuration or `shared.yaml`
-  names a resource it called another's (T154).
+  class is carried over, until an entry of `shared.yaml` names the
+  resource (T142) or the configuration names one it called another's
+  (T154).
 - An `unread` entry has one of two forms (decision C1a of the
   analysis):
   - `call`, `reason` and `regions`: one call, one reason, the regions
     named. Not for `record-only`, `recorded-not-found` or
     `state-file-unread`.
   - `resource` and `reason`, in place of `call` and `regions`: one
-    resource, for the reasons `record-only`, `recorded-not-found` and `state-file-unread`
-    only; those three reasons are decided only in this form, one
-    resource to an entry. For `state-file-unread`, `resource` is the
-    key the state file has when it is read (its object's ARN, from
-    `state-locations.yaml` or the bootstrap `backend` block); accepting
-    it accepts that nothing that state file would have recorded counts
-    as recorded, and a later take that reads it makes the decision
-    stale.
+    resource, for the reasons `record-only`, `recorded-not-found` and
+    `state-file-unread` only; those three reasons are decided only in
+    this form, one resource to an entry. For `recorded-not-found`,
+    `resource` is the value the record gives (an ARN, an id, a name),
+    as the take's unread line and `to-decide.yaml` write it: no call
+    found the resource, so it has no key. For `state-file-unread`,
+    `resource` is the key the state file has when it is read (its
+    object's ARN, from `state-locations.yaml` or the bootstrap
+    `backend` block); accepting it accepts that nothing that state
+    file would have recorded counts as recorded, and a later take that
+    reads it makes the decision stale.
 
   Each has `decision: accept`. An entry is needed only for what asks
   (FR-004 as amended on 2026-12-16): a call of the committed table
@@ -298,7 +315,12 @@ urgent:
   resource that a `place` entry approves for teardown waits for one
   (T155); a changed one that a `place` entry puts anywhere else does
   not, and a `confirm` of it is stale. An approval that is refused is
-  refused first, changed or not.
+  refused first, changed or not. An unchanged resource waits for one
+  as well when the rules would newly put it on the list, because what
+  kept it off is gone, or when nothing it is a part of was seen any
+  more (T151, T160; data model, "Classified inventory"). To keep such
+  a resource off the list, write a `place` entry for it in place of
+  the `confirm`.
 - An entry that names a call, a resource or a take the latest take
   does not hold has no effect and is counted as stale.
 - Two entries about the same thing are a refusal (exit 9).
@@ -331,12 +353,20 @@ shared:
 - A match is exact: an identifier, or a kind and a name. There are no
   patterns; the script guesses at nothing (FR-014).
 - `id` is the resource's identifier as the take holds it, or one of
-  its other whole forms (T153): its ARN, in its own account and
-  region; the id AWS gives once (`sg-…`, `i-…`, `vol-…`); a bucket's
-  name; a Google Cloud path, with the project's id or its number; a
-  Google service account's address. A bare name that something of
-  another kind could bear (a role's, an image's) is no identifier:
-  write it with its `kind`.
+  its other whole forms (T153):
+  - for what EC2 and EFS make, its id (`sg-…`, `vol-…`, `fs-…`) or
+    the ARN that ends in it, in the resource's own account and
+    region, whichever of the two the take holds;
+  - a bucket's name, or its ARN;
+  - a Google Cloud path with the project's id, with its host or
+    without, whether the take holds the project's id or its number.
+    One with the number matches only as the take holds it, character
+    for character: write the id;
+  - a Google service account's address.
+
+  A bare name that something of another kind could bear (a role's, an
+  image's, a disk's) is no identifier, also when it looks like an id
+  (`data-20261201`; T158): write it with its `kind`.
 - A part of a listed resource takes its class through its parent
   (research R7, rule 6); it needs no entry of its own.
 - An entry that matches a resource a record names is a conflict: the
@@ -349,6 +379,14 @@ shared:
   operator's answer of 2026-12-17 to T142; FR-015). So an entry
   written after an acceptance about a recorded resource is a
   conflict too, and asks.
+- Removing an entry takes effect in the same way (T160): the rules
+  judge the resource again without it, as a first take would. It asks
+  when it carries a mark (a `csis_config`, or `csis_` tags without
+  one) or a name this configuration gives, also when it is a part;
+  otherwise a part takes its parent's class, and anything else that
+  nothing links to this configuration is "not this configuration's".
+  When that puts it on the list of what the reset would delete (a
+  part of something on it), it waits for a `confirm` first.
 - An entry that matches nothing is counted as stale: `classify` and
   `accept` print the line `stale: …`. It has no effect, so read that
   line after writing one.
@@ -432,15 +470,17 @@ What awaits the operator after a run of the rules, in the shape of
 2026-12-16): each unread call of the table `data/asking-calls.yaml`
 without a decision; each resource unread as `recorded-not-found`, and
 each state file unread as `state-file-unread`, without a decision, as
-an `unread` entry by `resource:` (decision C1a); the `allow` entry
-for `state-files` when a state file was left unread because reading
-it would bill; each resource the rules could only propose, with the
-proposal and the evidence; each changed resource to confirm, with
-what changed and whether the rules or your own approval place it,
-unless it was and stays "not this configuration's";
-each urgent finding that asks (below).
-Each entry has its `ref` filled in and its `why` empty. The operator
-copies an entry into `decisions.yaml` and completes it.
+an `unread` entry by `resource:` (decision C1a); the `allow` entry for
+`state-files` when a state file was left unread because reading it
+would bill; each resource the rules could only propose, with the
+proposal and the evidence; each changed resource to confirm, with what
+changed and whether the rules or your own approval place it, unless it
+was and stays "not this configuration's"; each unchanged resource held
+like a changed one (data model, "Classified inventory"), with what
+kept it off the teardown list until now, or what became of the thing
+it is a part of; each urgent finding that asks (below). Each entry has
+its `ref` filled in and its `why` empty. The operator copies an entry
+into `decisions.yaml` and completes it.
 
 A resource that has a `place` entry already and waits (a part of
 several, above) is listed with a note that says so: change that entry;
@@ -475,7 +515,9 @@ placed since the last `classify` counts by the class it now has
 
 Data model, "Comparison": added, removed, changed (with which of the
 six fields, old and new), and, apart, the resources whose other
-fields moved, with the names of those fields.
+fields moved, with the names of those fields. A `record_ref` into a
+file of `meta-state/` is compared without the positions it gives, so
+that disposing of one build changes none of those after it (T159).
 
 Two takes are compared over the regions both read (FR-015 as amended
 on 2026-12-16). A resource, or a setting, that only one take holds is
