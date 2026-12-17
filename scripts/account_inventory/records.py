@@ -897,6 +897,13 @@ def record_lists(file: str, at: str) -> tuple[str, ...]:
     return (_RECORD_NAMES.get(file) or {}).get(last, ()) if last else ()
 
 
+def is_storage_key(file: str, at: str) -> bool:
+    """Whether a meta-state value is a storage's key (the ``""`` line): the name this
+    configuration gives it, never the cloud's own (T152)."""
+    lines = _RECORD_NAMES.get(file) or {}
+    return "" in lines and re.sub(r"\[\d+\]$", "", at.rsplit(".", 1)[-1]) not in lines
+
+
 def type_calls(tf_type: str) -> tuple[str, ...]:
     """The calls whose resources a state file's resource of this type can name."""
     for pattern, calls in _TYPE_NAMES:
@@ -962,6 +969,34 @@ def is_identity(value: str, resource: Mapping[str, Any]) -> bool:
     if value not in {identifier.rsplit("/", 1)[-1], identifier.rsplit(":", 1)[-1]}:
         return False
     return _AWS_ID.match(value) is not None or _WITHIN.search(identifier) is None
+
+
+_ARN = re.compile(r"^arn:[^:]*:[^:]*:(?P<region>[^:]*):(?P<account>[^:]*):(?P<rest>.+)$")
+
+
+def is_written_as(value: str, resource: Mapping[str, Any]) -> bool:
+    """Whether an identifier or an ARN the operator wrote is this resource's (T153;
+    contracts/files.md, ``id`` of ``shared.yaml``). Beside the take's own identifier:
+    the id AWS gives once (``sg-…``), a bucket's name, or a service account's address,
+    where the take holds an ARN or a path; and the ARN, in the resource's own account
+    and region, where the take holds the id (an image's or a snapshot's ARN names no
+    account, a bucket's neither an account nor a region). A bare name that another kind
+    could bear is no identifier (FR-014): it goes with its kind."""
+    if _itself(value, resource):
+        return True
+    arn = _ARN.match(value)
+    if arn is not None:
+        identifier = str(resource.get("identifier") or "")
+        if call_of(resource) == "aws:s3:ListBuckets":
+            return value.split(":")[2] == "s3" and arn["rest"] == identifier
+        return (
+            _AWS_ID.match(identifier) is not None
+            and re.split(r"[:/]", arn["rest"])[-1] == identifier
+            and (not arn["account"] or resource.get("place") == f"aws:{arn['account']}")
+            and resource.get("region") == arn["region"]
+        )
+    alone = _AWS_ID.match(value) is not None or call_of(resource) in (*_BUCKETS, *_ACCOUNTS)
+    return alone and is_identity(value, resource)
 
 
 def call_of(resource: Mapping[str, Any]) -> str:
@@ -1032,7 +1067,8 @@ def link(
     it joins only one that carries the mark, and only when the record holds no
     identifier that says which one it made; any other namesake's reference ends in
     ``(named)``, which is no record: the operator is asked, and the record's own
-    resource is still looked for (T139)."""
+    resource is still looked for (T139). A storage's key is always a name, also where
+    it equals a bucket's identifier (T152)."""
     by_cloud = {p.cloud: p.id for p in found.places}
     named: list[dict[str, Any]] = []
     for record in found.meta_state:
@@ -1048,6 +1084,7 @@ def link(
                     "kind": f"record:{record['file']}",
                     "calls": record_calls(record["file"], record["at"]),
                     "lists": record_lists(record["file"], record["at"]),
+                    "is_key": is_storage_key(record["file"], record["at"]),
                     "priority": 0,
                 }
             )
@@ -1065,6 +1102,7 @@ def link(
                     "kind": f"record:{value['type']}",
                     "calls": type_calls(value["type"]),
                     "lists": type_lists(value["type"]),
+                    "is_key": False,
                     "priority": _PRIORITY.get(value["attribute"], 9),
                 }
             )
@@ -1087,7 +1125,9 @@ def link(
         for record in (r for v in sorted(looked) for r in by_value.get(v, [])):
             if not names(record["value"], record["place"], record["calls"], resource):
                 continue
-            sure = record["sense"] != "made" or is_identity(record["value"], resource)
+            sure = record["sense"] != "made" or (
+                not record["is_key"] and is_identity(record["value"], resource)
+            )
             if sure or (record["ref"] not in identified and _marked(resource, mark)):
                 hits.append(record)
             else:

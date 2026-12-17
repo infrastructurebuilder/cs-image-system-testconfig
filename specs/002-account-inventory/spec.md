@@ -8,13 +8,14 @@ branch name fails the `live` job at the Google Cloud sign-in, as
 
 **Created**: 2026-12-11
 
-**Status**: Merged (146 of 148 tasks), 2026-12-16 ([tasks](tasks.md)):
+**Status**: Merged (156 of 157 tasks), 2026-12-17 ([tasks](tasks.md)).
+How it got there:
 T001 to T074 and T089 to T114 done, built and tested on synthetic data
 alone, committed, and moved to the main checkout for the walk; its
 converge run of 2026-12-12 appended T090 to T101, all done, and the
 gate was run again; the walk's takes, its proof, its same-twice test
 and its decision step found T102 to T114, all done; the proof passed on a new take, and
-the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); on 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done); the operator accepted the inventory the same day, its check passed and the list for specification 001 was written (T080 to T083), and a re-take was compared, accepted and checked the same way (T084). The walk is done and the branch is merged (`4335008`), and the check passed from `develop` (T086); the converge run of 2026-12-16 over the merged code appended T138 to T148; T138 to T147 are done (2026-12-17, not yet merged), and T148, with its new take, remains with the closing record (T088). Tasks ready, 2026-12-11 (89, with the operator's answers to
+the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); on 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done); the operator accepted the inventory the same day, its check passed and the list for specification 001 was written (T080 to T083), and a re-take was compared, accepted and checked the same way (T084). The walk is done and the branch is merged (`4335008`), and the check passed from `develop` (T086); the converge run of 2026-12-16 over the merged code appended T138 to T148; T138 to T147 were done and merged on 2026-12-17 (`8a84822`), and a new take was made, accepted and checked with them the same day (T148, T088); the converge run of 2026-12-17 over that code appended T149 to T157; T149 to T156 were done the same day and T157 waits for their commit and merge. Tasks ready, 2026-12-11 (89, with the operator's answers to
 the analysis applied the same day);
 planned ([plan](plan.md)) and clarified the same day
 (Clarifications; its two open questions answered at drafting, the
@@ -217,6 +218,29 @@ the defaults and do T138 to T147".
   configuration keeps (its foundation, or what its declarations name
   and do not create), when this system made it or it carries the
   mark? → A: No. Such an approval is refused.
+
+Four more, left to the operator by the converge run of that day, each
+with a default (tasks T149, T150, T151 and T155). The operator: "use
+the defaults and do T149 to T157".
+
+- Q: Does deleting the entry of an approval withdraw it? → A: Yes. At
+  the next take the rules judge the resource again, and it asks, as
+  if it had never been approved.
+- Q: When the operator approves a resource and the list of shared
+  things names it, which wins? → A: The list. The approval is
+  refused, whether or not a record of this system names the resource
+  and whichever was written first; to approve it, the operator takes
+  it off the list of shared things.
+- Q: May a part of several resources be on the teardown list when it
+  carries this system's mark, or a record says this system made it,
+  and one of those resources is not on the list? → A: No. An approval
+  of it is refused, and one a record names is left to the operator.
+  While one of those resources itself waits for the operator, or was
+  not seen by the take, the part waits too and nothing is refused, so
+  that the question is asked.
+- Q: Which resources that an entry of the operator's placed ask for a
+  confirmation when they change? → A: Those the entry puts on the
+  teardown list. Any other stays where the operator placed it.
 
 ## Why
 
@@ -596,12 +620,16 @@ When every one is classified and the operator accepts the re-take
   unclassified. On acceptance, an unchanged resource keeps its class
   and evidence while what gave them still stands. The rules judge it
   again when the operator's list of shared things names it; when it
-  is a part of another resource, which it follows; and when it is on
-  specification 001's teardown list and nothing shows any more that
-  this system made it, or this configuration keeps it (amended
-  2026-12-17). A changed one takes the class the rules now give it,
-  and only when the operator confirms it, one at a time (aligned
-  with the design by the analysis's finding F4). A changed resource
+  is a part of another resource, which it follows; when nothing named
+  it at the last acceptance (it was "not this configuration's"), for
+  a declaration or a record may name it now; and when it is on
+  specification 001's teardown list and the entry that approved it is
+  gone, or nothing shows any more that this system made it, or this
+  configuration keeps it (amended 2026-12-17). A changed one takes
+  the class the rules now give it, and only when the operator
+  confirms it, one at a time (aligned with the design by the
+  analysis's finding F4); so does a changed one that the operator's
+  approval puts on the teardown list. A changed resource
   that was and stays "not this configuration's" needs no
   confirmation; the comparison still names it (amended 2026-12-16;
   the counted line of the operator's decision D6 at planning is
@@ -644,23 +672,24 @@ When every one is classified and the operator accepts the re-take
   region or tag. A public record of an inventory taken with its
   regions restricted (FR-002) MUST say that it was restricted, and
   does not name the regions.
-- **FR-009**: Specification 001's teardown list (the list of what
-  its reset would delete) MUST be derivable from
-  the inventory: the "this configuration's, recorded" class, plus the
-  "this configuration's, unrecorded" resources the operator approves,
-  and nothing else; "this configuration's foundation, kept" and
-  "shared, kept" are never on it. Nothing is on it unless this system
-  made it (the operator, 2026-12-16: "We only control what we
-  create"): a record this system wrote says it made the resource; or
-  the resource is a part of one that is on the list; or it carries
-  this configuration's own mark and the operator approved it. A part
-  of several resources is on it only when every one of them is. The
-  script refuses an approval of anything else, and an approval of
-  what this configuration keeps, even when this system made it
-  (amended 2026-12-17); the list gives, for each resource, the
-  evidence that this system made it. A resource that was there
-  before, or that somebody else made, is never on the list, whatever
-  a decision says. Making the list deletes nothing.
+- **FR-009**: Specification 001's teardown list (the list of what its
+  reset would delete) MUST be derivable from the inventory: the "this
+  configuration's, recorded" class, plus the "this configuration's,
+  unrecorded" resources the operator approves, and nothing else; "this
+  configuration's foundation, kept" and "shared, kept" are never on
+  it. Nothing is on it unless this system made it (the operator,
+  2026-12-16: "We only control what we create"): a record this system
+  wrote says it made the resource; or the resource is a part of one
+  that is on the list; or it carries this configuration's own mark and
+  the operator approved it. A part of several resources is on it only
+  when every one of them is, whatever else shows that this system made
+  it. The script refuses an approval of anything else, and an approval
+  of what this configuration keeps or the operator's list of shared
+  things names, even when this system made it (amended 2026-12-17);
+  the list gives, for each resource, the evidence that this system
+  made it. A resource that was there before, or that somebody else
+  made, is never on the list, whatever a decision says. Making the
+  list deletes nothing.
 - **FR-010**: A resource found billing with no owner, or open to the
   world, MUST be reported to the operator when it is found: the script
   prints "urgent: N" and writes the details of every finding to a file

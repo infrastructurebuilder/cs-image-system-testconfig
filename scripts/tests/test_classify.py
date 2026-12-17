@@ -753,6 +753,7 @@ EVIDENCE_FORMS = (
     r"name: equals (recorded|declared) [a-z ]+ \S+",
     r"name: equals the one in record (meta-state/\S+|state \S+) \S+",
     r"part of \S+, which is (" + "|".join(map(re.escape, FIVE)) + r"|unclassified)",
+    r"part of \S+, which the take did not see",
     r"decision: decisions\.yaml \S+ of [0-9]{4}-[0-9]{2}-[0-9]{2}",
     # FR-009 as amended on 2026-12-16: what shows this configuration made a resource
     # a decision approves for teardown (T123)
@@ -2117,10 +2118,11 @@ def test_a_carried_approval_stands_only_while_something_shows_it_was_made(tmp_pa
     result = retake(tmp_path, items, frozen, entries=kept)
     assert _listed(result) == []
     unsettled(row(result, snapshot))  # its own old tags ask again
-    # with the machine's approval standing, deleting the snapshot's entry changes nothing
+    # with the machine's approval standing, deleting the snapshot's entry withdraws the
+    # snapshot's own approval (T149), and its old tags ask
     still = retake(tmp_path, items, frozen, entries={"place": both[:1]})
-    assert row(still, snapshot)["carried_from"] == OLDER_TAKE
-    assert _listed(still) == sorted([machine["key"], snapshot["key"]])
+    unsettled(row(still, snapshot))
+    assert _listed(still) == [machine["key"]]
 
 
 def test_a_recorded_resource_the_foundation_now_needs_leaves_the_list(tmp_path: Path) -> None:
@@ -2210,3 +2212,436 @@ def test_a_part_of_two_approvals_that_differ_is_not_placed(tmp_path: Path) -> No
         9,
         NOT_MADE.format(ref="p-0003"),
     )
+
+
+# ------------- what the converge run of 2026-12-17 found (T149 to T155)
+
+PART_STAYS = "a decision approves for teardown a part of what stays: {ref}"
+GROUPS = "aws:ec2:DescribeSecurityGroups:SecurityGroups"
+
+
+def test_deleting_an_approval_withdraws_it(tmp_path: Path) -> None:
+    # T149: "the ... resources the operator approves, and nothing else" (FR-009): with
+    # no entry behind it, the resource is judged again, and its volume waits with it
+    machine, disk, frozen = _approved_machine(tmp_path)
+    result = retake(tmp_path, [machine, disk], frozen)
+    unsettled(row(result, machine), "proposed")
+    unsettled(row(result, disk))
+    assert _listed(result) == []
+    assert [r["resource"] for r in result.to_decide()] == [machine["key"]]
+
+
+def test_an_approval_pointed_at_another_resource_leaves_the_first(tmp_path: Path) -> None:
+    # T149: a slip of the key, mended: the machine first named is judged again
+    machine, disk, _ = _approved_machine(tmp_path)
+    meant = resource(AWS, "us-east-2", INSTANCES, "i-0123456789abcdef1",
+                     marks={"csis_config": MARK_VALUE})  # fmt: skip
+    items = [machine, disk, meant]
+    slip = [place("p-0001", resource=machine["key"]),
+            place("p-0002", resource=meant["key"], teardown="not approved")]  # fmt: skip
+    frozen = _as_classified(rules(tmp_path, items, entries={"place": slip}), items)
+    mended = {"place": [place("p-0001", resource=meant["key"])]}
+    result = retake(tmp_path, items, frozen, entries=mended)
+    assert _listed(result) == [meant["key"]]
+    unsettled(row(result, machine), "proposed")
+
+
+def test_a_placement_off_the_list_is_still_carried_without_its_entry(tmp_path: Path) -> None:
+    # T149 is about the list alone: what the operator placed off it asks nothing again
+    machine = _machine()
+    for entry_ in (place("p-0001", resource=machine["key"], teardown="not approved"),
+                   place("p-0001", NOT_OURS, machine["key"])):  # fmt: skip
+        frozen = _as_classified(
+            rules(tmp_path, [machine], entries={"place": [entry_]}), [machine]
+        )  # fmt: skip
+        found = row(retake(tmp_path, [machine], frozen), machine)
+        assert (found["class"], found["carried_from"]) == (entry_["class"], OLDER_TAKE)
+
+
+@pytest.mark.parametrize("form", ["by id", "by kind and name"])
+@pytest.mark.parametrize("recorded", [False, True], ids=["marked", "recorded"])
+def test_an_approval_of_what_the_shared_list_names_is_refused(
+    tmp_path: Path, form: str, recorded: bool
+) -> None:
+    # T150: "shared, kept" is never on the list, "whatever a decision says" (FR-009)
+    record = {"record_ref": f"{VOLUME_REF} (made)"} if recorded else {}
+    item = vol(name="example-shared", marks={"csis_config": MARK_VALUE}, **record)
+    match = (
+        {"id": item["identifier"]}
+        if form == "by id"
+        else {"kind": VOLUMES, "name": "example-shared"}
+    )
+    listed = [shared_entry("s-0001", match)]
+    approval = {"place": [place("p-0007", resource=item["key"])]}
+    refused = (9, KEEPS.format(ref="p-0007"))
+    # the entry first, then the approval
+    assert refusal(lambda: rules(tmp_path, [item], entries=approval, shared=listed)) == refused
+    # the approval first, accepted, then the entry
+    frozen = _as_classified(rules(tmp_path, [item], entries=approval), [item])
+    assert _listed(_as_result(frozen)) == [item["key"]]
+    assert (
+        refusal(lambda: retake(tmp_path, [item], frozen, entries=approval, shared=listed))
+        == refused
+    )
+    # any other placement is still the operator's to write (a conflict is settled so)
+    other = {"place": [place("p-0007", resource=item["key"], teardown="not approved")]}
+    assert _listed(rules(tmp_path, [item], entries=other, shared=listed)) == []
+
+
+def _as_result(classified: Any) -> Any:
+    return {"classes": classified.classes}
+
+
+def _two_parents(**fields: Any) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """An image of ours, recorded; somebody else's; and a snapshot behind both."""
+    ours = resource(AWS, "us-east-2", IMAGES, "ami-0123456789abcdef0",
+                    record_ref=f"{BUILD_REF} (made)")  # fmt: skip
+    theirs = resource(AWS, "us-east-2", IMAGES, "ami-0123456789abcdef1")
+    snapshot = resource(AWS, "us-east-2", SNAPSHOTS, "snap-0123456789abcdef0", **fields)
+    snapshot["belongs_to"] = sorted([ours["key"], theirs["key"]])
+    return ours, theirs, snapshot
+
+
+def test_a_marked_part_of_something_that_stays_cannot_be_approved(tmp_path: Path) -> None:
+    # T151: "A part of several resources is on it only when every one of them is"
+    ours, theirs, snapshot = _two_parents(marks={"csis_config": MARK_VALUE})
+    items = [ours, theirs, snapshot]
+    approval = {"place": [place("p-0007", resource=snapshot["key"])]}
+    assert refusal(lambda: rules(tmp_path, items, entries=approval)) == (
+        9,
+        PART_STAYS.format(ref="p-0007"),
+    )
+    # with both images on the list, it stands on its own mark
+    theirs["record_ref"] = f"{BUILD_REF} (made)"
+    result = rules(tmp_path, items, entries=approval)
+    assert _listed(result) == sorted(r["key"] for r in items)
+    assert row(result, snapshot)["evidence"].endswith(MADE_BY_MARK)
+
+
+def test_a_recorded_part_of_something_that_stays_is_the_operators(tmp_path: Path) -> None:
+    # T151: the record says it was made; removing it would take a part from the other
+    record = "meta-state/storage.yaml storages.example (made)"
+    ours, theirs, snapshot = _two_parents(record_ref=record)
+    items = [ours, theirs, snapshot]
+    result = rules(tmp_path, items)
+    found = row(result, snapshot)
+    unsettled(found)
+    assert found["evidence"] == (
+        f"record: meta-state/storage.yaml storages.example ; part of {theirs['key']},"
+        f" which is {NOT_OURS}"
+    )
+    assert_evidence_form(found["evidence"])
+    assert found in result.to_decide()
+    assert _listed(result) == [ours["key"]]
+    # off the list, it is the operator's to place
+    kept = {"place": [place("p-0001", resource=snapshot["key"], teardown="not approved")]}
+    assert _listed(rules(tmp_path, items, entries=kept)) == [ours["key"]]
+    # every one of them on the list: it is recorded, and on it
+    theirs["record_ref"] = f"{BUILD_REF} (made)"
+    frozen = _as_classified(rules(tmp_path, items), items)
+    assert _listed(_as_result(frozen)) == sorted(r["key"] for r in items)
+    # and a carried class does not outlive that: the operator keeps the second image
+    kept = {"place": [place("p-0002", SHARED_KEPT, theirs["key"])]}
+    again = retake(tmp_path, items, frozen, entries=kept)
+    assert _listed(again) == [ours["key"]]
+    assert row(again, snapshot) in again.to_decide()
+
+
+def test_a_recorded_part_waits_for_a_parent_that_waits(tmp_path: Path) -> None:
+    # T151: the second image asks by itself; the part asks nothing of its own meanwhile
+    ours, theirs, snapshot = _two_parents(record_ref="meta-state/storage.yaml storages.x (made)")
+    theirs["marks"] = {"csis_config": MARK_VALUE}
+    result = rules(tmp_path, [ours, theirs, snapshot])
+    unsettled(row(result, snapshot))
+    assert [r["resource"] for r in result.to_decide()] == [theirs["key"]]
+
+
+def test_a_part_of_a_parent_the_take_did_not_see_waits(tmp_path: Path) -> None:
+    # T151: named, and not seen: nothing says the other one may lose its part
+    machine = _machine(marks={}, record_ref="meta-state/instance-state.yaml instances.example-node"
+                       ".current.instance_id (made)")  # fmt: skip
+    unseen = f"{AWS}/us-east-2/{INSTANCES}/i-0123456789abcdef9"
+    disk = vol("vol-0aaaaaaaaaaaaaaa1")
+    disk["belongs_to"] = sorted([machine["key"], unseen])
+    result = rules(tmp_path, [machine, disk])
+    found = row(result, disk)
+    unsettled(found)
+    assert found["evidence"] == (
+        f"part of {machine['key']}, which is {RECORDED}"
+        f" ; part of {unseen}, which the take did not see"
+    )
+    assert_evidence_form(found["evidence"])
+    assert found in result.to_decide()
+    # with a mark of its own, its approval waits the same way, and says whose entry it is
+    disk["marks"] = {"csis_config": MARK_VALUE}
+    approval = {"place": [place("p-0007", resource=disk["key"])]}
+    result = rules(tmp_path, [machine, disk], entries=approval)
+    unsettled(row(result, disk))
+    assert row(result, disk)["evidence"] == (
+        f"decision: decisions.yaml p-0007 of {ON} ; part of {unseen}, which the take did not see"
+    )
+    text, count = classify.to_decide(result, [], _date(2026, 12, 12))
+    assert count == 1 and "# your own entry about it waits: change that one" in text
+
+
+def test_a_part_of_what_is_not_ours_asks_nothing_for_an_unseen_parent(tmp_path: Path) -> None:
+    # T151: off the list either way, so there is nothing to ask the operator
+    stranger = _machine(marks={})
+    disk = vol("vol-0aaaaaaaaaaaaaaa1")
+    disk["belongs_to"] = [stranger["key"], f"{AWS}/us-east-2/{INSTANCES}/i-0123456789abcdef9"]
+    result = rules(tmp_path, [stranger, disk])
+    assert row(result, disk)["class"] == NOT_OURS
+    assert result.to_decide() == []
+
+
+def _group() -> dict[str, Any]:
+    arn = f"arn:aws:ec2:us-east-2:{ACCOUNT_ID}:security-group/sg-0123456789abcdef0"
+    return resource(AWS, "us-east-2", GROUPS, arn, name="example-shared",
+                    record_ref=f"{VOLUME_REF} (made)")  # fmt: skip
+
+
+def _instance() -> dict[str, Any]:
+    return _machine(marks={}, record_ref="meta-state/instance-state.yaml instances.example-node"
+                    ".current.instance_id (made)")  # fmt: skip
+
+
+def test_an_approved_part_waits_while_a_parent_of_it_asks(tmp_path: Path) -> None:
+    # the review of T151: a refusal would keep to-decide.yaml from being written, and
+    # with it the one question there is: whose the second image is
+    ours, theirs, snapshot = _two_parents(marks={"csis_config": MARK_VALUE})
+    theirs["marks"] = {"csis_config": MARK_VALUE}
+    approval = {"place": [place("p-0007", resource=snapshot["key"])]}
+    result = rules(tmp_path, [ours, theirs, snapshot], entries=approval)
+    unsettled(row(result, snapshot))
+    assert_evidence_form(row(result, snapshot)["evidence"])
+    assert [r["resource"] for r in result.to_decide()] == [theirs["key"]]
+    assert _listed(result) == [ours["key"]]
+    # answered one way it stands, the other way it is refused
+    both = {"place": [*approval["place"], place("p-0008", resource=theirs["key"])]}
+    assert snapshot["key"] in _listed(rules(tmp_path, [ours, theirs, snapshot], entries=both))
+    kept = {"place": [*approval["place"], place("p-0008", NOT_OURS, theirs["key"])]}
+    assert refusal(lambda: rules(tmp_path, [ours, theirs, snapshot], entries=kept)) == (
+        9,
+        PART_STAYS.format(ref="p-0007"),
+    )
+
+
+def test_a_part_that_leans_on_a_withdrawn_approval_waits_with_it(tmp_path: Path) -> None:
+    # the same with one parent (T149): the machine's approval is deleted, and its
+    # snapshot's, which stands on nothing else, must not hide that the machine asks
+    machine = _machine()
+    snapshot = resource(AWS, "us-east-2", SNAPSHOTS, "snap-0123456789abcdef0",
+                        marks={"csis_role": "image"}, belongs_to=machine["key"])  # fmt: skip
+    both = [place("p-0001", resource=machine["key"]), place("p-0002", resource=snapshot["key"])]
+    items = [machine, snapshot]
+    frozen = _as_classified(rules(tmp_path, items, entries={"place": both}), items)
+    result = retake(tmp_path, items, frozen, entries={"place": both[1:]})
+    assert [r["resource"] for r in result.to_decide()] == [machine["key"]]
+    unsettled(row(result, snapshot))
+    assert _listed(result) == []
+
+
+def test_a_part_whose_every_parent_is_gone_from_sight_asks(tmp_path: Path) -> None:
+    # the review of T151: a volume of two machines, both listed; the next take sees
+    # neither. It must not turn into somebody else's without a word
+    one, two = _machine(), resource(AWS, "us-east-2", INSTANCES, "i-0123456789abcdef1",
+                                    marks={"csis_config": MARK_VALUE})  # fmt: skip
+    disk = vol("vol-0aaaaaaaaaaaaaaa1")
+    disk["belongs_to"] = sorted([one["key"], two["key"]])
+    entries = {"place": [place("p-0001", resource=one["key"]),
+                         place("p-0002", resource=two["key"])]}  # fmt: skip
+    items = [one, two, disk]
+    frozen = _as_classified(rules(tmp_path, items, entries=entries), items)
+    assert disk["key"] in _listed(_as_result(frozen))
+    result = retake(tmp_path, [disk], frozen)
+    unsettled(row(result, disk), "unconfirmed")
+    assert row(result, disk)["proposed_class"] == NOT_OURS
+    text, _ = classify.to_decide(result, [], _date(2026, 12, 12))
+    assert "# changed: nothing it is a part of was seen" in text
+    confirmed = retake(tmp_path, [disk], frozen,
+                       entries={"confirm": [confirm("c-0001", resource=disk["key"])]})  # fmt: skip
+    assert row(confirmed, disk)["class"] == NOT_OURS
+    assert stale(confirmed)["decisions"] == []
+    # accepted so, and the machines are seen again: it does not come back onto the list
+    # without a word either
+    without = _as_classified(confirmed, [disk])
+    back = retake(tmp_path, items, without, entries=entries)
+    assert _listed(back) == sorted([one["key"], two["key"]])
+    unsettled(row(back, disk), "unconfirmed")
+    assert (
+        "# changed: what it is a part of was seen again"
+        in (classify.to_decide(back, [], _date(2026, 12, 12))[0])
+    )
+    said = {**entries, "confirm": [confirm("c-0002", resource=disk["key"])]}
+    assert disk["key"] in _listed(retake(tmp_path, items, without, entries=said))
+
+
+def test_a_listed_part_the_configuration_now_declares_leaves_the_list(tmp_path: Path) -> None:
+    # a part follows its parent only while nothing names the part itself (FR-009, T144)
+    machine = _instance()
+    part = resource(AWS, "us-east-2", SUBNETS, "subnet-0123456789abcdef0",
+                    belongs_to=machine["key"])  # fmt: skip
+    items = [machine, part]
+    frozen = _as_classified(rules(tmp_path, items), items)
+    assert part["key"] in _listed(_as_result(frozen))
+    at = "runtime_builders[0].networking.subnets[0].subnet_id"
+    result = classify.apply_rules(
+        view(items, declared=declarations(
+            [("subnet-0123456789abcdef0", "cfg/runtime-builders.yml", at)]
+        )),
+        read(tmp_path, render({})),
+        classify.empty_shared(),
+        mark=MARK_VALUE,
+        classified=frozen,
+    )  # fmt: skip
+    assert row(result, part)["class"] == SHARED_KEPT
+    assert _listed(result) == [machine["key"]]
+
+
+@pytest.mark.parametrize(
+    ("item", "written"),
+    [
+        (_group(), "sg-0123456789abcdef0"),
+        (_group(), f"arn:aws:ec2:us-east-2:{ACCOUNT_ID}:security-group/sg-0123456789abcdef0"),
+        (_instance(), "i-0123456789abcdef0"),
+        (_instance(), f"arn:aws:ec2:us-east-2:{ACCOUNT_ID}:instance/i-0123456789abcdef0"),
+    ],
+    ids=["a group's id", "a group's ARN", "an instance's id", "an instance's ARN"],
+)
+def test_the_shared_list_names_a_resource_by_its_id_or_its_arn(
+    tmp_path: Path, item: dict[str, Any], written: str
+) -> None:
+    # T153: contracts/files.md, `id: "<identifier or ARN>"`
+    result = rules(tmp_path, [item], shared=[shared_entry("s-0001", {"id": written})])
+    unsettled(row(result, item))  # a record and the operator's list: a conflict
+    assert "shared.yaml s-0001" in row(result, item)["evidence"]
+    assert stale(result)["shared"] == []
+
+
+def test_an_approved_resource_that_changed_waits_for_its_confirm(tmp_path: Path) -> None:
+    # T155: "A changed one takes the class the rules now give it, and only when the
+    # operator confirms it" (FR-015), an approval being no exception
+    machine, disk, frozen = _approved_machine(tmp_path)
+    approval = {"place": [place("p-0001", resource=machine["key"])]}
+    for changed in ({"name": "renamed"}, {"marks": {**machine["marks"], "Owner": "another"}},
+                    {"creator": "another"}):  # fmt: skip
+        new = {**machine, **changed}
+        result = retake(tmp_path, [new, disk], frozen, entries=approval)
+        found = row(result, new)
+        unsettled(found, "unconfirmed")
+        assert found["proposed_class"] == UNRECORDED
+        assert MADE_BY_MARK in found["evidence"]
+        unsettled(row(result, disk))  # its volume waits with it
+        assert _listed(result) == []
+        text, count = classify.to_decide(result, [], _date(2026, 12, 12))
+        loaded = yaml.safe_load(text)
+        assert count == 1 and [e["resource"] for e in loaded["confirm"]] == [new["key"]]
+        assert "# your entry says: this configuration's, unrecorded, teardown approved" in text
+        both = {**approval, "confirm": [confirm("c-0001", resource=new["key"])]}
+        confirmed = retake(tmp_path, [new, disk], frozen, entries=both)
+        assert _listed(confirmed) == sorted([new["key"], disk["key"]])
+        assert stale(confirmed)["decisions"] == []
+
+
+def test_an_approved_part_that_changed_parent_waits_for_its_confirm(tmp_path: Path) -> None:
+    # T155: a volume approved on its own mark, moved from one machine to another
+    one, two = _machine(), resource(AWS, "us-east-2", INSTANCES, "i-0123456789abcdef1")
+    disk = vol(marks={"csis_config": MARK_VALUE}, belongs_to=one["key"])
+    entries = {"place": [place("p-0001", resource=one["key"]),
+                         place("p-0002", resource=disk["key"])]}  # fmt: skip
+    items = [one, two, disk]
+    frozen = _as_classified(rules(tmp_path, items, entries=entries), items)
+    moved = {**disk, "belongs_to": two["key"]}
+    result = retake(tmp_path, [one, two, moved], frozen, entries=entries)
+    unsettled(row(result, moved), "unconfirmed")
+    assert _listed(result) == [one["key"]]
+
+
+def test_a_changed_resource_placed_off_the_list_needs_no_confirm(tmp_path: Path) -> None:
+    # T155: only what would stand on the list waits; a confirm of any other is stale
+    machine = _machine()
+    entries: dict[str, Any] = {
+        "place": [place("p-0001", resource=machine["key"], teardown="not approved")]
+    }
+    frozen = _as_classified(rules(tmp_path, [machine], entries=entries), [machine])
+    new = {**machine, "name": "renamed"}
+    entries["confirm"] = [confirm("c-0001", resource=new["key"])]
+    result = retake(tmp_path, [new], frozen, entries=entries)
+    assert row(result, new)["class"] == UNRECORDED
+    assert stale(result)["decisions"] == ["c-0001"]
+
+
+def test_a_changed_approval_nothing_supports_is_refused_before_it_asks(tmp_path: Path) -> None:
+    # T155: the refusal comes first: the machine lost the mark that showed it was made
+    machine, disk, frozen = _approved_machine(tmp_path)
+    approval = {"place": [place("p-0001", resource=machine["key"])]}
+    bare = {**machine, "marks": {"Owner": "another"}}
+    assert refusal(lambda: retake(tmp_path, [bare, disk], frozen, entries=approval)) == (
+        9,
+        NOT_MADE.format(ref="p-0001"),
+    )
+
+
+def test_an_approved_part_of_a_recorded_parent_that_changed_is_not_refused(
+    tmp_path: Path,
+) -> None:
+    # T155: the parent waits for its confirm, and to-decide.yaml must be written to
+    # offer it; a refusal of the part would hide the one question there is
+    machine = _instance()
+    snapshot = resource(AWS, "us-east-2", SNAPSHOTS, "snap-0123456789abcdef0",
+                        marks={"csis_role": "image"}, belongs_to=machine["key"])  # fmt: skip
+    items = [machine, snapshot]
+    approval = {"place": [place("p-0001", resource=snapshot["key"])]}
+    frozen = _as_classified(rules(tmp_path, items, entries=approval), items)
+    new = {**machine, "name": "renamed"}
+    result = retake(tmp_path, [new, snapshot], frozen, entries=approval)
+    unsettled(row(result, new), "unconfirmed")
+    assert [r["resource"] for r in result.to_decide()] == [new["key"]]
+
+
+def test_what_was_not_ours_is_judged_again(tmp_path: Path) -> None:
+    # T154: nothing named it when it was accepted; a declaration, or a name a record
+    # gives, does now
+    group = resource(AWS, "us-east-2", SUBNETS, "subnet-0123456789abcdef0")
+    named = vol("vol-0aaaaaaaaaaaaaaa1", name="example-data")
+    stranger = vol("vol-0aaaaaaaaaaaaaaa2")
+    items = [group, named, stranger]
+    frozen = _as_classified(rules(tmp_path, items), items)
+    assert {r["class"] for r in frozen.classes} == {NOT_OURS}
+    at = "runtime_builders[0].networking.subnets[0].subnet_id"
+    result = classify.apply_rules(
+        view(items, declared=declarations(
+            [("subnet-0123456789abcdef0", "cfg/runtime-builders.yml", at)],
+            names=[("example-data", "recorded storage")],
+        )),
+        read(tmp_path, render({})),
+        classify.empty_shared(),
+        mark=MARK_VALUE,
+        classified=frozen,
+    )  # fmt: skip
+    settled(row(result, group), SHARED_KEPT, 3,
+            f"the configuration: cfg/runtime-builders.yml {at}")  # fmt: skip
+    unsettled(row(result, named), "proposed")
+    # what nothing names comes out the same, and is carried
+    found = row(result, stranger)
+    assert (found["class"], found["rule"], found["carried_from"]) == (NOT_OURS, 7, OLDER_TAKE)
+
+
+def test_what_the_operator_placed_as_anothers_and_cfg_now_declares_is_shared(
+    tmp_path: Path,
+) -> None:
+    # the review of T154: the entry that placed it is gone since, and cfg/ names it now
+    group = resource(AWS, "us-east-2", SUBNETS, "subnet-0123456789abcdef0")
+    entries = {"place": [place("p-0001", NOT_OURS, group["key"])]}
+    frozen = _as_classified(rules(tmp_path, [group], entries=entries), [group])
+    at = "runtime_builders[0].networking.subnets[0].subnet_id"
+    declared = declarations([("subnet-0123456789abcdef0", "cfg/runtime-builders.yml", at)])
+    for given, cls in (({}, SHARED_KEPT), (entries, NOT_OURS)):
+        result = classify.apply_rules(
+            view([group], declared=declared),
+            read(tmp_path, render(given)),
+            classify.empty_shared(),
+            mark=MARK_VALUE,
+            classified=frozen,
+        )
+        assert row(result, group)["class"] == cls  # an entry that stands comes first

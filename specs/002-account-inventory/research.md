@@ -854,7 +854,10 @@ by no record, and so "shared, kept".
 
 **The operator's list** (rule 4) matches exactly: by the resource's
 identifier, or by a kind and a name. The script guesses at neither
-source (FR-014).
+source (FR-014). An identifier is matched in each whole form it has
+(T153, 2026-12-17): the take holds an ARN for some kinds and the bare
+id for others, and the operator need not know which. A bare name that
+several kinds could bear is not one of those forms.
 
 **Things inside things** (rule 6, FR-003): a committed table,
 `scripts/account_inventory/data/parents.yaml`, says which field of
@@ -864,15 +867,26 @@ machine image's block devices name its snapshots; a disk's `users`
 name its instance). Every resource carries its parent. A part with no
 evidence of its own takes its parent's class, so that the teardown
 removes the whole of a thing; a part with evidence of its own keeps
-it, so that it removes nothing of a neighbour.
+it, so that it removes nothing of a neighbour. (A part of several is
+the exception, below.)
 
-A part can have several parents: a volume attached to two instances,
-a snapshot behind two images. Every one is kept, sorted, and rule 6
+A part can have several parents: a volume attached to two instances, a
+snapshot behind two images. Every one is kept, sorted, and rule 6
 reads them all (T141, 2026-12-17). When they have different classes,
 or one is approved for teardown and another is not, the part is left
-to the operator, and an approval of it needs every parent to be on
-the teardown list: removing it would take a part from the one that
-stays. A re-take works out a part's class again from its parents as
+to the operator, and an approval of it needs every parent to be on the
+teardown list: removing it would take a part from the one that stays.
+That holds whatever evidence the part has of its own (T151,
+2026-12-17, the operator's answer): the mark or a record says who made
+it, not who uses it. A marked part is refused approval, and a recorded
+one is left to the operator, when a parent is classified and off the
+list. A refusal stops the run before `to-decide.yaml` is written, so
+it must not come while a parent still asks: the part then waits with
+the parent (found by a review of the change on the day it was built).
+A parent the items name and the take did not see is one that is not on
+the list, and the part asks. It matters only there: when the parents
+that were seen are off the list, the part follows them and nothing is
+asked. A re-take works out a part's class again from its parents as
 they now are, so that a part never stays on the list after its parent
 has left it (T138).
 
@@ -908,7 +922,14 @@ counts). The older `csis_` tags without `csis_config` show nothing:
 any configuration's run writes them. Since 2026-12-17 it is refused
 as well for what rule 1 or rule 3 settles, whatever shows that it was
 made: the foundation and what the declarations name are kept (T144;
-the operator's answer).
+the operator's answer). So is what the operator's own list names
+(T150): two of the operator's files then say opposite things, and the
+one that deletes nothing holds.
+
+A storage's key in `meta-state/` is the name the configuration gives
+it, not the cloud's: it joins a bucket of that name only when the
+bucket carries this configuration's mark (T152). Both real buckets
+are joined by their own names, which the records hold as well.
 
 **Kinds the system never makes** are classified like any other; that
 the system never makes the kind is written into rule 7's evidence.
@@ -996,7 +1017,11 @@ not in the table is `unknown`, never `no`.
    A resource unchanged since the classified inventory carries its
    class and evidence over. An added one has no class until the rules
    and, where they only propose, the operator place it. A changed one
-   has the class the rules now give it, held as unconfirmed.
+   has the class the rules now give it, held as unconfirmed; one that
+   an approval puts on the teardown list is held the same way (T155).
+   What nothing named is judged again in every take, because what
+   names things (the declarations, the records) moves without the
+   resource moving (T154).
 2. The operator reads the lists in the store and writes decisions.
 3. `classify` applies the rules and the decisions again; no call is
    made.

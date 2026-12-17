@@ -201,7 +201,7 @@ names that no call lists.
 | `seen_by` | list of Listing call ids, or `record only`, or `state-file read` | `state-file read` for a state file found by its read (decision C1b; research R6) |
 | `name` | text or none | compared |
 | `marks` | map, or `not readable` | tags or labels; compared. A complete Tagging API answer without its ARN gives an empty map, "no mark"; `not readable` sends the resource to rule 7 (decision C2) |
-| `belongs_to` | Resource key, a list of them, or none | its parent (FR-003): one key, or every parent's key, sorted, when it has several (a volume attached to two instances, a snapshot behind two images; T141); compared |
+| `belongs_to` | Resource key, a list of them, or none | its parent (FR-003): one key, or every parent's key, sorted, when it has several (a volume attached to two instances, a snapshot behind two images; T141). Of several, one the take did not see is kept too, by the key it would have (T151); compared |
 | `creator` | text or `unknown` | what the item says of who made or owns it; compared |
 | `record_ref` | text or none | the record or state file that names it, and in which sense, `made` or `used` (research R6). A third sense, `named`, marks a record that gives only this resource's name, on a resource that does not carry this configuration's mark: it is no record of it and places nothing (T139); compared |
 | `bills` | `yes`, `no`, `unknown` | by kind; compared |
@@ -275,14 +275,22 @@ A resource's **classification** is:
 - No resource has `teardown: approved` unless something shows that
   this configuration made it: a record in the sense `made`, its own
   mark (`csis_config` with this configuration's value), or a parent
-  that is on the teardown list and is itself shown to have been
-  made (every parent, when it has several). A decision that approves
-  anything else is a refusal that names its `ref` (FR-009 as amended
-  on 2026-12-16; SC-007). What showed it is added to the line of
-  evidence after `made:`.
-- No resource that rule 1 or rule 3 settles has `teardown:
-  approved`, whatever shows that it was made: what this configuration
-  keeps is never on the teardown list (FR-009, FR-016; T144).
+  that is on the teardown list and is itself shown to have been made.
+  A decision that approves anything else is a refusal that names its
+  `ref` (FR-009 as amended on 2026-12-16; SC-007). What showed it is
+  added to the line of evidence after `made:`.
+- A part of several resources is on the teardown list only when every
+  one of them is, whatever else shows that it was made: a record, the
+  mark, or nothing but its parents (T141, T151). While one of them is
+  unclassified, the part waits for it, approved or not, and asks
+  nothing of its own. While one was not seen by the take, the part is
+  unclassified and asks. Once every one is settled and one of them is
+  off the list, an approval of the part is a refusal, and a part a
+  record names is the operator's to place.
+- No resource that rule 1 or rule 3 settles, and none an entry of
+  `shared.yaml` names, has `teardown: approved`, whatever shows that
+  it was made: what this configuration or the operator keeps is never
+  on the teardown list (FR-009, FR-016; T144, T150).
 - What the bootstrap root makes is "foundation": a resource whose
   record is the bootstrap root's own state file is needed to run the
   system at all (FR-016; mended on 2026-12-16, when five such parts
@@ -306,7 +314,7 @@ it; it is never a guess.
 | the operator's list | entry | `the operator's list: shared.yaml <ref>` |
 | a mark | tag and value | `mark: csis_config is this configuration's` |
 | a name | which name | `name: equals declared instance <name>`, or, for a record that gives only a name, `name: equals the one in record <file and field>` |
-| a parent | the parent's key and class | `part of <key>, which is <class>`; with several parents, one such line for each, with ` ; ` between them |
+| a parent | the parent's key and class | `part of <key>, which is <class>`; with several parents, one such line for each, with ` ; ` between them; `part of <key>, which the take did not see` (T151) |
 | the operator's decision | entry and date | `decision: decisions.yaml <ref> of <date>` |
 | what shows an approved resource was made (FR-009) | the record, the mark, or the listed parent | `… ; made: record: …`, `… ; made: mark: csis_config is this configuration's`, or `… ; made: part of <key>, which is on the teardown list` |
 | nothing | what was looked for, and whether the marks were readable (decision C2) | `no record, mark, name, declaration or list entry; a kind this system never makes` |
@@ -325,7 +333,7 @@ and never writes it.
 | `allow` | a would-bill call, or the state-file reads | the call is sent from the next take on |
 | `unread` | one call, one reason, some regions; or, for the reasons `record-only`, `recorded-not-found` and `state-file-unread` only, one resource or state file (decision C1a) | those outcomes, or that resource, stop counting in **unread** (FR-004); needed only for what asks |
 | `place` | one resource | gives its class; for "unrecorded", carries `teardown` (FR-005, FR-009) |
-| `confirm` | one changed resource in one take | the changed resource takes the class the rules now give it (FR-015); not needed for a resource that was and stays "not this configuration's" |
+| `confirm` | one changed resource in one take | the changed resource takes the class the rules now give it, or the one your approval gives it (FR-015; T155); not needed for a resource that was and stays "not this configuration's", nor for one a `place` decision puts anywhere but on the teardown list |
 | `urgent` | one finding | the finding stops counting in **urgent** (FR-010) |
 
 Every decision has a `ref` (unique in the file), `why` and `on` (a
@@ -353,9 +361,15 @@ date).
   more.
 - A `place` decision with `teardown: approved` is refused, by its
   `ref`, unless something shows that this configuration made the
-  resource, and when the resource is one this configuration keeps
+  resource, when the resource is one this configuration keeps or
+  `shared.yaml` names, and when it is a part of something that stays
   (Class, above; FR-009). `teardown: not approved` is never refused.
   Neither deletes anything.
+- An approval lasts as long as its entry. Changed to `teardown: not
+  approved`, or given another class, it is withdrawn, and the
+  resource stays placed. Deleted, it is withdrawn too, and the
+  resource asks again (T149). Either reaches the teardown list with
+  the next take that is accepted.
 
 ### The decisions file's settings
 
@@ -396,7 +410,7 @@ what it can find.
 | Field | Type | Notes |
 | --- | --- | --- |
 | `ref` | text | unique |
-| `match` | an identifier, or a kind and a name | exact; no pattern |
+| `match` | an identifier or an ARN, or a kind and a name | exact; no pattern (T153) |
 | `why` | text | whose it is, and how the operator knows |
 | `on` | date | |
 
@@ -405,7 +419,8 @@ what it can find.
 - An entry that matches nothing in the latest take is reported as
   stale, not as an error.
 - An entry that matches a recorded resource is a conflict; the
-  resource is unclassified until a `place` decision settles it.
+  resource is unclassified until a `place` decision settles it. That
+  decision cannot approve the resource for teardown (T150).
 
 ## Take
 
@@ -489,15 +504,27 @@ The accepted take and its frozen classification: what specification
   unclassified, or any changed resource is unconfirmed; the refusal
   says how many. A changed resource that was "not this
   configuration's" and still is needs no confirmation (FR-015 as
-  amended on 2026-12-16).
+  amended on 2026-12-16). One the operator approved for teardown
+  does (T155).
+- A part whose class came from its parents, when the take sees none of
+  them any more, is held as a changed resource is: it needs a
+  `confirm` before it becomes "not this configuration's", and another
+  before it comes back onto the teardown list when they are seen
+  again (T151).
+- A part follows its parents only while nothing names the part itself:
+  one the configuration or the operator's list names is kept, whatever
+  its parent is (FR-009, T144).
 - An unchanged resource keeps its class and evidence while what gave
   them stands (FR-015 as amended on 2026-12-17). It is judged again
-  when the operator placed it; when an entry of `shared.yaml` names
-  it (T142); when its class came from its parents, which it follows
-  as they are now (T138); and when it is on the teardown list and
-  nothing shows any more that it was made, or this configuration
-  keeps it. Judged again and given the same class on the same
-  evidence, it is still carried over. Nothing else resets the
+  when the operator placed it; when an entry of `shared.yaml` names it
+  (T142); when its class came from its parents, which it follows as
+  they are now (T138); when rule 7 gave its class, for something may
+  name it now, and when the operator placed it as "not this
+  configuration's" and the configuration names it now (T154); and when
+  it is on the teardown list and the entry that approved it is gone
+  (T149), nothing shows any more that it was made, or this
+  configuration keeps it. Judged again and given the same class on the
+  same evidence, it is still carried over. Nothing else resets the
   differences.
 - The teardown list (FR-009), the list of what specification 001's
   reset would delete, is derived from it and from nothing else: every

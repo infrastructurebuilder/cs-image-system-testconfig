@@ -127,6 +127,11 @@ REFUSALS: tuple[tuple[int, re.Pattern[str]], ...] = tuple(
         ),
         (
             9,
+            r"a decision approves for teardown a part of what stays: "
+            r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}",
+        ),
+        (
+            9,
             r"settings\.(?:aws|gcp)\.accounts names an account the inventory does not read: "
             r"line [1-9][0-9]*",
         ),
@@ -945,17 +950,25 @@ def _write_urgent(
     view: classify.TakeView,
     decisions: classify.Decisions,
     shared: classify.Shared,
-    result: classify.Result,
+    classes: Sequence[Mapping[str, Any]],
 ) -> tuple[list[dict[str, Any]], Path]:
-    """The urgent findings beside the classes the rules just gave (a finding counts by
-    its resource's class, FR-010), written as the take's ``urgent.json``."""
+    """The urgent findings beside the classes that hold for the take (a finding counts
+    by its resource's class, FR-010), written as the take's ``urgent.json``."""
     table = urgent.read_rules()
-    findings = urgent.mark(urgent.find(view, decisions, shared, table), result.classes)
+    findings = urgent.mark(urgent.find(view, decisions, shared, table), classes)
     details = st.write(
         take_dir / "urgent.json",
         json.dumps(urgent.document(view.id, findings, table), indent=2, sort_keys=True) + "\n",
     )
     return findings, details
+
+
+def _say_stale(result: classify.Result) -> None:
+    """``stale: …``: how many entries of the operator's files name nothing the take
+    holds, and so took no effect."""
+    decided, listed = len(result.stale["decisions"]), len(result.stale["shared"])
+    if decided or listed:
+        print(f"stale: {decided} decisions, {listed} shared entries", file=sys.stderr)
 
 
 def _step_ten(
@@ -972,7 +985,11 @@ def _step_ten(
     mark = classify.mark_value(classify.read_config_id(st.root))
     classified = classify.read_classified(st.path)
     result = classify.apply_rules(view, decisions, shared, mark=mark, classified=classified)
-    findings, details = _write_urgent(st, take_dir, view, decisions, shared, result)
+    # T156: the classified inventory's own classes are the frozen ones; a decision
+    # written since changes none of them, and so silences no finding by its class
+    accepted = classified is not None and classified.take == view.id
+    classes = classified.classes if classified is not None and accepted else result.classes
+    findings, details = _write_urgent(st, take_dir, view, decisions, shared, classes)
     written = classify.write_run(st, take_dir, result, urgent=findings, on=on)
     compared: Path | None = None
     if classified is not None and classified.take != view.id and st.take(classified.take).is_dir():
@@ -988,12 +1005,7 @@ def _step_ten(
         print(f"to decide: {_shown(written['to_decide'])}", file=sys.stderr)
     if compared is not None:
         print(f"comparison: {_shown(compared)}", file=sys.stderr)
-    stale = result.stale
-    if stale["decisions"] or stale["shared"]:
-        print(
-            f"stale: {len(stale['decisions'])} decisions, {len(stale['shared'])} shared entries",
-            file=sys.stderr,
-        )
+    _say_stale(result)
 
 
 def _take(st: Store, args: argparse.Namespace) -> int:
@@ -1359,6 +1371,7 @@ def _accept(st: Store, args: argparse.Namespace) -> int:
         refuse(REFUSED_ACCEPTANCE, UNSETTLED_TAKE)
     if latest_take(st.path) != take_dir:
         refuse(REFUSED_ACCEPTANCE, NOT_LATEST)
+    result: classify.Result | None = None
     if compare.current(st.path) != take_dir.name:
         view = classify.read_take(take_dir)
         mark = classify.mark_value(classify.read_config_id(st.root))
@@ -1371,12 +1384,14 @@ def _accept(st: Store, args: argparse.Namespace) -> int:
         ]
         counts = [*_six(take_dir, rows), "0"]
         compare.accept(st, take_dir, rows, accepted_on=_utc_now(), counts=counts)
-        _write_urgent(st, take_dir, view, decisions, shared, result)  # T145
+        _write_urgent(st, take_dir, view, decisions, shared, result.classes)  # T145
         if copy_to is not None:
             st.copy_outside(copy_to)  # decision D7: the pointer moved
     print_seven_lines(st, take_dir)
     print(_urgent_line(take_dir), file=sys.stderr)
     _after_urgent(take_dir)
+    if result is not None:
+        _say_stale(result)  # T153
     return DONE
 
 

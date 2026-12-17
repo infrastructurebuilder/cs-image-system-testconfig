@@ -235,23 +235,36 @@ urgent:
 - `teardown: approved` puts the resource on specification 001's list,
   the list of what its reset would delete. It is refused (exit 9,
   naming the entry's `ref`) unless something shows that this
-  configuration made the resource: a record of this configuration
-  says it made it, or it carries this configuration's own mark
-  (`csis_config` with this configuration's value), or it is a part
-  of a resource that is itself on the list and shown to have been
-  made (FR-009 as amended on 2026-12-16; SC-007). A part of several
-  resources is shown so only when every one of them is on the list
-  and shown to have been made. The system's older `csis_` tags
-  without `csis_config` show nothing: another configuration's run
-  writes them too. What showed it is added to the resource's evidence
-  (`made: …`).
+  configuration made the resource: a record of this configuration says
+  it made it, or it carries this configuration's own mark
+  (`csis_config` with this configuration's value), or it is a part of
+  a resource that is itself on the list and shown to have been made
+  (FR-009 as amended on 2026-12-16; SC-007). A part of several
+  resources needs every one of them on the list, whatever else shows
+  that it was made; when one is classified and is not on it, the
+  approval is refused (T151): in a sentence of its own when the part's
+  mark or a record shows it was made. While one is unclassified, or
+  was not seen by the take, the approval is not refused: the part
+  waits, unclassified. The system's older `csis_` tags without
+  `csis_config` show nothing: another configuration's run writes them
+  too. What showed it is added to the resource's evidence (`made: …`).
 - `teardown: approved` is refused as well (exit 9, with the entry's
   `ref`, in a sentence of its own) for what this configuration keeps:
   its foundation (rule 1), and what its declarations name and do not
   create (rule 3), made by it or not, marked or not (the operator's
-  answer of 2026-12-17 to T144; FR-009, FR-016).
+  answer of 2026-12-17 to T144; FR-009, FR-016); and for whatever an
+  entry of `shared.yaml` names, with a record or without, whichever of
+  the two was written first (T150).
 - `teardown: not approved` is never refused, and writing either
   deletes nothing.
+- An approval lasts as long as its entry (T149). To withdraw one,
+  change it to `teardown: not approved`; deleted, or pointed at
+  another resource, it is withdrawn too, and the resource it named
+  asks again. Either takes effect with the next take that is accepted
+  ([cli.md](cli.md), "`accept`"). An entry that places a resource
+  anywhere but on the list may be deleted after an acceptance: the
+  class is carried over, until the configuration or `shared.yaml`
+  names a resource it called another's (T154).
 - An `unread` entry has one of two forms (decision C1a of the
   analysis):
   - `call`, `reason` and `regions`: one call, one reason, the regions
@@ -281,7 +294,11 @@ urgent:
   more: an unread call outside the table is reported, and a changed
   resource that was and stays "not this configuration's" needs no
   confirmation (FR-015).
-- A `confirm` entry names one take and one resource.
+- A `confirm` entry names one take and one resource. A changed
+  resource that a `place` entry approves for teardown waits for one
+  (T155); a changed one that a `place` entry puts anywhere else does
+  not, and a `confirm` of it is stale. An approval that is refused is
+  refused first, changed or not.
 - An entry that names a call, a resource or a take the latest take
   does not hold has no effect and is counted as stale.
 - Two entries about the same thing are a refusal (exit 9).
@@ -313,17 +330,28 @@ shared:
 
 - A match is exact: an identifier, or a kind and a name. There are no
   patterns; the script guesses at nothing (FR-014).
+- `id` is the resource's identifier as the take holds it, or one of
+  its other whole forms (T153): its ARN, in its own account and
+  region; the id AWS gives once (`sg-…`, `i-…`, `vol-…`); a bucket's
+  name; a Google Cloud path, with the project's id or its number; a
+  Google service account's address. A bare name that something of
+  another kind could bear (a role's, an image's) is no identifier:
+  write it with its `kind`.
 - A part of a listed resource takes its class through its parent
   (research R7, rule 6); it needs no entry of its own.
 - An entry that matches a resource a record names is a conflict: the
-  resource is unclassified until a `place` decision settles it.
+  resource is unclassified until a `place` decision settles it. That
+  decision cannot approve it for teardown: to approve it, remove the
+  entry here (T150).
 - An entry takes effect at the next run of the rules, whenever it was
   written. A resource it matches does not keep the class the accepted
   inventory gave it: the rules judge it again, beside the entry (the
   operator's answer of 2026-12-17 to T142; FR-015). So an entry
   written after an acceptance about a recorded resource is a
   conflict too, and asks.
-- An entry that matches nothing is counted as stale.
+- An entry that matches nothing is counted as stale: `classify` and
+  `accept` print the line `stale: …`. It has no effect, so read that
+  line after writing one.
 
 ## `requests.jsonl`
 
@@ -408,10 +436,15 @@ an `unread` entry by `resource:` (decision C1a); the `allow` entry
 for `state-files` when a state file was left unread because reading
 it would bill; each resource the rules could only propose, with the
 proposal and the evidence; each changed resource to confirm, with
-what changed, unless it was and stays "not this configuration's";
+what changed and whether the rules or your own approval place it,
+unless it was and stays "not this configuration's";
 each urgent finding that asks (below).
 Each entry has its `ref` filled in and its `why` empty. The operator
 copies an entry into `decisions.yaml` and completes it.
+
+A resource that has a `place` entry already and waits (a part of
+several, above) is listed with a note that says so: change that entry;
+a second one about the same resource is refused.
 
 ## `findings.json`
 

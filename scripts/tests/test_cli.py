@@ -79,6 +79,7 @@ REFUSALS: tuple[tuple[int, str], ...] = (
     (9, r"no recorded resource carries the mark this script computed"),
     (9, r"a decision approves for teardown what nothing shows this configuration made: \S+"),
     (9, r"a decision approves for teardown what this configuration keeps: \S+"),
+    (9, r"a decision approves for teardown a part of what stays: \S+"),
     (
         9,
         r"settings\.(aws|gcp)\.accounts names an account the inventory does not read: "
@@ -120,6 +121,7 @@ SENTENCES: tuple[tuple[int, str], ...] = (
     (9, "no recorded resource carries the mark this script computed"),
     (9, "a decision approves for teardown what nothing shows this configuration made: p-0001"),
     (9, "a decision approves for teardown what this configuration keeps: p-0001"),
+    (9, "a decision approves for teardown a part of what stays: p-0001"),
     (9, "settings.aws.accounts names an account the inventory does not read: line 5"),
     (9, "settings.gcp.accounts names an account the inventory does not read: line 12"),
     (9, "settings.aws.accounts names a region the account does not have: us-nowhere-9"),
@@ -2401,6 +2403,129 @@ def test_what_is_withdrawn_leaves_the_list_with_its_parts(
     write_take(st, take_id=NEWER_TAKE, calls=[], resources=[machine, disk])
     _placed(st, (machine["key"], cls, teardown))
     assert listed(NEWER_TAKE) == []
+
+
+@pytest.mark.parametrize("how", ["deleted", "pointed elsewhere", "the whole file gone"])
+def test_an_approval_whose_entry_is_gone_leaves_the_list(
+    how: str,
+    checkout: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T149: through the commands. The machine asks again, nothing can be accepted until
+    # it is placed, and the list it was on is not written again
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    machine = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeInstances:Instances",
+                       "i-0aaaaaaaaaaaaaaa1", marks={"csis_config": MARK_VALUE})  # fmt: skip
+    disk = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes",
+                    "vol-0aaaaaaaaaaaaaaa1", belongs_to=machine["key"])  # fmt: skip
+    other = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes",
+                     "vol-0aaaaaaaaaaaaaaa2", marks={"csis_config": MARK_VALUE})  # fmt: skip
+    items = [machine, disk, other]
+    approved = ("this configuration's, unrecorded", "approved")
+    off = ("this configuration's, unrecorded", "not approved")
+
+    def step(*argv: str) -> tuple[int, str]:
+        code, out, err = run([*argv], checkout, capsys, monkeypatch)
+        assert_streams(out, err, st, code=code)
+        return code, err
+
+    def listed(take_id: str) -> list[str]:
+        for argv in (["classify"], ["accept", take_id], ["check"], ["teardown-list"]):
+            assert step(*argv)[0] == 0, argv
+        file = st / "teardown" / f"teardown-{take_id}.json"
+        return [r["key"] for r in json.loads(file.read_text(encoding="utf-8"))["resources"]]
+
+    write_take(st, take_id=OLDER_TAKE, calls=[], resources=items)
+    _placed(st, (machine["key"], *approved), (other["key"], *off))
+    assert listed(OLDER_TAKE) == [machine["key"], disk["key"]]
+    write_take(st, take_id=NEWER_TAKE, calls=[], resources=items)
+    if how == "deleted":
+        _placed(st, (other["key"], *off))
+    elif how == "pointed elsewhere":
+        _placed(st, (other["key"], *approved))
+    else:
+        (st / "decisions.yaml").unlink()
+    assert step("classify")[0] == 0
+    to_decide = yaml.safe_load(
+        (st / "takes" / NEWER_TAKE / "to-decide.yaml").read_text(encoding="utf-8")
+    )
+    assert [e["resource"] for e in to_decide["place"]] == [machine["key"]]
+    code, err = step("accept", NEWER_TAKE)
+    assert code == 6 and "refused: 2 unclassified, 0 unconfirmed" in err
+    code, err = step("teardown-list")
+    assert code == 1 and "unclassified" in _status(err)[1]
+    assert not (st / "teardown" / f"teardown-{NEWER_TAKE}.json").exists()
+    _placed(st, (machine["key"], *off), (other["key"], *off))
+    assert listed(NEWER_TAKE) == []
+
+
+def test_accept_says_that_an_entry_matches_nothing(
+    checkout: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # T153: the last moment the operator can see that a shared entry took no effect
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    item = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes",
+                    "vol-0aaaaaaaaaaaaaaa1")  # fmt: skip
+    write_take(st, take_id=NEWER_TAKE, calls=[], resources=[item])
+    (st / "shared.yaml").write_text(
+        "version: 1\nshared:\n  - ref: s-0001\n    match:\n      id: vol-0aaaaaaaaaaaaaaa9\n"
+        '    why: "a slip of the hand"\n    on: 2026-12-12\n',
+        encoding="utf-8",
+    )
+    line = "stale: 0 decisions, 1 shared entries"
+    for argv in (["classify"], ["accept", NEWER_TAKE]):
+        code, out, err = run(argv, checkout, capsys, monkeypatch)
+        assert code == 0 and line in err.splitlines(), (argv, err)
+        assert_streams(out, err, st, code=code)
+
+
+def test_the_accepted_takes_findings_are_judged_by_its_frozen_classes(
+    checkout: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # T156: a decision written after the acceptance changes no class of the accepted
+    # inventory, so it does not silence a finding on what is still on the list
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    write_take(st, take_id=NEWER_TAKE, calls=[], resources=[OPEN_RULE])
+    _placed(st, (OPEN_RULE["key"], "this configuration's, unrecorded", "approved"))
+    assert run(["accept", NEWER_TAKE], checkout, capsys, monkeypatch)[0] == 0
+    _placed(st, (OPEN_RULE["key"], "not this configuration's", ""))
+    code, out, err = run(["classify"], checkout, capsys, monkeypatch)
+    assert code == 0 and "urgent: 1" in err.splitlines(), err
+    assert_streams(out, err, st, code=code)
+    code, _, err = run(["check"], checkout, capsys, monkeypatch)
+    assert code == 1 and _status(err)[1] == ["urgent"]
+
+
+def test_a_group_declared_after_the_acceptance_counts_its_open_port(
+    checkout: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # T154: accepted as another's, then named in cfg/: "shared, kept" from the next take
+    # on, and its open port is the operator's to decide (FR-010)
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    anywhere = [{"IpRanges": [{"CidrIp": "0.0.0.0/0"}]}]
+    group = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeSecurityGroups:SecurityGroups",
+                     "sg-0aaaaaaaaaaaaaaa1", other={"IpPermissions": anywhere})  # fmt: skip
+    write_take(st, take_id=OLDER_TAKE, calls=[], resources=[group])
+    code, _, err = run(["accept", OLDER_TAKE], checkout, capsys, monkeypatch)
+    assert code == 0 and "urgent: 0" in err.splitlines(), err
+    directory = write_take(st, take_id=NEWER_TAKE, calls=[], resources=[group])
+    line = {
+        "value": "sg-0aaaaaaaaaaaaaaa1", "place": PLACES_AWS, "file": "cfg/runtime-builders.yml",
+        "field": "runtime_builders[0].networking.addl_security_groups[0]",
+        "calls": ["aws:ec2:DescribeSecurityGroups"],
+    }  # fmt: skip
+    (directory / "declarations.json").write_text(
+        json.dumps({"declarations": [line], "foundation": [], "names": []}), encoding="utf-8"
+    )
+    code, _, err = run(["classify"], checkout, capsys, monkeypatch)
+    assert code == 0 and "urgent: 1" in err.splitlines(), err
+    (found,) = _lines_of(directory / "classes-1.jsonl")[:1]
+    assert (found["class"], found["rule"]) == ("shared, kept", 3)
 
 
 def _decide_all(st: Path, take_dir: Path, *, copy_to: Path | None = None) -> None:

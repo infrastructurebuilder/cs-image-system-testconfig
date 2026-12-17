@@ -833,3 +833,22 @@ def test_a_part_of_two_of_ours_follows_them() -> None:
     (row,) = [r for r in result.classes if r["resource"].endswith(identifier)]
     assert (row["status"], row["class"]) == ("settled", "this configuration's, recorded")
     assert row["evidence"].count("part of ") == 2
+
+
+def test_a_parent_that_is_named_and_was_not_seen_is_kept_beside_the_others() -> None:
+    # T151: dropped, the part would follow the one that remains, on to the list
+    ours = resource(AWS, "us-east-2", EC2_INSTANCES, "i-0aaaaaaaaaaaaaaa1")
+    unseen = f"{AWS}/us-east-2/{EC2_INSTANCES}/i-0aaaaaaaaaaaaaaa2"
+
+    def part(*ids: str) -> dict[str, Any]:
+        return resource(AWS, "us-east-2", EC2_VOLUMES, "vol-0aaaaaaaaaaaaaaa1",
+                        other={"Attachments": [{"InstanceId": i} for i in ids]})  # fmt: skip
+
+    def above(*ids: str) -> Any:
+        out = sweep.assemble([dict(ours), part(*ids)], {}, parents=None, billing=None)
+        return next(r["belongs_to"] for r in out if r["kind"] == EC2_VOLUMES)
+
+    assert above("i-0aaaaaaaaaaaaaaa1", "i-0aaaaaaaaaaaaaaa2") == sorted([ours["key"], unseen])
+    # one parent only, and not seen: the part is judged on its own evidence, as before
+    assert above("i-0aaaaaaaaaaaaaaa2") is None
+    assert above("i-0aaaaaaaaaaaaaaa1") == ours["key"]
