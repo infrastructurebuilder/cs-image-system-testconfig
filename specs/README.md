@@ -34,7 +34,7 @@ releases of its own, so the table has no "Released in".
 
 | # | Spec | Converged | Serves | Ends in | State | Needs first | Branch | Tasks | Pin | Last converge check |
 | ---: | --- | --- | --- | --- | --- | --- | --- | ---: | --- | --- |
-| 1 | [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md) | ❌ | operators; a plugin author and whoever releases the system (and, protected by it, the other work in the shared AWS account) | every resource in both places, in every region, listed and placed in one of five classes with its evidence, taken by one command of this repository's own that changes nothing and can be re-taken and compared, its check exiting 0 (nothing unread, unclassified, different or urgent), with the strict state query passing before and after | [merged 2026-12-17](#002-everything-in-the-aws-account-and-the-google-cloud-project-is-listed-and-classified-before-anything-is-torn-down) | nothing | `feature/002-inventory` | 163 | 0.1.23.dev1 | 2026-12-17 |
+| 1 | [002 Everything in the AWS account and the Google Cloud project is listed and classified before anything is torn down](002-account-inventory/spec.md) | ❌ | operators; a plugin author and whoever releases the system (and, protected by it, the other work in the shared AWS account) | every resource in both places, in every region, listed and placed in one of five classes with its evidence, taken by one command of this repository's own that changes nothing and can be re-taken and compared, its check exiting 0 (nothing unread, unclassified, different or urgent), with the strict state query passing before and after | [merged 2026-12-17](#002-everything-in-the-aws-account-and-the-google-cloud-project-is-listed-and-classified-before-anything-is-torn-down) | nothing | `feature/002-inventory` | 165 | 0.1.23.dev1 | 2026-12-17 |
 | 2 | [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md) | ❌ | operators; an adopting team; a plugin author and whoever releases the system | the old instances, images and storages gone through their recorded paths, the identity plan proposing no change before and after, and the smallest configuration (three runtimes, one AWS image chain, one standing instance) baked, released and logged into, with the strict state query and CI on `main` passing | [clarified 2026-12-11](#001-the-reference-configuration-starts-again-from-basics-with-okta-untouched-and-its-history-kept) | 002 (FR-000) | `feature/001-reset-reference-configuration` |  |  | never |
 
 ## Working on a specification
@@ -291,7 +291,25 @@ after the merge (the constitution, Development Workflow).
     world, a review with refuters and planted faults, and the gate
     passed (1003 tests); 162 of 163 tasks. The new code gives the
     accepted inventory the same classes and the same list, so no new
-    take is made. Left: T163, the commit and merge
+    take is made
+  - complete 2026-12-17: the fixes merged (`8ed32eb`), their branch
+    `feature/002-converge-fixes-3` kept, both pushed; the workflow's
+    run on `develop` passed, and so did the check run from `develop`
+    (T163). All 163 tasks were done
+  - converge run of 2026-12-17 over that code, on the operator's word
+    ("converge and ignore wording and very unlikely cases"), by an
+    independent reader and a refuter: one of two findings stood,
+    lowered to LOW (a terminated AWS instance that carried the mark
+    asks a needless question at a re-take within the hour); appended
+    T164 and the gate T165. Nothing in it touches the accepted
+    inventory's list. With tasks open again the specification is
+    merged, not complete
+    ([tasks](002-account-inventory/tasks.md), 165)
+  - 2026-12-17, on the operator's word ("do T164 and T165"): T164
+    done on `feature/002-converge-fixes-4`, with no cloud call, and
+    the gate passed (1007 tests); 164 of 165 tasks. The new code
+    gives the accepted inventory the same classes and the same list,
+    so no new take is made. Left: T165, the commit and merge
 
 ### [001 The reference configuration starts again from basics, with Okta untouched and its history kept](001-reset-reference-configuration/spec.md)
 

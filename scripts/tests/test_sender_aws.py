@@ -28,7 +28,7 @@ import pytest
 from botocore.stub import Stubber
 
 from account_inventory import catalogue as catalogue_module
-from account_inventory import places, sender_aws, store
+from account_inventory import places, records, sender_aws, store
 from tests.conftest import ACCOUNT_ID, MARKER_TAG, PLACES, TREE, load_answers
 
 AWS = PLACES[0]
@@ -579,3 +579,97 @@ def test_a_profile_that_is_not_there_is_no_session(
     with pytest.raises(store.Refusal) as refused:
         places.probe_aws(lambda: sender, place)
     assert (refused.value.code, refused.value.sentence) == (7, "no session: aws")
+
+
+# ------------------------------------------------------------------ T164: terminated
+
+OLD_GENERATION = "i-0fedcba9876543210"  # the fixture tree's history: a closed generation
+CURRENT = "i-0123456789abcdef0"  # the fixture tree's current generation
+
+
+def _instances(*states: tuple[str, str]) -> dict[str, Any]:
+    """A DescribeInstances answer: one reservation, an instance per (id, state)."""
+    code = {"pending": 0, "running": 16, "shutting-down": 32, "terminated": 48,
+            "stopping": 64, "stopped": 80}  # fmt: skip
+    return {
+        "Reservations": [
+            {
+                "ReservationId": "r-0123456789abcdef0",
+                "OwnerId": ACCOUNT_ID,
+                "Instances": [
+                    {
+                        "InstanceId": identifier,
+                        "State": {"Code": code[state], "Name": state},
+                        "Tags": [{"Key": "csis_config", "Value": MARKER_TAG}],
+                    }
+                    for identifier, state in states
+                ],
+            }
+        ]
+    }
+
+
+def _listed(made: Made, catalogue: dict[str, dict[str, Any]], answer: dict[str, Any]) -> Any:
+    entry = catalogue["aws:ec2:DescribeInstances"]
+    with made.stub("ec2") as stub:
+        stub.add_response("describe_instances", answer)
+        listing = made.sender.list_call(entry, "us-east-2")
+    return listing, made.sender.resources(entry, listing)
+
+
+def test_an_instance_already_terminated_is_no_resource(
+    made: Made, catalogue: dict[str, dict[str, Any]]
+) -> None:
+    # T164: AWS lists a terminated instance for about an hour after; it is gone, so it
+    # is no resource. Every other state stays: a stopped machine still bills for its
+    # volumes, and one shutting down may hang.
+    others = ("pending", "running", "shutting-down", "stopping", "stopped")
+    ids = [f"i-0aaaaaaaaaaaaaaa{n}" for n in range(len(others))]
+    listing, found = _listed(
+        made, catalogue, _instances((OLD_GENERATION, "terminated"), *zip(ids, others, strict=True))
+    )
+    assert len(listing.items) == len(others) + 1  # the answer itself is kept whole
+    assert sorted(r["identifier"] for r in found) == sorted(ids)
+
+
+def test_a_region_whose_only_instance_is_terminated_is_still_answered(
+    made: Made, catalogue: dict[str, dict[str, Any]]
+) -> None:
+    listing, found = _listed(made, catalogue, _instances((OLD_GENERATION, "terminated")))
+    assert listing.error is None and listing.pages == 1 and len(listing.items) == 1
+    assert found == []
+
+
+def _linked(found: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    tree = records.Records(
+        meta_state=records.read_meta_state(TREE, places.read_places(TREE)),
+        state_files=[],
+        resources=[],
+        unread=[],
+    )
+    linked, _, findings = records.link(found, tree, {"aws:ec2:DescribeInstances"}, mark=MARKER_TAG)
+    return linked, findings
+
+
+def test_an_upgraded_machine_still_listed_as_terminated_asks_nothing(
+    made: Made, catalogue: dict[str, dict[str, Any]]
+) -> None:
+    # The old generation, marked and named in the record's history, is not in the take,
+    # so nothing proposes it; the current one is joined by its record
+    _, found = _listed(
+        made, catalogue, _instances((OLD_GENERATION, "terminated"), (CURRENT, "running"))
+    )
+    linked, findings = _linked(found)
+    assert [r["identifier"] for r in linked] == [CURRENT]
+    assert str(linked[0]["record_ref"]).endswith("(made)")
+    assert findings == []
+
+
+def test_a_recorded_instance_terminated_outside_the_system_is_not_found_at_once(
+    made: Made, catalogue: dict[str, dict[str, Any]]
+) -> None:
+    _, found = _listed(made, catalogue, _instances((CURRENT, "terminated")))
+    _, findings = _linked(found)
+    assert [(f["value"], f["reason"], f["listed_by"]) for f in findings] == [
+        (CURRENT, "recorded-not-found", "aws:ec2:DescribeInstances")
+    ]
