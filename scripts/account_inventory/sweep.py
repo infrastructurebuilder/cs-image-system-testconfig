@@ -21,8 +21,8 @@ the place's sender, and gives one final outcome for each pair of call and region
 ``assemble`` then builds the take's resources (reading B): marks from the item, else
 joined from the Tagging API's answer by ARN (C4); the same ARN listed by two calls is
 one resource (reading J); ``belongs_to`` from ``parents.yaml``, every parent the
-items name (T141); ``bills`` from ``billing.yaml``, ``unknown`` for a kind with no
-entry.
+items name (T141), one the take did not see too when there are several (T151);
+``bills`` from ``billing.yaml``, ``unknown`` for a kind with no entry.
 """
 
 from __future__ import annotations
@@ -723,8 +723,11 @@ def assemble(
     for resource in out:
         by_kind.setdefault(str(resource["kind"]), {})[str(resource["identifier"])] = resource
     # every parent of a part (T141): a volume attached to two machines, or a snapshot
-    # behind two images, belongs to both, whatever order the cloud names them in
+    # behind two images, belongs to both, whatever order the cloud names them in. One
+    # that is named and was not seen is kept beside the others (T151), by the key it
+    # would have: dropped, the part would follow the parent that remains.
     belongs: dict[str, set[str]] = {}
+    unseen: dict[str, set[str]] = {}
     for line in parents:
         kind, parent_kind = str(line["kind"]), str(line["parent_kind"])
         named_by = line.get("named_by")
@@ -751,11 +754,16 @@ def assemble(
                     if child is not None:
                         belongs.setdefault(child["key"], set()).add(resource["key"])
             else:
-                for parent in found:
+                where = f"{resource['place']}/{resource['region']}/{parent_kind}"
+                for value, parent in zip(values, found, strict=True):
                     if parent is not None:
                         belongs.setdefault(resource["key"], set()).add(parent["key"])
+                    else:
+                        unseen.setdefault(resource["key"], set()).add(f"{where}/{value}")
     for resource in out:
-        above = sorted(belongs.get(resource["key"], ()))
+        seen = belongs.get(resource["key"], set())
+        every = seen | unseen.get(resource["key"], set())
+        above = sorted(every if len(every) > 1 else seen)
         if above:
             resource["belongs_to"] = above[0] if len(above) == 1 else above
         resource["other_digest"] = outcomes.digest(resource.get("other") or {})

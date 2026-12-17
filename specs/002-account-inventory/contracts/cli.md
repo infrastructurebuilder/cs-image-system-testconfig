@@ -138,6 +138,7 @@ the line of its entry in `decisions.yaml`.
 | 9 | `no recorded resource carries the mark this script computed` |
 | 9 | `a decision approves for teardown what nothing shows this configuration made: <ref>` |
 | 9 | `a decision approves for teardown what this configuration keeps: <ref>` |
+| 9 | `a decision approves for teardown a part of what stays: <ref>` |
 | 9 | `settings.<type>.accounts names an account the inventory does not read: line N` |
 | 9 | `settings.<type>.accounts names a region the account does not have: <regions>` |
 | 9 | `settings.<type>.accounts leaves out a declared region: <regions>` |
@@ -162,9 +163,21 @@ another's resource on that list.
 It is refused as well, by its own sentence, while such a decision
 names something this configuration keeps: its foundation, or what its
 declarations name and do not create (rules 1 and 3; the operator's
-answer of 2026-12-17 to T144). That this configuration made it, or
-that it carries the mark, does not help: those two classes are never
-on the list (FR-009, FR-016).
+answer of 2026-12-17 to T144), or what an entry of `shared.yaml` names
+(T150). That this configuration made it, or that it carries the mark,
+does not help: those two classes are never on the list (FR-009,
+FR-016).
+
+The third sentence is for a part of several resources that this
+configuration did make (its mark or a record shows it), when all of
+them are classified and one is not on the list: removing the part
+would take it from the one that stays (T151). Two edits answer it:
+write the part `teardown: not approved`, or approve the other
+resource, if this configuration made it. While one of those resources
+is itself unclassified, or was not seen by the take, nothing is
+refused: the part is unclassified with it, so that the question is
+asked. An approved part that nothing but its parent shows was made
+waits for an unclassified parent in the same way.
 
 ### What every subcommand refuses first
 
@@ -399,12 +412,13 @@ is typed out, so that accepting is never a slip of the hand; it must
 be the latest take.
 
 **Refused** (exit 6) while the take is unsettled, any resource is
-unclassified, or any changed resource is unconfirmed; the refusal
-says how many. A changed resource that was "not this configuration's"
-and still is needs no confirmation (FR-015 as amended on 2026-12-16).
-It applies the rules once more before it freezes anything, so an
-approval for teardown that nothing supports, or of something this
-configuration keeps, is refused here too (exit 9).
+unclassified, or any changed resource is unconfirmed; the refusal says
+how many. A changed resource that was "not this configuration's" and
+still is needs no confirmation (FR-015 as amended on 2026-12-16); one
+the operator approved for teardown does (T155). It applies the rules
+once more before it freezes anything, so an approval for teardown that
+nothing supports, or of something this configuration or the operator
+keeps, or of a part of what stays, is refused here too (exit 9).
 
 **Writes**: `classified/<take-id>/` (the frozen classification and
 copies of `decisions.yaml` and `shared.yaml` as they stood), one line
@@ -413,14 +427,27 @@ take's `urgent.json` again, judged beside the classes just frozen
 (T145). The inventory it replaces is left exactly as it was.
 
 **Prints**: the seven lines, now with `differences: 0`; `urgent: N`;
-`regions: restricted` when the take was restricted.
+`regions: restricted` when the take was restricted; `stale: …` when
+an entry of the operator's files matches nothing, and so took no
+effect (T153).
 
 **A decision written after an acceptance** changes nothing in the
 classified inventory, nor in the list drawn from it, until the next
 take is accepted. The take that already is the classified inventory
 is accepted again by writing nothing (exit 0). So an approval that is
 withdrawn, or a new entry of `shared.yaml`, takes a resource off the
-list only through a new take, classified and accepted.
+list only through a new take, classified and accepted. `classify` on
+the accepted take judges its urgent findings beside the frozen
+classes: a decision written since silences none of them by moving the
+resource's class (T156).
+
+**To withdraw an approval**, change its entry to `teardown: not
+approved`, or give the resource another class: it stays placed and
+asks nothing. Deleting the entry withdraws it as well, and the
+resource then asks again at the next take (T149). An entry of
+`shared.yaml` about an approved resource does not withdraw the
+approval by itself: the approval is refused until it is changed or
+removed (T150).
 
 ## `check`
 
@@ -511,9 +538,9 @@ it (FR-009 as amended on 2026-12-16, the operator: "We only control
 what we create"; SC-007): a record of this configuration, or, for an
 approved resource without one, this configuration's own mark or a
 listed resource it is a part of; a part of several is on it only when
-every one of them is. Each row carries that evidence. Making the list
-deletes nothing: specification 001 reads it, and deletes only on the
-operator's word.
+every one of them is, whatever else shows that it was made (T151).
+Each row carries that evidence. Making the list deletes nothing:
+specification 001 reads it, and deletes only on the operator's word.
 
 **Refused** (exit 1, with the check's reasons) unless `check` would
 pass: a list drawn from a stale inventory is a guess.

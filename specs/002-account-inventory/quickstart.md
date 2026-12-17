@@ -424,23 +424,27 @@ their reason in its `findings.json`, and the lines are in its
   listed in the take and asks nothing.
 - **each resource the rules could only propose**, with the proposal
   and the evidence. **YOUR DECISION**, one resource at a time: its
-  class, and for "this configuration's, unrecorded" whether
-  `teardown` is `approved`. `approved` puts the resource on the list
-  of what specification 001's reset would delete, and the script
-  refuses it (`refused: a decision approves for teardown what
-  nothing shows this configuration made`) unless the resource
-  carries this configuration's own mark or is a part of a resource
-  already on that list: only what this configuration made can be on
-  it (FR-009). **Default: `not approved`**; nothing unrecorded is
-  removed by specification 001 without your word, and neither answer
-  deletes anything here.
+  class, and for "this configuration's, unrecorded" whether `teardown`
+  is `approved`. `approved` puts the resource on the list of what
+  specification 001's reset would delete, and the script refuses it
+  (`refused: a decision approves for teardown what nothing shows this
+  configuration made`) unless the resource carries this
+  configuration's own mark or is a part of a resource already on that
+  list: only what this configuration made can be on it (FR-009). It
+  refuses as well what the configuration or `shared.yaml` keeps, and a
+  part of something that stays. To take an approval back later, change
+  it to `not approved`. **Default: `not approved`**; nothing
+  unrecorded is removed by specification 001 without your word, and
+  neither answer deletes anything here.
 - **each urgent finding that asks.** **YOUR DECISION**: `decision:
   noted`, with what you did or whom you told. There is no default:
   read each one. A finding on a resource that is "not this
   configuration's" is kept in `urgent.json` and is not here: it is
   another's to mend.
 - **shared things the configuration does not name**: add them to
-  `shared.yaml`.
+  `shared.yaml`. After box 15, a line `stale: … shared entries` with
+  a number above 0 says that an entry matched nothing: mend its `id`
+  or its `kind` and `name`.
 
 Copy each entry you decide into
 `_private/account-inventory/decisions.yaml`, fill in its `why`, and
@@ -567,7 +571,9 @@ resource; confirm each changed one, or place it again; decide each
 new unread call and urgent finding that asks. A changed resource
 that was "not this configuration's" and still is needs no
 confirmation and is not in the file (FR-015 as amended on
-2026-12-16; the counted line of decision D6 is retired). A take made
+2026-12-16; the counted line of decision D6 is retired). One you
+approved for teardown is in it: confirm it, or change its approval to
+`not approved`. A take made
 with different lists of regions from the accepted one is compared
 over the regions both read; the comparison names the others.
 

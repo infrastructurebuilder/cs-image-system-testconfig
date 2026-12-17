@@ -31,6 +31,12 @@ configuration made the resource (FR-009).
 Since the converge run of 2026-12-16 (T138, T141, T142, T144): a re-take carries a
 class over only while what gave it still stands, a part follows every parent it has,
 and what this configuration keeps cannot be approved for teardown.
+
+Since that of 2026-12-17 (T149 to T155): an approval lasts as long as its entry; what
+the operator's list of shared things names cannot be approved; a part of several is on
+the teardown list only with every one of them, whatever shows that it was made; what
+nothing named is judged again in each take; and an approved resource that changed waits
+for its ``confirm``.
 """
 
 from __future__ import annotations
@@ -39,7 +45,7 @@ import functools
 import json
 import os
 import re
-from collections.abc import Collection, Iterator
+from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -79,6 +85,8 @@ RECORD_ONLY = "record-only"
 ASKING_CALLS = Path(__file__).resolve().parent / "data" / "asking-calls.yaml"
 NOT_MADE = "a decision approves for teardown what nothing shows this configuration made: {ref}"
 KEEPS = "a decision approves for teardown what this configuration keeps: {ref}"
+PART_STAYS = "a decision approves for teardown a part of what stays: {ref}"
+BACK_IN_SIGHT = "what it is a part of was seen again"
 URGENT_RULES = ("open-to-the-world", "billing-no-owner")
 
 # A ref is the one thing a refusal repeats from the store (contracts/cli.md): a short
@@ -787,11 +795,7 @@ class Result:
     def to_decide(self) -> list[dict[str, Any]]:
         """The classifications that await the operator: every one not settled, but
         a part that only waits for its parent."""
-        return [
-            row
-            for row in self.classes
-            if row["status"] != SETTLED and not (row["rule"] == 6 and row["follows"])
-        ]
+        return [row for row in self.classes if row["status"] != SETTLED and not row["follows"]]
 
 
 def _row(
@@ -865,10 +869,10 @@ def _mark_state(resource: dict[str, Any], mark: str) -> str | None:
 
 def shared_match(resource: dict[str, Any], shared: Shared) -> Entry | None:
     """The first entry of the operator's list that names the resource: exactly, by
-    identifier, or by kind and name (FR-014)."""
+    identifier in any of its forms (T153), or by kind and name (FR-014)."""
     for entry in shared.shared:
         match = entry.get("match") or {}
-        if "id" in match and match["id"] == resource.get("identifier"):
+        if "id" in match and records.is_written_as(str(match["id"]), resource):
             return entry
         if (
             "kind" in match
@@ -906,11 +910,12 @@ def _foundation(resource: dict[str, Any], view: TakeView) -> dict[str, Any] | No
     return None
 
 
-def _keeps(resource: dict[str, Any], view: TakeView) -> bool:
-    """Whether rule 1 or rule 3 settles the resource: this configuration's foundation,
-    or what its declarations name and do not create. Neither is ever on the teardown
-    list, whatever a decision says (FR-009, FR-016; T144)."""
-    if _foundation(resource, view) is not None:
+def _keeps(resource: dict[str, Any], view: TakeView, shared: Shared) -> bool:
+    """Whether the operator's own list names the resource (T150), or rule 1 or rule 3
+    settles it: this configuration's foundation, or what its declarations name and do
+    not create. None of these is ever on the teardown list, whatever a decision says
+    (FR-009, FR-016; T144)."""
+    if shared_match(resource, shared) is not None or _foundation(resource, view) is not None:
         return True
     if _made(resource):
         return _made_by_the_bootstrap(resource)
@@ -1100,12 +1105,17 @@ def _rule_seven(resource: dict[str, Any], made_kinds: set[str]) -> dict[str, Any
     return _row(str(resource["key"]), cls=NOT_OURS, status=SETTLED, rule=7, evidence=evidence)
 
 
+def _belongs_to(resource: dict[str, Any]) -> list[str]:
+    """Every parent a resource names, whether the take saw it or not (T151)."""
+    belongs = resource.get("belongs_to")
+    found = [belongs] if isinstance(belongs, str) else list(belongs or [])
+    return [str(p) for p in found if str(p) != resource["key"]]
+
+
 def _parents(resource: dict[str, Any], keys: Collection[str]) -> list[str]:
     """The keys of the take's resources this one belongs to. ``keys`` is looked up,
     never copied: it is the take's whole set of keys (T104)."""
-    belongs = resource.get("belongs_to")
-    found = [belongs] if isinstance(belongs, str) else list(belongs or [])
-    return [str(p) for p in found if str(p) in keys and str(p) != resource["key"]]
+    return [p for p in _belongs_to(resource) if p in keys]
 
 
 @dataclass(frozen=True)
@@ -1142,10 +1152,10 @@ def read_classified(store_dir: Path | str) -> Classified | None:
 class _Carry:
     """What a re-take takes over from the classified inventory (FR-015; research R9
     "The acceptance flow"): an unchanged resource keeps its class and evidence; a
-    changed one has the class the rules now give it, held as unconfirmed until a
-    ``confirm`` decision names it and the take, unless it was and stays "not this
-    configuration's". ``_classify_all`` carries a class only while it stands (T138,
-    T142)."""
+    changed one has the class the rules now give it, or the operator's approval (T155),
+    held as unconfirmed until a ``confirm`` decision names it and the take, unless it
+    was and stays "not this configuration's". ``_classify_all`` carries a class only
+    while it stands (T138, T142, T149, T154)."""
 
     def __init__(self, view: TakeView, classified: Classified | None, decisions: Decisions) -> None:
         self.take = classified.take if classified is not None else None
@@ -1177,8 +1187,12 @@ class _Carry:
         return {**row, "carried_from": self.take, "follows": False}
 
     def hold(self, key: str, row: dict[str, Any]) -> dict[str, Any]:
-        """A changed resource's row by the rules, held unless confirmed."""
-        if key not in self.was or row["status"] != SETTLED or row["rule"] == RULE_DECISION:
+        """A changed resource's row, held unless confirmed: by the rules, or by a
+        ``place`` that puts it on the teardown list (T155). Any other ``place`` is the
+        operator's own word already."""
+        if key not in self.was or row["status"] != SETTLED:
+            return row
+        if row["rule"] == RULE_DECISION and not _on_the_list(row):
             return row
         single = self.singles.get(key)
         if single is not None:
@@ -1195,6 +1209,7 @@ class _Carry:
             rule=row["rule"],
             evidence=row["evidence"],
             proposed=row["class"],
+            teardown=row["teardown"],
         )
 
     def stale(self, decisions: Decisions) -> list[str]:
@@ -1208,11 +1223,13 @@ def _classify_all(
     view: TakeView, shared: Shared, places: dict[str, Entry], mark: str, carry: _Carry
 ) -> list[dict[str, Any]]:
     """One row for each resource. An unchanged resource keeps the classified
-    inventory's row (FR-015) but for four cases, in which the rules run again: the
+    inventory's row (FR-015) but for six cases, in which the rules run again: the
     operator placed it; an entry of ``shared.yaml`` names it (T142); it is a part, which
-    follows its parents as they are now (T138); or the row puts it on the teardown
-    list and what shows this configuration made it no longer holds, or this
-    configuration keeps it (FR-009)."""
+    follows its parents as they are now, unless something names it (T138); nothing named
+    it when it was accepted, and something may now (T154); an approval put it on the
+    teardown list and its entry is gone (T149); or the row puts it on that list and what
+    shows this configuration made it no longer holds, or this configuration keeps it
+    (FR-009)."""
     made_kinds = _made_kinds(view)
     by_key = {str(r["key"]): r for r in view.resources}
     done: dict[str, dict[str, Any]] = {}
@@ -1229,18 +1246,21 @@ def _classify_all(
             ]
 
         def stands(row: dict[str, Any]) -> bool:
+            if row["rule"] == 7:
+                return False  # T154: judged again, and carried when nothing names it yet
+            if row["class"] == NOT_OURS:
+                return not _keeps(resource, view, shared)  # placed so, and declared since
             if not _on_the_list(row):
                 return True
-            if _keeps(resource, view):
-                return False
-            above = parents()
-            shown = {p for p, parent in above if _on_the_list(parent)}
-            return _made_evidence(resource, mark, [p for p, _ in above], shown) is not None
+            if row["rule"] == RULE_DECISION or _keeps(resource, view, shared):
+                return False  # T149: no entry of `places` names it any more
+            shown = {p for p, parent in parents() if _on_the_list(parent)}
+            return _made_evidence(resource, mark, _belongs_to(resource), shown) is not None
 
         was = None if key in places else carry.carried(key)
         got: dict[str, Any] | None = None
         if was is not None and shared_match(resource, shared) is None:
-            if was["rule"] == 6:
+            if was["rule"] == 6 and not _keeps(resource, view, shared):
                 got = _rule_six(key, parents())
             elif stands(was):
                 got = was
@@ -1248,8 +1268,18 @@ def _classify_all(
             got = _base(resource, view, shared, places, mark) or _rule_six(key, parents())
         if got is None:
             got = _rule_seven(resource, made_kinds)
-        if was is not None and all(got[name] == was[name] for name in _CLASSIFICATION):
+        got = _with_every_parent(resource, got, parents, by_key, mark)
+        if was is not None and (
+            got["rule"] == was["rule"] == 7
+            or all(got[name] == was[name] for name in _CLASSIFICATION)
+        ):
             got = was  # the same again: carried over, as FR-015 says
+        elif was is not None and (
+            (was["rule"], got["rule"]) == (6, 7) or (was["rule"] == 7 and _on_the_list(got))
+        ):
+            # several parents, and none of them seen, or seen again: it neither becomes
+            # somebody else's nor comes back onto the list without a word (T151)
+            carry.was[key] = was["class"]
         got = carry.hold(key, got)
         done[key] = got
         return got
@@ -1285,6 +1315,52 @@ def _rule_six(key: str, parents: list[tuple[str, dict[str, Any]]]) -> dict[str, 
         return _row(key, cls=None, status=NONE, rule=6, evidence=evidence)
     ((cls, teardown),) = fates
     return _row(key, cls=cls, status=SETTLED, rule=6, evidence=evidence, teardown=teardown)
+
+
+def _with_every_parent(
+    resource: dict[str, Any],
+    row: dict[str, Any],
+    parents: Callable[[], list[tuple[str, dict[str, Any]]]],
+    keys: Collection[str],
+    mark: str,
+) -> dict[str, Any]:
+    """FR-009, "A part of several resources is on it only when every one of them is"
+    (T151): a row that would put such a part on the teardown list while one of its
+    parents is not on it, or was not seen by the take, places nothing. The part waits
+    while such a parent waits; else the operator places it.
+
+    An approval waits only for a parent that is not settled or was not seen; so does
+    the approval of a part that nothing but its one parent shows was made. Refusing it
+    then would hide the question the parent asks. Once every parent is settled,
+    ``_check_made`` judges it."""
+    named = _belongs_to(resource)
+    if not named or not _on_the_list(row):
+        return row
+    approved = row["rule"] == RULE_DECISION
+    several = len(named) > 1
+    if not several and not (approved and _made_evidence(resource, mark, [], ()) is None):
+        return row
+    above = dict(parents())
+    off = [p for p in named if not _on_the_list(above.get(p))]
+    waiting = {p for p in off if p in above and above[p]["status"] != SETTLED}
+    unseen = {p for p in off if several and p not in keys}
+    if not off or (approved and not waiting and not unseen):
+        return row
+
+    def said(parent: str) -> str:
+        if parent in unseen:
+            return f"part of {parent}, which the take did not see"
+        cls = above[parent]["class"] if parent in above else None
+        return f"part of {parent}, which is {cls or UNCLASSIFIED}"
+
+    return _row(
+        str(resource["key"]),
+        cls=None,
+        status=NONE,
+        rule=row["rule"],
+        evidence=" ; ".join([row["evidence"], *map(said, off)]),
+        follows=waiting == set(off),
+    )
 
 
 def _covers_call(entry: Entry, line: dict[str, Any]) -> bool:
@@ -1359,13 +1435,21 @@ def _apply_unread(view: TakeView, decisions: Decisions, stale: list[str]) -> lis
     ]
 
 
+def _listed(cls: Any, teardown: Any) -> bool:
+    """Whether a class, with what the operator said of it, is one the teardown list
+    holds (FR-009)."""
+    return cls == RECORDED or (cls == UNRECORDED and teardown == TEARDOWN_VALUES[0])
+
+
 def _on_the_list(row: dict[str, Any] | None) -> bool:
     """Whether a classification puts its resource on the teardown list (FR-009)."""
-    if row is None or row["status"] != SETTLED:
-        return False
-    return row["class"] == RECORDED or (
-        row["class"] == UNRECORDED and row["teardown"] == TEARDOWN_VALUES[0]
-    )
+    return row is not None and row["status"] == SETTLED and _listed(row["class"], row["teardown"])
+
+
+def _held_from_the_list(row: dict[str, Any]) -> bool:
+    """Whether a changed resource's classification would put it on the teardown list
+    once the operator confirms it (T155)."""
+    return row["status"] == UNCONFIRMED and _listed(row["proposed_class"], row["teardown"])
 
 
 def _made_evidence(
@@ -1373,9 +1457,12 @@ def _made_evidence(
 ) -> str | None:
     """What shows that this configuration made a resource (FR-009): a record that
     says so, this configuration's own mark, or its being a part of a resource that
-    is on the teardown list and is shown to have been made. A part of several is
-    shown only when every one of them is (T141): removing it would take a part from
-    the one that stays."""
+    is on the teardown list and is shown to have been made. A part of several needs
+    every one of them there, whatever else shows that it was made (T141, T151):
+    removing it would take a part from the one that stays. ``parents`` holds every
+    one it names, those the take did not see among them."""
+    if len(parents) > 1 and not all(parent in shown for parent in parents):
+        return None
     if _made(resource):
         return _record_evidence(str(resource["record_ref"]))
     if _mark_state(resource, mark) == "ours":
@@ -1386,21 +1473,29 @@ def _made_evidence(
 
 
 def _check_made(
-    view: TakeView, places: dict[str, Entry], classes: list[dict[str, Any]], mark: str
+    view: TakeView,
+    shared: Shared,
+    places: dict[str, Entry],
+    classes: list[dict[str, Any]],
+    mark: str,
 ) -> None:
     """FR-009, SC-007; the operator, 2026-12-16: "We only control what we create." A
     ``place`` that puts a resource on the teardown list (as recorded, or as
     unrecorded and approved) is refused unless something shows this configuration
     made the resource; what shows it is added to the row's evidence. It is refused as
-    well for what this configuration keeps, made by it or not (T144)."""
+    well for what this configuration keeps or the operator's list names, made by it or
+    not (T144, T150), and for a part of something that stays (T151). A resource that
+    changed and waits for its ``confirm`` is checked all the same: the refusal comes
+    first (T155). A part that waits for its parent is judged once the parent is."""
     rows = {str(row["resource"]): row for row in classes}
     by_key = {str(r["key"]): r for r in view.resources}
-    decided = [key for key in places if _on_the_list(rows[key])]
+    would = {k for k, row in rows.items() if _on_the_list(row) or _held_from_the_list(row)}
+    decided = [key for key in places if key in would]
     for key in decided:
-        if _keeps(by_key[key], view):
+        if _keeps(by_key[key], view, shared):
             raise Refusal(OPERATOR_EXIT, KEEPS.format(ref=places[key].ref))
     # on the list by a rule, not by a decision: a record, or a part of such a one
-    shown = {key for key, row in rows.items() if _on_the_list(row) and key not in places}
+    shown = {key for key in would if key not in places and _on_the_list(rows[key])}
     found: dict[str, str] = {}
     moved = True
     while moved:
@@ -1409,14 +1504,17 @@ def _check_made(
             if key in found:
                 continue
             resource = by_key[key]
-            made = _made_evidence(resource, mark, _parents(resource, by_key), shown)
+            made = _made_evidence(resource, mark, _belongs_to(resource), shown)
             if made is not None:
                 found[key] = made
                 shown.add(key)
                 moved = True
     for key in decided:
         if key not in found:
-            raise Refusal(OPERATOR_EXIT, NOT_MADE.format(ref=places[key].ref))
+            # with no parent asked about, a record or a mark of its own still shows it
+            alone = _made_evidence(by_key[key], mark, [], shown)
+            sentence = NOT_MADE if alone is None else PART_STAYS
+            raise Refusal(OPERATOR_EXIT, sentence.format(ref=places[key].ref))
         rows[key]["evidence"] = f"{rows[key]['evidence']} ; made: {found[key]}"
 
 
@@ -1431,7 +1529,8 @@ def apply_rules(
     """The seven rules and the operator's two files over one take, beside the
     classified inventory when one is given (and is another take). Makes no call.
     Refuses (exit 9) when the mark check fails, or when a decision approves for
-    teardown what nothing shows this configuration made, or what it keeps."""
+    teardown what nothing shows this configuration made, what it or the operator's
+    list keeps, or a part of something that stays."""
     _check_mark(view, mark)
     keys = {str(r["key"]) for r in view.resources}
     stale_decisions: list[str] = []
@@ -1454,7 +1553,7 @@ def apply_rules(
         classified = None  # the classified inventory itself carries nothing over
     carry = _Carry(view, classified, decisions)
     classes = _classify_all(view, shared, places, mark, carry)
-    _check_made(view, places, classes, mark)
+    _check_made(view, shared, places, classes, mark)
     stale_decisions += carry.stale(decisions)
     stale_shared = [
         entry.ref
@@ -1576,6 +1675,14 @@ def to_decide(result: Result, urgent: list[dict[str, Any]], on: date) -> tuple[s
     for row in result.to_decide():
         if row["status"] == UNCONFIRMED:
             changed = ", ".join(result.changed.get(str(row["resource"]), []))
+            if not changed:  # T151: nothing of its own changed, but what it is a part of
+                gone = row["proposed_class"] == NOT_OURS
+                changed = "nothing it is a part of was seen" if gone else BACK_IN_SIGHT
+            says = (
+                f"your entry says: {row['proposed_class']}, teardown {row['teardown']}"
+                if row["rule"] == RULE_DECISION
+                else f"the rules now say: {row['proposed_class']}"
+            )
             confirm.append(
                 (
                     {
@@ -1587,7 +1694,7 @@ def to_decide(result: Result, urgent: list[dict[str, Any]], on: date) -> tuple[s
                     },
                     [
                         f"changed: {changed}",
-                        f"the rules now say: {row['proposed_class']}",
+                        says,
                         f"evidence: {row['evidence']}",
                     ],
                 )
@@ -1604,6 +1711,8 @@ def to_decide(result: Result, urgent: list[dict[str, Any]], on: date) -> tuple[s
         facts = by_key.get(str(row["resource"]), {})
         notes = [f"evidence: {row['evidence']}"]
         notes.append(f"creator: {facts.get('creator')}; created: {facts.get('created')}")
+        if row["rule"] == RULE_DECISION:
+            notes.append("your own entry about it waits: change that one, and copy nothing")
         place.append((entry, notes))
     noted: list[tuple[dict[str, Any], list[str]]] = []
     for finding in urgent:

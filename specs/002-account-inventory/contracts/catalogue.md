@@ -285,7 +285,10 @@ so no rule of a recorded or "shared, kept" group took its group's
 class (FR-003; mended on 2026-12-16).
 
 A resource the tables give several parents keeps every one (T141;
-data model, `belongs_to`).
+data model, `belongs_to`). Of several, one that is named and that the
+take did not see is kept too, by the key it would have (T151); an
+only parent that was not seen is no parent, and the resource is
+judged on its own evidence.
 
 ## An entry of `asking-calls.yaml`
 

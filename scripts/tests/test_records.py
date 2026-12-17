@@ -698,6 +698,77 @@ def test_a_name_that_is_the_only_one_of_its_kind_needs_no_mark(
     assert thing["record_ref"].endswith("(made)")
 
 
+@pytest.mark.parametrize("file", ["meta-state/storage.yaml", "meta-state/storage-state.yaml"])
+@pytest.mark.parametrize(
+    ("place", "kind", "identifier"),
+    [
+        (AWS, "aws:s3:ListBuckets:Buckets", "arn:aws:s3:::scratch"),
+        (GCP, "gcp:storage.v1:storage.buckets.list:items", "scratch"),
+    ],
+    ids=["AWS", "Google"],
+)
+def test_a_storages_key_is_never_a_buckets_identity(
+    two: list[places.Place], file: str, place: str, kind: str, identifier: str
+) -> None:
+    # T152: the key is a name this configuration gives, not the bucket's own: another
+    # team's bucket of that name is the operator's to place
+    theirs = resource(place, "global", kind, identifier, name="scratch")
+    found = _meta(two, file, "storages.scratch", "scratch", place)
+    _, record_only, findings = records.link([theirs], found, {kind.rsplit(":", 1)[0]}, mark=MARK)
+    assert theirs["record_ref"] == f"{file} storages.scratch (named)"
+    assert [r["identifier"] for r in record_only] == ["scratch"] and findings == []
+    ours = resource(place, "global", kind, identifier, name="scratch", marks=OURS)
+    _, record_only, _ = records.link([ours], found, set(), mark=MARK)
+    assert ours["record_ref"] == f"{file} storages.scratch (made)" and record_only == []
+
+
+GROUP_ARN = f"arn:aws:ec2:us-east-2:{AWS[4:]}:security-group/sg-0123456789abcdef0"
+GROUP_KIND = "aws:ec2:DescribeSecurityGroups:SecurityGroups"
+INSTANCE_ARN = f"arn:aws:ec2:us-east-2:{AWS[4:]}:instance/i-0123456789abcdef0"
+
+
+@pytest.mark.parametrize(
+    ("written", "place", "region", "kind", "identifier", "same"),
+    [
+        # T153: an id AWS gives once, beside the ARN the take holds, and the other way
+        ("sg-0123456789abcdef0", AWS, "us-east-2", GROUP_KIND, GROUP_ARN, True),
+        (GROUP_ARN, AWS, "us-east-2", GROUP_KIND, GROUP_ARN, True),
+        (INSTANCE_ARN, AWS, "us-east-2", "aws:ec2:DescribeInstances:Instances",
+         "i-0123456789abcdef0", True),
+        ("example-bucket", AWS, "global", "aws:s3:ListBuckets:Buckets",
+         "arn:aws:s3:::example-bucket", True),
+        ("arn:aws:s3:::example-bucket", AWS, "global", "aws:s3:ListBuckets:Buckets",
+         "example-bucket", True),
+        (f"arn:aws:sns:us-east-2:{AWS[4:]}:example-bucket", AWS, "global",
+         "aws:s3:ListBuckets:Buckets", "example-bucket", False),
+        ("arn:aws:s3:::example-bucket", AWS, "global", "aws:iam:ListRoles:Roles",
+         "example-bucket", False),
+        ("reader@example.invalid", GCP, "global",
+         "gcp:iam.v1:iam.projects.serviceAccounts.list:accounts",
+         f"projects/{GCP[4:]}/serviceAccounts/reader@example.invalid", True),
+        (f"projects/{GCP[4:]}/global/images/example", GCP, "global",
+         "gcp:compute.v1:compute.images.list:items", f"{COMPUTE}/global/images/example", True),
+        ("arn:aws:ec2:us-east-2::image/ami-0123456789abcdef0", AWS, "us-east-2",
+         "aws:ec2:DescribeImages:Images", "ami-0123456789abcdef0", True),
+        # another region's or account's ARN is another thing's
+        (INSTANCE_ARN.replace("us-east-2", "us-west-1"), AWS, "us-east-2",
+         "aws:ec2:DescribeInstances:Instances", "i-0123456789abcdef0", False),
+        (INSTANCE_ARN.replace(AWS[4:], "0" * 12), AWS, "us-east-2",
+         "aws:ec2:DescribeInstances:Instances", "i-0123456789abcdef0", False),
+        # a bare name is no identifier: it goes with its kind (FR-014)
+        ("example", AWS, "global", "aws:iam:ListRoles:Roles",
+         f"arn:aws:iam::{AWS[4:]}:role/example", False),
+        ("example", GCP, "global", "gcp:compute.v1:compute.images.list:items",
+         f"{COMPUTE}/global/images/example", False),
+    ],
+)  # fmt: skip
+def test_the_forms_an_identifier_is_written_in(
+    written: str, place: str, region: str, kind: str, identifier: str, same: bool
+) -> None:
+    thing = resource(place, region, kind, identifier, name="example")
+    assert records.is_written_as(written, thing) is same
+
+
 def test_a_path_names_only_a_resource_of_a_kind_its_field_names(
     two: list[places.Place],
 ) -> None:
