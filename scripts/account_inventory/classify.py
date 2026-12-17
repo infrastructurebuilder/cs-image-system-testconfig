@@ -27,6 +27,10 @@ when ``asks`` says so (``data/asking-calls.yaml``; FR-004), the counted forms of
 ``unread`` and ``confirm`` are retired, what the bootstrap root's state file makes is
 foundation (FR-016), and an approval for teardown needs evidence that this
 configuration made the resource (FR-009).
+
+Since the converge run of 2026-12-16 (T138, T141, T142, T144): a re-take carries a
+class over only while what gave it still stands, a part follows every parent it has,
+and what this configuration keeps cannot be approved for teardown.
 """
 
 from __future__ import annotations
@@ -44,6 +48,7 @@ from typing import Any
 import yaml
 from yaml.constructor import SafeConstructor
 from yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
+from yaml.reader import ReaderError
 
 from account_inventory import records
 from account_inventory.compare import compare_resources
@@ -73,6 +78,7 @@ RESOURCE_REASONS = frozenset({"record-only", "recorded-not-found", "state-file-u
 RECORD_ONLY = "record-only"
 ASKING_CALLS = Path(__file__).resolve().parent / "data" / "asking-calls.yaml"
 NOT_MADE = "a decision approves for teardown what nothing shows this configuration made: {ref}"
+KEEPS = "a decision approves for teardown what this configuration keeps: {ref}"
 URGENT_RULES = ("open-to-the-world", "billing-no-owner")
 
 # A ref is the one thing a refusal repeats from the store (contracts/cli.md): a short
@@ -193,10 +199,18 @@ def _line(node: Node) -> int:
 
 
 def _compose(path: Path) -> Node | None:
-    """The file's single YAML document as nodes; opened for reading alone."""
-    with open(path, encoding="utf-8") as handle:
-        text = handle.read()
-    loader = yaml.SafeLoader(text)
+    """The file's single YAML document as nodes; opened for reading alone. A byte that
+    is not UTF-8 and a character YAML does not allow (a NUL) are faults at their line."""
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise _Fault(raw.count(b"\n", 0, exc.start) + 1) from exc
+    try:
+        loader = yaml.SafeLoader(text)
+    except ReaderError as exc:
+        raise _Fault(text.count("\n", 0, exc.position) + 1) from exc
     try:
         return loader.get_single_node()
     except yaml.MarkedYAMLError as exc:
@@ -208,9 +222,18 @@ def _compose(path: Path) -> Node | None:
         loader.dispose()
 
 
+# What PyYAML raises for a scalar its tag cannot take: an impossible date, ``!!int x``
+# (ValueError), ``!!bool x`` (a LookupError), ``!!timestamp soon`` (AttributeError).
+_NO_VALUE = (yaml.YAMLError, ValueError, LookupError, AttributeError, TypeError, ArithmeticError)
+
+
 def _value(node: Node) -> Any:
-    """A node's value, as YAML's safe loader gives it."""
-    return SafeConstructor().construct_object(node, deep=True)
+    """A node's value, as YAML's safe loader gives it; one it cannot give is a fault at
+    the node's line (T146)."""
+    try:
+        return SafeConstructor().construct_object(node, deep=True)
+    except _NO_VALUE as exc:
+        raise _Fault(_line(node)) from exc
 
 
 def _mapping(node: Node | None, line: int) -> list[tuple[str, Node, Node]]:
@@ -647,7 +670,7 @@ def _match(node: Node) -> dict[str, str]:
 # settles a resource gives its class and its one line of evidence. A mark or a name
 # only proposes; what the evidence cannot settle is never placed.
 
-MARK_TAG = "csis_config"
+MARK_TAG = records.MARK_TAG
 MARK_REFUSED = "no recorded resource carries the mark this script computed"
 NOT_READABLE = "not readable"
 SETTLED, PROPOSED, UNCONFIRMED, NONE = "settled", "proposed", "unconfirmed", "none"
@@ -798,7 +821,7 @@ def _row(
 def _record_evidence(record_ref: str) -> str:
     """``record: …`` for a record: a file of ``meta-state/`` and its field, the
     bootstrap root's ``backend`` block, or a state file's workspace and address."""
-    ref = re.sub(r" \((made|used)\)$", "", record_ref)
+    ref = re.sub(r" \((made|used|named)\)$", "", record_ref)
     if ref.startswith("state file "):
         head, _, address = ref.removeprefix("state file ").rpartition(" ")
         found = _WORKSPACE.search(head)
@@ -881,6 +904,17 @@ def _foundation(resource: dict[str, Any], view: TakeView) -> dict[str, Any] | No
         if _names(line, resource):
             return line
     return None
+
+
+def _keeps(resource: dict[str, Any], view: TakeView) -> bool:
+    """Whether rule 1 or rule 3 settles the resource: this configuration's foundation,
+    or what its declarations name and do not create. Neither is ever on the teardown
+    list, whatever a decision says (FR-009, FR-016; T144)."""
+    if _foundation(resource, view) is not None:
+        return True
+    if _made(resource):
+        return _made_by_the_bootstrap(resource)
+    return declared(resource, view) is not None
 
 
 def _name(resource: dict[str, Any], view: TakeView) -> dict[str, Any] | None:
@@ -1045,6 +1079,17 @@ def _base(
             proposed=UNRECORDED,
             evidence=f"name: equals {name['what']} {name['name']}",
         )
+    if records.is_named(resource):
+        # a record gives this name and not this resource (T139)
+        record = _record_evidence(str(resource["record_ref"])).removeprefix("record: ")
+        return _row(
+            key,
+            cls=None,
+            status=PROPOSED,
+            rule=5,
+            proposed=UNRECORDED,
+            evidence=f"name: equals the one in record {record}",
+        )
     return None
 
 
@@ -1099,7 +1144,8 @@ class _Carry:
     "The acceptance flow"): an unchanged resource keeps its class and evidence; a
     changed one has the class the rules now give it, held as unconfirmed until a
     ``confirm`` decision names it and the take, unless it was and stays "not this
-    configuration's"."""
+    configuration's". ``_classify_all`` carries a class only while it stands (T138,
+    T142)."""
 
     def __init__(self, view: TakeView, classified: Classified | None, decisions: Decisions) -> None:
         self.take = classified.take if classified is not None else None
@@ -1155,28 +1201,55 @@ class _Carry:
         return [entry.ref for entry in decisions.confirm if entry.ref not in self.used]
 
 
+_CLASSIFICATION = ("class", "status", "rule", "evidence", "teardown")
+
+
 def _classify_all(
     view: TakeView, shared: Shared, places: dict[str, Entry], mark: str, carry: _Carry
 ) -> list[dict[str, Any]]:
+    """One row for each resource. An unchanged resource keeps the classified
+    inventory's row (FR-015) but for four cases, in which the rules run again: the
+    operator placed it; an entry of ``shared.yaml`` names it (T142); it is a part, which
+    follows its parents as they are now (T138); or the row puts it on the teardown
+    list and what shows this configuration made it no longer holds, or this
+    configuration keeps it (FR-009)."""
     made_kinds = _made_kinds(view)
     by_key = {str(r["key"]): r for r in view.resources}
-    base = {
-        key: (None if key in places else carry.carried(key)) or _base(r, view, shared, places, mark)
-        for key, r in by_key.items()
-    }
     done: dict[str, dict[str, Any]] = {}
 
     def final(key: str, seen: frozenset[str]) -> dict[str, Any]:
         if key in done:
             return done[key]
         resource = by_key[key]
-        got = base[key]
-        if got is None:
+
+        def parents() -> list[tuple[str, dict[str, Any]]]:
             # by_key itself, not a copy of its keys for each resource (T104)
-            parents = [p for p in _parents(resource, by_key) if p not in seen]
-            got = _rule_six(key, [(p, final(p, seen | {key})) for p in parents])
-            if got is None:
-                got = _rule_seven(resource, made_kinds)
+            return [
+                (p, final(p, seen | {key})) for p in _parents(resource, by_key) if p not in seen
+            ]
+
+        def stands(row: dict[str, Any]) -> bool:
+            if not _on_the_list(row):
+                return True
+            if _keeps(resource, view):
+                return False
+            above = parents()
+            shown = {p for p, parent in above if _on_the_list(parent)}
+            return _made_evidence(resource, mark, [p for p, _ in above], shown) is not None
+
+        was = None if key in places else carry.carried(key)
+        got: dict[str, Any] | None = None
+        if was is not None and shared_match(resource, shared) is None:
+            if was["rule"] == 6:
+                got = _rule_six(key, parents())
+            elif stands(was):
+                got = was
+        if got is None:
+            got = _base(resource, view, shared, places, mark) or _rule_six(key, parents())
+        if got is None:
+            got = _rule_seven(resource, made_kinds)
+        if was is not None and all(got[name] == was[name] for name in _CLASSIFICATION):
+            got = was  # the same again: carried over, as FR-015 says
         got = carry.hold(key, got)
         done[key] = got
         return got
@@ -1185,8 +1258,9 @@ def _classify_all(
 
 
 def _rule_six(key: str, parents: list[tuple[str, dict[str, Any]]]) -> dict[str, Any] | None:
-    """A part takes its parent's class; parents of different classes, or a parent
-    not placed yet, leave it unplaced."""
+    """A part takes its parent's class; parents of different classes, parents of which
+    one is approved for teardown and another is not (T141), or a parent not placed
+    yet, leave it unplaced."""
     if not parents:
         return None
     if any(row["status"] != SETTLED for _, row in parents):
@@ -1202,19 +1276,15 @@ def _rule_six(key: str, parents: list[tuple[str, dict[str, Any]]]) -> dict[str, 
             proposed=proposed.pop() if len(proposed) == 1 else None,
             follows=True,
         )
-    classes = {row["class"] for _, row in parents}
-    if len(classes) > 1:
-        evidence = " ; ".join(f"part of {p}, which is {row['class']}" for p, row in parents)
+    evidence = " ; ".join(f"part of {p}, which is {row['class']}" for p, row in parents)
+    fates = {
+        (row["class"], row["teardown"] if row["class"] == UNRECORDED else None)
+        for _, row in parents
+    }
+    if len(fates) > 1:
         return _row(key, cls=None, status=NONE, rule=6, evidence=evidence)
-    parent, row = parents[0]
-    return _row(
-        key,
-        cls=row["class"],
-        status=SETTLED,
-        rule=6,
-        evidence=f"part of {parent}, which is {row['class']}",
-        teardown=row["teardown"] if row["class"] == UNRECORDED else None,
-    )
+    ((cls, teardown),) = fates
+    return _row(key, cls=cls, status=SETTLED, rule=6, evidence=evidence, teardown=teardown)
 
 
 def _covers_call(entry: Entry, line: dict[str, Any]) -> bool:
@@ -1303,14 +1373,15 @@ def _made_evidence(
 ) -> str | None:
     """What shows that this configuration made a resource (FR-009): a record that
     says so, this configuration's own mark, or its being a part of a resource that
-    is on the teardown list and is shown to have been made."""
+    is on the teardown list and is shown to have been made. A part of several is
+    shown only when every one of them is (T141): removing it would take a part from
+    the one that stays."""
     if _made(resource):
         return _record_evidence(str(resource["record_ref"]))
     if _mark_state(resource, mark) == "ours":
         return f"mark: {MARK_TAG} is this configuration's"
-    for parent in parents:
-        if parent in shown:
-            return f"part of {parent}, which is on the teardown list"
+    if parents and all(parent in shown for parent in parents):
+        return f"part of {parents[0]}, which is on the teardown list"
     return None
 
 
@@ -1320,10 +1391,14 @@ def _check_made(
     """FR-009, SC-007; the operator, 2026-12-16: "We only control what we create." A
     ``place`` that puts a resource on the teardown list (as recorded, or as
     unrecorded and approved) is refused unless something shows this configuration
-    made the resource; what shows it is added to the row's evidence."""
+    made the resource; what shows it is added to the row's evidence. It is refused as
+    well for what this configuration keeps, made by it or not (T144)."""
     rows = {str(row["resource"]): row for row in classes}
     by_key = {str(r["key"]): r for r in view.resources}
     decided = [key for key in places if _on_the_list(rows[key])]
+    for key in decided:
+        if _keeps(by_key[key], view):
+            raise Refusal(OPERATOR_EXIT, KEEPS.format(ref=places[key].ref))
     # on the list by a rule, not by a decision: a record, or a part of such a one
     shown = {key for key, row in rows.items() if _on_the_list(row) and key not in places}
     found: dict[str, str] = {}
@@ -1356,7 +1431,7 @@ def apply_rules(
     """The seven rules and the operator's two files over one take, beside the
     classified inventory when one is given (and is another take). Makes no call.
     Refuses (exit 9) when the mark check fails, or when a decision approves for
-    teardown what nothing shows this configuration made."""
+    teardown what nothing shows this configuration made, or what it keeps."""
     _check_mark(view, mark)
     keys = {str(r["key"]) for r in view.resources}
     stale_decisions: list[str] = []

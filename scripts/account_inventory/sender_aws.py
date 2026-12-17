@@ -225,6 +225,18 @@ def _name_of(item: Any, member: str, marks: Mapping[str, str] | None) -> str | N
     return None
 
 
+_CREDENTIAL = re.compile(r"\bCredential=([^/,\s]+)/")
+
+
+def _signed_with(request: Any) -> str | None:
+    """The access key a signed request names in its ``Authorization`` header: a sign-in
+    renewed during a take signs with another one (T146)."""
+    header = getattr(request, "headers", {}).get("Authorization") if request is not None else None
+    text = header.decode("latin-1") if isinstance(header, bytes) else str(header or "")
+    found = _CREDENTIAL.search(text)
+    return found.group(1) if found else None
+
+
 class AwsSender:
     """The guarded sender of one place, on one botocore session."""
 
@@ -346,7 +358,10 @@ class AwsSender:
             return nested[-1]
         return getattr(self._here, "request", None)
 
-    def _sent(self, **_: Any) -> None:
+    def _sent(self, request: Any = None, **_: Any) -> None:
+        signed = _signed_with(request)
+        if signed is not None:
+            self.access_keys.add(signed)
         here = self._current()
         if here is not None and here.get("passed"):
             here["sent"] = True

@@ -201,9 +201,9 @@ names that no call lists.
 | `seen_by` | list of Listing call ids, or `record only`, or `state-file read` | `state-file read` for a state file found by its read (decision C1b; research R6) |
 | `name` | text or none | compared |
 | `marks` | map, or `not readable` | tags or labels; compared. A complete Tagging API answer without its ARN gives an empty map, "no mark"; `not readable` sends the resource to rule 7 (decision C2) |
-| `belongs_to` | Resource key or none | its parent (FR-003); compared |
+| `belongs_to` | Resource key, a list of them, or none | its parent (FR-003): one key, or every parent's key, sorted, when it has several (a volume attached to two instances, a snapshot behind two images; T141); compared |
 | `creator` | text or `unknown` | what the item says of who made or owns it; compared |
-| `record_ref` | text or none | the record or state file that names it, and in which sense, `made` or `used` (research R6); compared |
+| `record_ref` | text or none | the record or state file that names it, and in which sense, `made` or `used` (research R6). A third sense, `named`, marks a record that gives only this resource's name, on a resource that does not carry this configuration's mark: it is no record of it and places nothing (T139); compared |
 | `bills` | `yes`, `no`, `unknown` | by kind; compared |
 | `created` | time or none | evidence only |
 | `other` | map | every other field of the item, sensitive values as keyed digests; kept, not a difference |
@@ -276,10 +276,13 @@ A resource's **classification** is:
   this configuration made it: a record in the sense `made`, its own
   mark (`csis_config` with this configuration's value), or a parent
   that is on the teardown list and is itself shown to have been
-  made. A decision that approves
+  made (every parent, when it has several). A decision that approves
   anything else is a refusal that names its `ref` (FR-009 as amended
   on 2026-12-16; SC-007). What showed it is added to the line of
   evidence after `made:`.
+- No resource that rule 1 or rule 3 settles has `teardown:
+  approved`, whatever shows that it was made: what this configuration
+  keeps is never on the teardown list (FR-009, FR-016; T144).
 - What the bootstrap root makes is "foundation": a resource whose
   record is the bootstrap root's own state file is needed to run the
   system at all (FR-016; mended on 2026-12-16, when five such parts
@@ -302,8 +305,8 @@ it; it is never a guess.
 | a declaration | file and field | `the configuration: cfg/runtime-builders.yml networking.subnets[<n>]` |
 | the operator's list | entry | `the operator's list: shared.yaml <ref>` |
 | a mark | tag and value | `mark: csis_config is this configuration's` |
-| a name | which name | `name: equals declared instance <name>` |
-| a parent | the parent's key and class | `part of <key>, which is <class>` |
+| a name | which name | `name: equals declared instance <name>`, or, for a record that gives only a name, `name: equals the one in record <file and field>` |
+| a parent | the parent's key and class | `part of <key>, which is <class>`; with several parents, one such line for each, with ` ; ` between them |
 | the operator's decision | entry and date | `decision: decisions.yaml <ref> of <date>` |
 | what shows an approved resource was made (FR-009) | the record, the mark, or the listed parent | `… ; made: record: …`, `… ; made: mark: csis_config is this configuration's`, or `… ; made: part of <key>, which is on the teardown list` |
 | nothing | what was looked for, and whether the marks were readable (decision C2) | `no record, mark, name, declaration or list entry; a kind this system never makes` |
@@ -350,8 +353,9 @@ date).
   more.
 - A `place` decision with `teardown: approved` is refused, by its
   `ref`, unless something shows that this configuration made the
-  resource (Class, above; FR-009). `teardown: not approved` is never
-  refused. Neither deletes anything.
+  resource, and when the resource is one this configuration keeps
+  (Class, above; FR-009). `teardown: not approved` is never refused.
+  Neither deletes anything.
 
 ### The decisions file's settings
 
@@ -486,8 +490,15 @@ The accepted take and its frozen classification: what specification
   says how many. A changed resource that was "not this
   configuration's" and still is needs no confirmation (FR-015 as
   amended on 2026-12-16).
-- An unchanged resource keeps its class and evidence; nothing else
-  resets the differences.
+- An unchanged resource keeps its class and evidence while what gave
+  them stands (FR-015 as amended on 2026-12-17). It is judged again
+  when the operator placed it; when an entry of `shared.yaml` names
+  it (T142); when its class came from its parents, which it follows
+  as they are now (T138); and when it is on the teardown list and
+  nothing shows any more that it was made, or this configuration
+  keeps it. Judged again and given the same class on the same
+  evidence, it is still carried over. Nothing else resets the
+  differences.
 - The teardown list (FR-009), the list of what specification 001's
   reset would delete, is derived from it and from nothing else: every
   "recorded" resource, and the "unrecorded" ones whose decision says

@@ -13,6 +13,7 @@ research R5; data-model.md "Listing-call outcome"; FR-002, FR-004, FR-018; readi
   ``quota-project`` name. Google names a project by its number or by its id (the id
   when the request was counted against the project by id, as the sender's are): the
   consumer is this project when it is either (T113).
+- ``unreached(body, where)``: the places a Google success says it did not read.
 - ``CallOutcome`` is one line of ``calls.jsonl``.
 - ``make_resource`` gives the data model's "Resource", the shape the senders, the
   records and the sweep all build.
@@ -337,6 +338,63 @@ def load_table(path: Path | None = None) -> Table:
                 line["reason"] = raw["reason"]
             lines.append(line)
     return Table(lines)
+
+
+# ------------------------------------------------------ a success that is not whole
+
+# T143: the fields in which a list answer of the pinned API descriptions names the
+# places it did not read (``scripts/tests/test_sender_gcp.py`` holds them to the
+# descriptions): each a list of names, or of objects with a ``name``. Beside them, a
+# count of what was skipped; Compute Engine's own ``warning``, of the answer or of one
+# scope of an aggregated list, with a code of ``PARTIAL``; and Cloud SQL's ``warnings``.
+UNREACHED = (
+    "unreachable",
+    "unreachables",
+    "unreachableLocations",
+    "missingZones",
+    "failedLocations",
+    "failedLocation",
+)
+SKIPPED = "skippedProfiles"
+PARTIAL = frozenset({"UNREACHABLE", "PARTIAL_SUCCESS", "LIST_OVERHEAD_QUOTA_EXCEED"})
+_SQL_UNREACHED = "REGION_UNREACHABLE"
+_PLACE = re.compile(r"(?:^|/)(?:locations|regions|zones)/([^/]+)")
+# the item Memorystore lists in the place of a location it could not read
+_PLACEHOLDER = re.compile(r"^projects/[^/]+/locations/[^/]+/[^/]+/-$")
+
+
+def place_named(text: str) -> str:
+    """The location, region or zone a name or a resource's path is of."""
+    found = _PLACE.search(text)
+    return found.group(1) if found else text.rsplit("/", 1)[-1]
+
+
+def is_placeholder(item: Any) -> bool:
+    """Whether an item stands for a location that was not read, not for a resource."""
+    return isinstance(item, Mapping) and bool(_PLACEHOLDER.match(str(item.get("name") or "")))
+
+
+def _is_partial(node: Any) -> bool:
+    warning = node.get("warning") if isinstance(node, Mapping) else None
+    return isinstance(warning, Mapping) and warning.get("code") in PARTIAL
+
+
+def unreached(body: Mapping[str, Any], where: str) -> list[str]:
+    """The places a Google list's success says it did not read, as it names them;
+    ``where``, the place asked, when it names none."""
+    found: list[str] = []
+    for name in UNREACHED:
+        for one in body.get(name) or []:
+            found.append(str(one.get("name") or where) if isinstance(one, Mapping) else str(one))
+    if body.get(SKIPPED) or _is_partial(body):
+        found.append(where)
+    for warning in body.get("warnings") or []:
+        if isinstance(warning, Mapping) and warning.get("code") == _SQL_UNREACHED:
+            found.append(str(warning.get("region") or where))
+    scopes = body.get("items")
+    if isinstance(scopes, Mapping):
+        found.extend(str(scope) for scope, group in scopes.items() if _is_partial(group))
+    return found
 
 
 # ---------------------------------------------------------------- the Resource shape

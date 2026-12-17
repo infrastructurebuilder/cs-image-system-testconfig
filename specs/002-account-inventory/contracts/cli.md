@@ -60,7 +60,7 @@ differences: N
 | Line | When |
 | --- | --- |
 | `urgent: N` | after the seven lines, from every subcommand that prints them (FR-010); N counts the findings that ask and have no decision: those on a resource that is this configuration's, "shared, kept" or not yet classified |
-| `regions: restricted` | after `urgent: N`, when the take the lines are about was restricted by an account's `regions` in the settings (FR-002, FR-012 and FR-013 as amended on 2026-12-16); it names no region |
+| `regions: restricted` | after `urgent: N`, when the take the lines are about was restricted by an account's `regions` in the settings (FR-002, FR-012 and FR-013 as amended on 2026-12-16); it names no region. From `teardown-list`, also when the accepted take the list is drawn from was restricted (T145) |
 | `urgent details: <path>` | when N is above 0 |
 | `to decide: <path>` | when anything awaits the operator |
 | `comparison: <path>` | when a comparison was written |
@@ -137,6 +137,7 @@ the line of its entry in `decisions.yaml`.
 | 9 | `two decisions about the same thing: <ref> and <ref>` |
 | 9 | `no recorded resource carries the mark this script computed` |
 | 9 | `a decision approves for teardown what nothing shows this configuration made: <ref>` |
+| 9 | `a decision approves for teardown what this configuration keeps: <ref>` |
 | 9 | `settings.<type>.accounts names an account the inventory does not read: line N` |
 | 9 | `settings.<type>.accounts names a region the account does not have: <regions>` |
 | 9 | `settings.<type>.accounts leaves out a declared region: <regions>` |
@@ -157,6 +158,13 @@ Every subcommand that applies the rules (`take`, `classify`,
 resource that nothing shows this configuration made
 ([files.md](files.md), "Rules"). No entry of `decisions.yaml` can put
 another's resource on that list.
+
+It is refused as well, by its own sentence, while such a decision
+names something this configuration keeps: its foundation, or what its
+declarations name and do not create (rules 1 and 3; the operator's
+answer of 2026-12-17 to T144). That this configuration made it, or
+that it carries the mark, does not help: those two classes are never
+on the list (FR-009, FR-016).
 
 ### What every subcommand refuses first
 
@@ -395,15 +403,24 @@ unclassified, or any changed resource is unconfirmed; the refusal
 says how many. A changed resource that was "not this configuration's"
 and still is needs no confirmation (FR-015 as amended on 2026-12-16).
 It applies the rules once more before it freezes anything, so an
-approval for teardown that nothing supports is refused here too
-(exit 9).
+approval for teardown that nothing supports, or of something this
+configuration keeps, is refused here too (exit 9).
 
 **Writes**: `classified/<take-id>/` (the frozen classification and
 copies of `decisions.yaml` and `shared.yaml` as they stood), one line
-more in `classified/history.jsonl`, and `classified/current`. The
-inventory it replaces is left exactly as it was.
+more in `classified/history.jsonl`, `classified/current`, and the
+take's `urgent.json` again, judged beside the classes just frozen
+(T145). The inventory it replaces is left exactly as it was.
 
-**Prints**: the seven lines, now with `differences: 0`; `urgent: N`.
+**Prints**: the seven lines, now with `differences: 0`; `urgent: N`;
+`regions: restricted` when the take was restricted.
+
+**A decision written after an acceptance** changes nothing in the
+classified inventory, nor in the list drawn from it, until the next
+take is accepted. The take that already is the classified inventory
+is accepted again by writing nothing (exit 0). So an approval that is
+withdrawn, or a new entry of `shared.yaml`, takes a resource off the
+list only through a new take, classified and accepted.
 
 ## `check`
 
@@ -493,8 +510,8 @@ Nothing is on the list unless something shows this configuration made
 it (FR-009 as amended on 2026-12-16, the operator: "We only control
 what we create"; SC-007): a record of this configuration, or, for an
 approved resource without one, this configuration's own mark or a
-listed resource it is a part of. Each row carries that evidence.
-Making the list
+listed resource it is a part of; a part of several is on it only when
+every one of them is. Each row carries that evidence. Making the list
 deletes nothing: specification 001 reads it, and deletes only on the
 operator's word.
 
@@ -504,7 +521,9 @@ pass: a list drawn from a stale inventory is a guess.
 **Writes**: `teardown/teardown-<take-id>.json`.
 
 **Prints**: the seven lines; `urgent: N`; `regions: restricted` when
-the take was restricted; the path.
+the latest take was restricted, or the accepted one the list is drawn
+from; the path. The file says the same of the accepted take
+(`restricted`, [files.md](files.md)).
 
 ## `catalogue`
 

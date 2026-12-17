@@ -107,6 +107,13 @@ def test_the_list_holds_the_recorded_and_the_approved_unrecorded() -> None:
     assert third["record"] is None
 
 
+def test_a_record_that_gives_only_the_name_is_not_shown_as_the_record() -> None:
+    # T139: one the operator approved by its mark; the record of its name is not its own
+    item = vol(1, record_ref="meta-state/storage.yaml storages.scratch (named)")
+    listed = teardown.derive([classified(item, UNRECORDED, teardown_="approved")], [item])
+    assert [e["record"] for e in listed] == [None]
+
+
 def test_each_row_carries_the_evidence_its_class_was_given_on() -> None:
     # FR-009 as amended: what shows that this configuration made the resource, as the
     # classification wrote it (a record, a listed parent, the mark behind an approval)

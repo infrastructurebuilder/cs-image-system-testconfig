@@ -7,7 +7,13 @@
 These files are committed under `scripts/account_inventory/data/`.
 They are public: they name the clouds' operations, error codes and
 kinds, and nothing found in an account. They are what "how to take
-it" means in FR-008. A take records the digest of each one it used.
+it" means in FR-008. A take records (`versions` in `take.json`) a
+digest of the script's own modules, the version of botocore, and a
+digest of each of these: the two catalogues together, the two
+overrides files together, `would-bill.yaml`, and `outcomes.yaml`. The
+other tables have no digest of their own in a take: the commit it
+records (`commit`: its name, and whether the tree was clean) gives
+them.
 
 | File | Holds | Made by |
 | --- | --- | --- |
@@ -22,6 +28,7 @@ it" means in FR-008. A take records the digest of each one it used.
 | `asking-calls.yaml` | the listing calls whose unread outcomes ask for the operator's decision (FR-004 as amended on 2026-12-16) | by hand, each line with its reason; a test holds it to the script's own tables |
 | `billing.yaml` | which kinds bill | by hand, each line with its page |
 | `urgent-rules.yaml` | the urgent rules | by hand |
+| `cloudtrail-labels.yaml` | the readings CloudTrail does not mark read-only, which `proof` passes by name (research R13; T106) | by hand, each line with its reason |
 
 "By hand" means reviewed and committed, one line at a time, with the
 evidence beside it. None of these files chooses which kinds are
@@ -191,7 +198,7 @@ rows that name a service's own documented sentence.
 | `truncated` | the answer says there is more and the rest could not be read |
 | `oversized` | more than 10,000 items from a `resources` call in one region |
 | `region-changing` | the account lists the region as enabling or disabling |
-| `unreachable-location` | a Google list names locations it could not reach |
+| `unreachable-location` | a Google list says it did not reach a place, or is not whole, in any of the ways research R4 lists |
 | `timed-out` | no answer within the time allowed, after retries |
 | `unknown-answer` | anything the table does not hold. A Google HTTP 404 on a method's path at the API's own host is this, with `HTTP 404` as what the cloud said: Google gives no code that means only "not offered here", so it has no reason of its own |
 | `state-file-unread` | a state file refused or missing |
@@ -276,6 +283,9 @@ id, while the group's identifier is its ARN, and the same id can
 exist in two regions. Without the second entry a rule had no parent,
 so no rule of a recorded or "shared, kept" group took its group's
 class (FR-003; mended on 2026-12-16).
+
+A resource the tables give several parents keeps every one (T141;
+data model, `belongs_to`).
 
 ## An entry of `asking-calls.yaml`
 

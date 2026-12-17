@@ -322,13 +322,23 @@ class GcpSender:
                 listing.error = CloudError(f"HTTP {status}", status)
                 listing.cloud_answer = {"type": "http", "status": status, "body": body}
                 return listing
+            if not isinstance(body, Mapping):  # a success that says nothing (T143)
+                listing.items = []
+                if page > 1:
+                    listing.truncated = True
+                    return listing
+                listing.error = CloudError(f"HTTP {status}", status)
+                listing.cloud_answer = {"type": "http", "status": status, "body": body}
+                return listing
             listing.pages = page
-            if not isinstance(body, Mapping):
-                body = {}
-            listing.unreachable.extend(str(u) for u in body.get("unreachable") or [])
+            listing.unreachable.extend(outcomes.unreached(body, region))
             if kind not in EVERY_PAGE:
                 return listing
-            listing.items.extend(self._items(entry, body))
+            for wrapped in self._items(entry, body):
+                if outcomes.is_placeholder(wrapped["__item"]):
+                    listing.unreachable.append(str(wrapped["__item"]["name"]))
+                else:
+                    listing.items.append(wrapped)
             if len(listing.items) > TRIPWIRE:
                 listing.items = []
                 listing.oversized = True

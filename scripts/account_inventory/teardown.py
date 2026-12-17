@@ -23,6 +23,8 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+from account_inventory.records import is_named
+
 RECORDED = "this configuration's, recorded"
 UNRECORDED = "this configuration's, unrecorded"
 APPROVED = "approved"
@@ -52,7 +54,7 @@ def derive(
             {
                 "key": key,
                 "kind": found.get("kind"),
-                "record": found.get("record_ref"),
+                "record": None if is_named(found) else found.get("record_ref"),
                 "parent": found.get("belongs_to"),
                 # FR-009 as amended (T123): what shows this configuration made it
                 "evidence": row.get("evidence"),

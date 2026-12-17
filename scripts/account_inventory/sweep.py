@@ -20,8 +20,9 @@ the place's sender, and gives one final outcome for each pair of call and region
 
 ``assemble`` then builds the take's resources (reading B): marks from the item, else
 joined from the Tagging API's answer by ARN (C4); the same ARN listed by two calls is
-one resource (reading J); ``belongs_to`` from ``parents.yaml``; ``bills`` from
-``billing.yaml``, ``unknown`` for a kind with no entry.
+one resource (reading J); ``belongs_to`` from ``parents.yaml``, every parent the
+items name (T141); ``bills`` from ``billing.yaml``, ``unknown`` for a kind with no
+entry.
 """
 
 from __future__ import annotations
@@ -164,6 +165,7 @@ class Sweep:
         stderr: TextIO | None = None,
         project_number: str | None = None,
         project_id: str | None = None,
+        left_out: Iterable[str] = (),
         resolves: Callable[[str], bool] = _resolves,
         reachable: Callable[[str], bool] = _reachable,
         endpoint_host: Callable[[str, str], str | None] | None = None,
@@ -184,6 +186,8 @@ class Sweep:
         self.stderr = stderr or sys.stderr
         self.project_number = project_number
         self.project_id = project_id  # Google names the project by either (T113)
+        # the regions the operator's restriction left out, and their zones (T143)
+        self.left_out = frozenset(left_out)
         self.resolves = resolves
         self.reachable = reachable
         self.endpoint_host = endpoint_host
@@ -411,18 +415,36 @@ class Sweep:
                 started=started,
             )
             return
-        self._final(task, "answered", None, listing=listing, started=started)
+        # the places Google says it did not read: each is unread, the place asked with
+        # what it did give, but one the operator's restriction left out (T143)
+        places = [outcomes.place_named(named) for named in listing.unreachable]
+        places = [task.region if place in ("", "-") else place for place in places]
+        unread = [p for p in dict.fromkeys(places) if p not in self.left_out]
+        if task.region in unread:
+            self._final(
+                task,
+                "unread",
+                "unreachable-location",
+                cloud_said="unreachable",
+                listing=listing,
+                started=started,
+            )
+        else:
+            self._final(task, "answered", None, listing=listing, started=started)
         with self._lock:
             self.result.listings.append((task.entry, listing))
             if listing.answer_kind == "setting":
                 self.result.settings.append(
                     {"call": str(task.entry["id"]), "region": task.region, "answer": listing.answer}
                 )
-        for location in listing.unreachable:
-            short = location.rsplit("/", 1)[-1]
-            self._final(
-                Task(task.entry, short), "unread", "unreachable-location", cloud_said="unreachable"
-            )
+        for place in unread:
+            if place != task.region:
+                self._final(
+                    Task(task.entry, place),
+                    "unread",
+                    "unreachable-location",
+                    cloud_said="unreachable",
+                )
 
     # ------------------------------------------------------------------ the whole place
 
@@ -700,6 +722,9 @@ def assemble(
     by_kind: dict[str, dict[str, dict[str, Any]]] = {}
     for resource in out:
         by_kind.setdefault(str(resource["kind"]), {})[str(resource["identifier"])] = resource
+    # every parent of a part (T141): a volume attached to two machines, or a snapshot
+    # behind two images, belongs to both, whatever order the cloud names them in
+    belongs: dict[str, set[str]] = {}
     for line in parents:
         kind, parent_kind = str(line["kind"]), str(line["parent_kind"])
         named_by = line.get("named_by")
@@ -723,13 +748,15 @@ def assemble(
                 found = [by_identifier.get(v) for v in values]
             if line.get("direction") == "parent-names-child":
                 for child in found:
-                    if child is not None and not child.get("belongs_to"):
-                        child["belongs_to"] = resource["key"]
+                    if child is not None:
+                        belongs.setdefault(child["key"], set()).add(resource["key"])
             else:
                 for parent in found:
                     if parent is not None:
-                        resource["belongs_to"] = parent["key"]
-                        break
+                        belongs.setdefault(resource["key"], set()).add(parent["key"])
     for resource in out:
+        above = sorted(belongs.get(resource["key"], ()))
+        if above:
+            resource["belongs_to"] = above[0] if len(above) == 1 else above
         resource["other_digest"] = outcomes.digest(resource.get("other") or {})
     return sorted(out, key=lambda r: r["key"])

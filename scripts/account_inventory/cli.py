@@ -122,6 +122,11 @@ REFUSALS: tuple[tuple[int, re.Pattern[str]], ...] = tuple(
         ),
         (
             9,
+            r"a decision approves for teardown what this configuration keeps: "
+            r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}",
+        ),
+        (
+            9,
             r"settings\.(?:aws|gcp)\.accounts names an account the inventory does not read: "
             r"line [1-9][0-9]*",
         ),
@@ -146,8 +151,8 @@ def on_the_closed_list(code: int, sentence: str) -> bool:
 
 def refuse(code: int, sentence: str) -> NoReturn:
     """Print ``refused: <sentence>`` on standard error and exit with ``code``. A
-    sentence off the closed list, or with another code, is a fault of the script:
-    nothing is printed and the exit is 70."""
+    sentence off the closed list, or with another code, is a fault of the script: a
+    ``fault:`` line that does not repeat it is printed, and the exit is 70."""
     if not on_the_closed_list(code, sentence):
         print(OFF_THE_LIST, file=sys.stderr)
         raise SystemExit(FAULT)
@@ -662,7 +667,9 @@ class _Run:
     findings: dict[str, Any] = field(default_factory=dict)
     records: Any = None
     declarations: dict[str, Any] = field(default_factory=dict)
-    access_keys: set[str] = field(default_factory=set)
+    # every AWS sender the take made: its probes', the region reading's, the state
+    # files' readers' and the sweep's, for the access keys they signed with (T146)
+    aws_senders: list[Any] = field(default_factory=list)
     stopped: str | None = None
 
 
@@ -832,6 +839,7 @@ def _sweep_place(
     aws_catalogue, gcp_catalogue = catalogues
     # a region the operator's restriction left out is neither read nor unread (T124)
     by_name = {str(r["name"]): r for r in where.regions if not r.get("left_out")}
+    left_out = [r for r in where.regions if r.get("left_out")]
     sweeper = sweep.Sweep(
         cloud=place.cloud,
         sender=sender,
@@ -845,6 +853,7 @@ def _sweep_place(
         stderr=sys.stderr,
         project_number=place.number,
         project_id=place.name if place.cloud == "gcp" else None,
+        left_out={n for r in left_out for n in (str(r["name"]), *(r.get("zones") or []))},
         endpoint_host=(
             (lambda service, region: sender_aws.endpoint_host(sender, service, region))
             if place.cloud == "aws"
@@ -885,8 +894,6 @@ def _sweep_place(
             tags[str(listing.region)] = (True, sender.tag_marks(listing))
         elif listing.answer_kind in sender_aws.EVERY_PAGE:
             resources.extend(sender.resources(entry, listing))
-    if place.cloud == "aws":
-        run.access_keys.update(str(k) for k in getattr(sender, "access_keys", ()))
     return resources, tags
 
 
@@ -925,11 +932,30 @@ def restricted(take_dir: Path | None) -> bool:
     return isinstance(take, dict) and bool(take.get("restriction"))
 
 
-def _after_urgent(take_dir: Path | None) -> None:
-    """``regions: restricted``, the line that follows ``urgent:`` for a take whose
-    regions were restricted (FR-012, FR-013 as amended): it names no region."""
-    if restricted(take_dir):
+def _after_urgent(*take_dirs: Path | None) -> None:
+    """``regions: restricted``, the line that follows ``urgent:`` when the regions of a
+    take it speaks of were restricted (FR-012, FR-013 as amended): it names no region."""
+    if any(restricted(take_dir) for take_dir in take_dirs):
         print(RESTRICTED, file=sys.stderr)
+
+
+def _write_urgent(
+    st: Store,
+    take_dir: Path,
+    view: classify.TakeView,
+    decisions: classify.Decisions,
+    shared: classify.Shared,
+    result: classify.Result,
+) -> tuple[list[dict[str, Any]], Path]:
+    """The urgent findings beside the classes the rules just gave (a finding counts by
+    its resource's class, FR-010), written as the take's ``urgent.json``."""
+    table = urgent.read_rules()
+    findings = urgent.mark(urgent.find(view, decisions, shared, table), result.classes)
+    details = st.write(
+        take_dir / "urgent.json",
+        json.dumps(urgent.document(view.id, findings, table), indent=2, sort_keys=True) + "\n",
+    )
+    return findings, details
 
 
 def _step_ten(
@@ -946,13 +972,8 @@ def _step_ten(
     mark = classify.mark_value(classify.read_config_id(st.root))
     classified = classify.read_classified(st.path)
     result = classify.apply_rules(view, decisions, shared, mark=mark, classified=classified)
-    table = urgent.read_rules()
-    findings = urgent.mark(urgent.find(view, decisions, shared, table), result.classes)
+    findings, details = _write_urgent(st, take_dir, view, decisions, shared, result)
     written = classify.write_run(st, take_dir, result, urgent=findings, on=on)
-    details = st.write(
-        take_dir / "urgent.json",
-        json.dumps(urgent.document(view.id, findings, table), indent=2, sort_keys=True) + "\n",
-    )
     compared: Path | None = None
     if classified is not None and classified.take != view.id and st.take(classified.take).is_dir():
         comparison = compare.compare_takes(take_dir, st.take(classified.take))
@@ -986,6 +1007,7 @@ def _take(st: Store, args: argparse.Namespace) -> int:
     decisions, shared = _read_operator_files(st, _would_bill(catalogues))
     st.copy_outside(decisions.settings.copy_to)
     allowed = {str(entry.get("call")) for entry in decisions.allow}
+    mark = classify.mark_value(classify.read_config_id(st.root))
     take_id = store.new_take_id(began)
     run = _Run(
         take_id=take_id, began=began, places=places_module.read_places(st.root), allowed=allowed
@@ -997,7 +1019,7 @@ def _take(st: Store, args: argparse.Namespace) -> int:
     key: list[bytes] = [b""]
 
     def aws_sender(place: Place, profile: str | None, user_agent_id: str = take_id) -> Any:
-        return clouds.aws_sender(
+        made = clouds.aws_sender(
             place,
             profile,
             catalogue=aws_catalogue,
@@ -1008,6 +1030,8 @@ def _take(st: Store, args: argparse.Namespace) -> int:
             clock=clouds.clock,
             sleep=clouds.sleep,
         )
+        run.aws_senders.append(made)
+        return made
 
     def gcp_sender(place: Place) -> Any:
         return clouds.gcp_sender(
@@ -1110,7 +1134,9 @@ def _take(st: Store, args: argparse.Namespace) -> int:
         answered = {
             str(c["call"]) for c in run.calls if c["outcome"] in ("answered", "answered-empty")
         }
-        resources, record_only, recorded_not_found = records.link(resources, run.records, answered)
+        resources, record_only, recorded_not_found = records.link(
+            resources, run.records, answered, mark=mark
+        )
         run.resources = resources + record_only
         run.unread.extend(
             {
@@ -1238,7 +1264,9 @@ def _write_take(
         "restriction": run.restriction or None,
         "session_pauses": run.session_pauses,
         "network_pauses": run.network_pauses,
-        "access_keys_used": sorted(run.access_keys),
+        "access_keys_used": sorted(
+            {str(k) for s in run.aws_senders for k in getattr(s, "access_keys", ())}
+        ),
         "limits": run.limits,
         "took": took,
     }
@@ -1343,6 +1371,7 @@ def _accept(st: Store, args: argparse.Namespace) -> int:
         ]
         counts = [*_six(take_dir, rows), "0"]
         compare.accept(st, take_dir, rows, accepted_on=_utc_now(), counts=counts)
+        _write_urgent(st, take_dir, view, decisions, shared, result)  # T145
         if copy_to is not None:
             st.copy_outside(copy_to)  # decision D7: the pointer moved
     print_seven_lines(st, take_dir)
@@ -1404,9 +1433,11 @@ def _teardown_list(st: Store, _args: argparse.Namespace) -> int:
     the classified inventory alone, refused (exit 1, with the check's reasons)
     unless ``check`` would pass."""
     take_dir, values, line, reasons = _judge(st)
+    accepted = compare.current(st.path)
+    drawn_from = st.take(accepted) if accepted else None
     _print_values(values)
     print(line, file=sys.stderr)
-    _after_urgent(take_dir)
+    _after_urgent(take_dir, drawn_from)  # the counts' take, and the list's (T145)
     found = teardown.from_store(st.path)
     if reasons or found is None:
         print(_failed(reasons or ["no classified inventory"]), file=sys.stderr)
@@ -1414,7 +1445,12 @@ def _teardown_list(st: Store, _args: argparse.Namespace) -> int:
     take_id, listed = found
     path = st.write(
         st.teardown / f"teardown-{take_id}.json",
-        json.dumps({"take": take_id, "resources": listed}, indent=2, sort_keys=True) + "\n",
+        json.dumps(
+            {"take": take_id, "restricted": restricted(drawn_from), "resources": listed},
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
     )
     print(f"teardown: {_shown(path)}", file=sys.stderr)
     return DONE

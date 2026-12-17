@@ -60,6 +60,7 @@ name holds anything found in an account.
 | `decisions.yaml`, `shared.yaml` | the operator, by hand | by the operator, at will |
 | everything under `takes/<take-id>/` but the next three | `take` | never, once the take has ended |
 | `classes-<n>.jsonl`, `to-decide.yaml`, `urgent.json`, `comparison*.json`, `findings.json` | `take`, `classify`, `compare` | `classes-<n>` never (a new `n`); the others are the latest view of them |
+| `urgent.json`, once more | `accept` | judged beside the classes it has just frozen (T145) |
 | `proof.json` | `proof` | by a later `proof` of the same take |
 | `classified/<take-id>/`, `history.jsonl` | `accept` | never; `history.jsonl` only grows |
 | `classified/current` | `accept` | replaced whole, after the new directory is complete |
@@ -183,6 +184,10 @@ urgent:
 
 - `version`, and every entry's `ref`, `why` and `on`, are required. A
   `ref` is unique in the file. `settings` has no `ref`.
+- What YAML cannot read is refused by its line (exit 9,
+  `decisions.yaml does not read: line N`; `shared.yaml` the same): a
+  date that does not exist, a tag whose value does not fit it, a byte
+  that is not UTF-8, a character YAML does not allow (T146).
 - `settings.copy_to`, when present, is an absolute path outside every
   git working tree, or the file is refused (exit 9).
 - `settings.aws` and `settings.gcp`, each optional, hold the accounts
@@ -234,11 +239,19 @@ urgent:
   says it made it, or it carries this configuration's own mark
   (`csis_config` with this configuration's value), or it is a part
   of a resource that is itself on the list and shown to have been
-  made (FR-009 as amended on 2026-12-16; SC-007). The system's
-  older `csis_` tags without `csis_config` show nothing: another
-  configuration's run writes them too. What showed it is added to the
-  resource's evidence (`made: …`). `teardown: not approved` is never
-  refused, and writing either deletes nothing.
+  made (FR-009 as amended on 2026-12-16; SC-007). A part of several
+  resources is shown so only when every one of them is on the list
+  and shown to have been made. The system's older `csis_` tags
+  without `csis_config` show nothing: another configuration's run
+  writes them too. What showed it is added to the resource's evidence
+  (`made: …`).
+- `teardown: approved` is refused as well (exit 9, with the entry's
+  `ref`, in a sentence of its own) for what this configuration keeps:
+  its foundation (rule 1), and what its declarations name and do not
+  create (rule 3), made by it or not, marked or not (the operator's
+  answer of 2026-12-17 to T144; FR-009, FR-016).
+- `teardown: not approved` is never refused, and writing either
+  deletes nothing.
 - An `unread` entry has one of two forms (decision C1a of the
   analysis):
   - `call`, `reason` and `regions`: one call, one reason, the regions
@@ -304,6 +317,12 @@ shared:
   (research R7, rule 6); it needs no entry of its own.
 - An entry that matches a resource a record names is a conflict: the
   resource is unclassified until a `place` decision settles it.
+- An entry takes effect at the next run of the rules, whenever it was
+  written. A resource it matches does not keep the class the accepted
+  inventory gave it: the rules judge it again, beside the entry (the
+  operator's answer of 2026-12-17 to T142; FR-015). So an entry
+  written after an acceptance about a recorded resource is a
+  conflict too, and asks.
 - An entry that matches nothing is counted as stale.
 
 ## `requests.jsonl`
@@ -414,7 +433,10 @@ amended on 2026-12-16): it is kept here, it is not counted in
 `urgent: N`, and `to-decide.yaml` offers no entry for it. A finding
 on a resource that is this configuration's, "shared, kept" or not yet
 classified asks. A file written before the amendment has no `asks`:
-each of its findings asks.
+each of its findings asks. `accept` judges the findings again beside
+the classes it freezes and writes this file again, so that a resource
+placed since the last `classify` counts by the class it now has
+(T145).
 
 ## `comparison.json`
 
@@ -438,6 +460,15 @@ approves it, with its key, kind, record, parent and `evidence`: the
 line its class was given on, which says what shows that this
 configuration made it (a record, the listed resource it is a part
 of, or, after `made:`, the mark or the listed parent behind an
-approval). Nothing is on the list without it (SC-007). Making the
-list deletes nothing. It is read by the operator on the operator's
-machine and has no committed copy.
+approval). Nothing is on the list without it (SC-007). `parent` is
+one key, or a list of keys when the resource is a part of several.
+`record` is `null` when a record gives only the resource's name (data
+model, `record_ref`, the sense `named`): that is no record of it.
+
+Beside `take` and `resources`, the file has `restricted`: `true` when
+the accepted take was restricted, so that whoever reads the list
+knows it says nothing of the regions left out (FR-013; T145). A file
+written before 2026-12-17 has no `restricted`.
+
+Making the list deletes nothing. It is read by the operator on the
+operator's local machine and has no committed copy.
