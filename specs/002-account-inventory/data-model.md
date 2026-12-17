@@ -190,7 +190,9 @@ what the read-only proof reads (research R13).
 ## Resource
 
 One thing a cloud listed in a place (FR-003), or one thing a record
-names that no call lists.
+names that no call lists. An AWS instance already terminated, which
+AWS lists for about an hour after, is no resource (T164, research
+R6).
 
 | Field | Type | Notes |
 | --- | --- | --- |

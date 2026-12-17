@@ -730,6 +730,15 @@ enabled"* (a true refusal would hide a kind that holds resources).
   firewall rule's, a service account's). Only what no call lists is
   `record-only`: a storage by its key, a role's inline policy, a
   mount target, a security group rule.
+- **An instance already terminated is gone** (T164, 2026-12-17). AWS
+  goes on listing a terminated EC2 instance for about an hour; the
+  take leaves it out of the resources, as it will be an hour later,
+  and keeps it in the call's answer, so the call is still
+  `answered`. A recorded instance terminated is then
+  `recorded-not-found` at once, and an old generation of ours that
+  still carries the mark asks nothing. Every other state is a
+  resource (a stopped machine bills for its volumes), and so is every
+  Google Cloud instance: its `TERMINATED` is a stopped machine.
 - **A name is not an identity** (T139, 2026-12-17; the operator's
   answer). A record joins a resource by its identifier: the ARN, the
   self link, the id, or the last part of an identifier that only one

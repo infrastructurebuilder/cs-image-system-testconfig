@@ -350,7 +350,12 @@ they were written; no later record carries one.
 | T161 | 2026-12-17. The operator's answer: the default. `teardown.taken_off` names what the latest take, classified, settles off the list that the accepted list holds. While that take is not accepted, `check` fails with the reason `the latest take takes something off the list and is not accepted`, last in the contract's order, and `teardown-list` refuses and writes nothing. A take whose classification was refused counts as unclassified. Tested through the commands: a role `bootstrap.yaml` comes to name, a withdrawn approval, the remedy `accept`, a take with nothing taken off, and an unsettled take. FR-013, `contracts/cli.md` and the quickstart's re-take amended; the re-take now names the configuration's files and `meta-state/` too |
 | T162 | 2026-12-17. `contracts/files.md`: a Google Cloud path in `shared.yaml` matches by the project's id (A5; how records are joined is unchanged), and a `recorded-not-found` entry's `resource` is the value the record gives (B2). `contracts/cli.md` and `contracts/files.md`: a part whose own approval is deleted follows its parent, and only `not approved` keeps it off (B1); the review found the specification's Clarification still saying the opposite, and it carries the same note now. `contracts/cli.md` and the quickstart's box for a take: an approval nothing supports is refused after the sweep, with exit 9, the take settled on disk; the operator mends the entry and runs `classify` (B3) |
 | T070 (fifth run) | 2026-12-17, after T158 to T162 and the mends of their review, in the main checkout on `feature/002-converge-fixes-3`, not committed, each run to a log in the session's scratch directory. `just scripts/full-test`: lint `All checks passed!`, `0 errors, 0 warnings, 0 informations`, 1003 passed, 0 failed, 0 skipped (940 before T158), `catalogue: matches` offline and against the public sources, exit 0. `just test` at the root: exit 0. `git diff --stat develop -- Justfile .github CI_SETUP.md .githooks .gitignore tfmodules .csis-version` printed nothing (Principle VI); the same for `cfg groups images instances storages generated meta-state` (Principles IV and VII). `git ls-files _private` lists no file (FR-008, SC-006). The change was checked four ways by agents that had not written it, on synthetic data, each in its own worktree: tests written from the amended documents alone (490; 252 of them failed on the code as it was, none on the new); a random world of 4,000 seeds through the real rules and commands (on the code as it was, 98 kinds of failure that T158 to T161 explain; on the new, none, and nothing on an accepted list that this configuration did not make, that something keeps, or whose parent is off it); four readers, each checked by a refuter (one finding refuted, four in the documents confirmed and mended); and 84 planted faults, of which the tests caught 59, 8 changed nothing, and the other 17 are caught by 18 tests added. No task called either cloud account |
-| T163 (first part) | 2026-12-17. The gate is T070's fifth run. The whole classification was run again by the new code over the accepted inventory's own files, offline, nothing written: every class, its evidence, every part's parent and the list come out the same, and nothing asks. So the accepted inventory stands and no new take is made for this. `scripts/inventory check` on it (a restricted take, `regions: restricted`): this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 35; unread 0; unclassified 0; differences 0; exit 0. The commit and merge, and the six points of T088 again, wait for the operator's word |
+| T163 | 2026-12-17. The gate is T070's fifth run. The whole classification was run again by the new code over the accepted inventory's own files, offline, nothing written: every class, its evidence, every part's parent and the list come out the same, and nothing asks. So the accepted inventory stands and no new take is made for this. `scripts/inventory check` on it (a restricted take, `regions: restricted`): this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 35; unread 0; unclassified 0; differences 0; exit 0. Then, on the operator's word ("commit, merge and push the fixes"): committed on `feature/002-converge-fixes-3` (`5d3649c`), one squash commit on `develop` (`8ed32eb`), the branch kept, `git diff develop feature/002-converge-fixes-3` empty, both pushed, `main` not; the workflow's run on `develop`, 50158875765, passed job by job (`verify` and `live`, the strict state query among its steps; `perform` runs only on `main` or by hand). From `develop` after it: `just test` at the root exits 0, `just config-drift` exits 0 (its one note is the vendor's newer base image, nothing of this specification's), and `scripts/inventory check` gives the same seven counts, exit 0 |
+| T088 (third time) | 2026-12-17, the definition of done (constitution 1.0.1) again, point by point. (1) All 163 tasks are checked and each has a record above. (2) `/speckit-converge` ran on 2026-12-17 over the merged code (T071's fourth run); it appended T158 to T163 and all are done, which is the condition met. (3) The quickstart was walked step by step (T075 to T084); the acceptance ran at the end, on the finished code, from `develop`: `check` exit 0 (T163), a restricted take. (4) `develop` holds the four squash commits, `4335008`, `8a84822`, `6cb5dc5` and `8ed32eb`; their branches are kept and pushed. (5) Does not apply: the plan names no real run (T087); nothing under `meta-state/` or `generated/` changed, and the strict state query passed in the workflow's run on `8ed32eb`. (6) The status line of `spec.md`, and row 002 of `specs/README.md` with its history entry, say **complete**, 2026-12-17 |
+| T071 (fifth run) | 2026-12-17, on the operator's word ("converge and ignore wording and very unlikely cases"), over the finished code (`8ed32eb`), after T163 and T088's third record. An independent reader that had not written the code (read only, its own worktree, no network, nothing private opened, synthetic data alone), told to leave out wording and very unlikely cases and what was already reported: two findings, and seven cases it named and dropped by that filter. A refuter, a second fresh agent, tested each with its own offline runs: C2 refuted (deliberate, tested, nothing on the list depends on it), C1 upheld and lowered to LOW. Claude then read the code for it and counted, in the takes' own files, the terminated instances AWS still listed, with no cloud call. Appended Phase 13: T164 (LOW: a terminated AWS instance that carried the mark asks a needless question) and the gate (T165). Nothing in it puts anything on the accepted inventory's list or keeps anything off it. With tasks open again, 002 is **merged**, not complete, until they are done |
+| T164 | 2026-12-17, on `feature/002-converge-fixes-4`. The operator's word for T164 and T165: "do T164 and T165"; no cloud account was called, and nothing is committed. Tests came first and were seen to fail on the code as it was, all four on what the code did. `sender_aws.resources()` leaves out an item of `aws:ec2:DescribeInstances:Instances` whose `State.Name` is `terminated`; the listing keeps it, so the call is still `answered`. Every other state stays a resource, and Google Cloud is not touched. Tested: an upgraded machine still listed as terminated (nothing proposed, the current one joined by its record), every other state kept, a region whose only instance is terminated, and a recorded instance terminated outside the system (`recorded-not-found` at once). Research R6 and the data model's Resource amended |
+| T070 (sixth run) | 2026-12-17, after T164, in the main checkout on `feature/002-converge-fixes-4`, not committed, each run to a log in the session's scratch directory. `just scripts/full-test`: lint `All checks passed!`, `0 errors, 0 warnings, 0 informations`, 1007 passed, 0 failed, 0 skipped (1003 before T164), `catalogue: matches` offline and against the public sources, exit 0. The run before it failed on one lint finding in the new test, its tests passing; it was mended and the whole gate run again. `just test` at the root: exit 0. `git diff --stat develop -- Justfile .github CI_SETUP.md .githooks .gitignore tfmodules .csis-version` printed nothing (Principle VI); the same for `cfg groups images instances storages generated meta-state` (Principles IV and VII). `git ls-files _private` lists no file (FR-008, SC-006). No task called either cloud account |
+| T165 (first part) | 2026-12-17. The gate is T070's sixth run. The whole classification was run again by the new code over the accepted inventory's own files, offline, nothing written: every class, its evidence, every part's parent and the list come out the same, and nothing asks; the accepted take holds no terminated instance. So the accepted inventory stands and no new take is made for this. `scripts/inventory check` on it (a restricted take, `regions: restricted`): this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 35; unread 0; unclassified 0; differences 0; exit 0. The commit and merge, and the six points of T088 again, wait for the operator's word |
 
 ## Phase 1: Setup
 
@@ -3333,8 +3338,57 @@ is run again at the end (reading M).
   is refused after the sweep, with exit 9 and nothing on standard
   output, and the take is settled on disk, so the operator mends the
   entry and runs `classify`, not another take (B3)
-- [ ] T163 The gate and the acceptance again, per the definition of done,
+- [x] T163 The gate and the acceptance again, per the definition of done,
   points 1 to 4 and 6, and reading M, as T157 was done: T070 on the
+  finished code; the whole classification run again by the new code
+  over the accepted inventory's own files, offline, in counts alone,
+  with the list it gives. When every class and the list come out the
+  same, the accepted inventory stands and no new take is made for
+  this; when one differs, a new take, on the operator's word. Then the
+  commit and merge, on the operator's word, and the six points of T088
+  again
+
+## Phase 13: Convergence
+
+Appended 2026-12-17 by the converge run over the code merged that day
+(`8ed32eb`), on the operator's word ("converge and ignore wording and
+very unlikely cases"): an independent reader that did not write it
+reported only what matters in ordinary use (two findings, C1 and C2,
+and seven cases it dropped as very unlikely or as designed), then a
+refuter that tested each with its own offline runs on synthetic data.
+C2 (a record in the sense "used" whose resource is gone is not
+reported) was refuted: it is deliberate and tested, nothing on the
+list depends on it, and what is left is wording. C1 stands, lowered.
+Claude read the code for it, and the takes' own files in counts
+alone, with no cloud call: AWS still listed terminated instances in
+half of the takes so far, none of them this configuration's. Tests
+come before code, and T070 is run again at the end (reading M).
+
+- [x] T164 Do not list an AWS instance that is already terminated, per
+  User Story 3 and the quickstart's re-take ("the re-take before each
+  destructive run"), FR-015 and Principle X (unrequested, LOW; C1).
+  `sender_aws.resources()` makes a resource of every item of
+  `DescribeInstances`, and AWS goes on listing a terminated instance
+  for about an hour. One that carried this configuration's mark and
+  whose record moved to `history` (an upgrade, a destroyed test
+  machine, the reset of specification 001) is then proposed "this
+  configuration's, unrecorded" by rule 5: `unclassified: 1`, a
+  `place` question about a machine that no longer exists, and
+  `check` and `accept` fail until it is answered. Specification
+  001's re-take straight after its reset would meet it for every
+  machine it ended. Leave out of the resources an item of
+  `aws:ec2:DescribeInstances:Instances` whose `State.Name` is
+  `terminated`, in `resources()`, not in `_items()`, so the call's
+  outcome stays as it is; keep `pending`, `running`, `stopping`,
+  `stopped` and `shutting-down`, and leave Google Cloud alone (its
+  `TERMINATED` is a stopped machine that still bills for its disks).
+  Say it in research R1 or R6 and in `data-model.md`'s Resource.
+  Test an upgraded machine still listed as terminated, a region
+  whose only instance is terminated (the call still answered), and
+  a current record whose instance was terminated outside the system
+  (`recorded-not-found` at once)
+- [ ] T165 The gate and the acceptance again, per the definition of done,
+  points 1 to 4 and 6, and reading M, as T163 was done: T070 on the
   finished code; the whole classification run again by the new code
   over the accepted inventory's own files, offline, in counts alone,
   with the list it gives. When every class and the list come out the

@@ -70,6 +70,9 @@ SECRET_WORDS = ("password", "secret", "token", "userdata", "credential", "privat
 EVERY_PAGE = frozenset({"resources", "scoped", "tags"})
 # Reading V: DescribeInstances lists reservations; each instance is the item.
 NESTED_ITEMS = {"aws:ec2:DescribeInstances": ("Reservations", "Instances", "ReservationId")}
+# An instance AWS goes on listing for about an hour after it ended (T164): it is gone, so it
+# is no resource. Every other state is one: a stopped machine still bills for its volumes.
+_GONE = {"aws:ec2:DescribeInstances": "terminated"}
 _CREATOR = ("CreatedBy", "Creator", "OwnerId", "Owner", "OwnerAccount", "OwnerAccountId")
 _CREATED = (
     "CreateTime",
@@ -112,6 +115,12 @@ class Listing:
     cloud_answer: dict[str, Any] | None = None
     # Google: the locations a list answer says it could not reach.
     unreachable: list[str] = field(default_factory=list)
+
+
+def _state_of(item: Any) -> str | None:
+    """An EC2 instance's ``State.Name``, or None."""
+    state = item.get("State") if isinstance(item, Mapping) else None
+    return str(state.get("Name")) if isinstance(state, Mapping) else None
 
 
 def _now() -> datetime.datetime:
@@ -612,7 +621,9 @@ class AwsSender:
         """Each item of a ``resources`` or ``scoped`` listing as a Resource (reading
         B): what the item itself gives. ``belongs_to``, ``bills``, the joined marks
         and ``record_ref`` are the sweep's and the records'. ``marks`` is None when
-        the item carries no tag member, for the sweep to join."""
+        the item carries no tag member, for the sweep to join. An instance already
+        terminated is left out (T164); the listing itself, and so the call's outcome,
+        keeps it."""
         call = listing.call
         member = (
             NESTED_ITEMS[call][1]
@@ -625,6 +636,8 @@ class AwsSender:
         region = "global" if entry.get("scope") == "global" else listing.region
         out = []
         for item in listing.items:
+            if call in _GONE and _state_of(item) == _GONE[call]:
+                continue
             safe = redact(item, shape, self.key)
             identifier, flagged = identifier_of(item, member, entry.get("identity"), self.key)
             marks = _marks(item) if isinstance(item, Mapping) else None
