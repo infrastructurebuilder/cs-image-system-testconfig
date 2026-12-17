@@ -524,6 +524,45 @@ def test_decisions_that_do_not_read_are_refused(tmp_path: Path, case: str) -> No
     assert_does_not_read(tmp_path, REFUSED[case](tmp_path))
 
 
+# What the parser itself cannot take (T146): each was a fault of the script (exit 70)
+# that named no line. It stands on the fourth line, in an entry otherwise whole.
+MALFORMED: dict[str, bytes] = {
+    "an impossible date": b"    on: 2026-02-31",
+    "an unknown tag": b"    why: !mine x",
+    "a tag its value cannot take": b"    on: !!timestamp soon",
+    "a number that is none": b"    why: !!int x",
+    "a byte that is not UTF-8": b"    why: caf\xe9",
+    "a NUL": b"    why: a\x00b",
+    "a list inside itself": b"    why: &a [*a]",
+}
+
+
+@pytest.mark.parametrize("case", sorted(MALFORMED))
+@pytest.mark.parametrize("name", ["decisions.yaml", "shared.yaml"])
+def test_what_the_parser_cannot_take_is_refused_by_its_line(
+    tmp_path: Path, name: str, case: str
+) -> None:
+    rest = ['    why: "a reason"' if b"on:" in MALFORMED[case] else "    on: 2026-12-12"]
+    if name == "shared.yaml":
+        kind, rest = "shared", [*rest, "    match: {id: vpc-1}"]
+    else:
+        kind, rest = "place", [*rest, f'    resource: "{VOLUME}"', f'    class: "{SHARED_KEPT}"']
+    path = tmp_path / name
+    path.write_bytes(
+        f"version: 1\n{kind}:\n  - ref: x-0001\n".encode()
+        + MALFORMED[case]
+        + ("\n" + "\n".join(rest) + "\n").encode()
+    )
+    code, sentence = refusal(
+        lambda: (
+            classify.read_shared(path)
+            if name == "shared.yaml"
+            else classify.read_decisions(path, would_bill=WOULD_BILL)
+        )
+    )
+    assert (code, sentence) == (9, f"{name} does not read: line 4")
+
+
 # ------------------------------------------------- two decisions about the same thing
 
 
@@ -712,6 +751,7 @@ EVIDENCE_FORMS = (
     r"mark: csis_config is (this|another) configuration's",
     r"mark: csis_ tags and no csis_config",
     r"name: equals (recorded|declared) [a-z ]+ \S+",
+    r"name: equals the one in record (meta-state/\S+|state \S+) \S+",
     r"part of \S+, which is (" + "|".join(map(re.escape, FIVE)) + r"|unclassified)",
     r"decision: decisions\.yaml \S+ of [0-9]{4}-[0-9]{2}-[0-9]{2}",
     # FR-009 as amended on 2026-12-16: what shows this configuration made a resource
@@ -1042,6 +1082,38 @@ def test_rule_5_a_mark_or_a_name_only_proposes(tmp_path: Path) -> None:
         )
     # a creation date and a creator never place a resource
     assert row(result, dated)["rule"] == 7
+
+
+def test_rule_5_a_record_that_gives_only_the_name_proposes(tmp_path: Path) -> None:
+    # T139: `records.link` found a record of this name and not of this volume, and the
+    # volume does not carry this configuration's mark
+    ref = "meta-state/storage.yaml storages.scratch (named)"
+    state_ref = "state file meta-state/state-locations.yaml workspaces.efs aws_ebs_volume.x (named)"
+    plain = vol("vol-0aaaaaaaaaaaaaaa1", name="scratch", record_ref=ref)
+    of_state = vol("vol-0aaaaaaaaaaaaaaa2", name="scratch", record_ref=state_ref)
+    marked = vol("vol-0aaaaaaaaaaaaaaa3", name="scratch", record_ref=state_ref,
+                 marks={"csis_config": MARK_VALUE})  # fmt: skip
+    foreign = vol("vol-0aaaaaaaaaaaaaaa4", name="scratch", record_ref=ref,
+                  marks={"csis_config": "another-config"})  # fmt: skip
+    result = rules(tmp_path, [plain, of_state, marked, foreign])
+    for item, evidence in (
+        (plain, "name: equals the one in record meta-state/storage.yaml storages.scratch"),
+        (of_state, "name: equals the one in record state efs aws_ebs_volume.x"),
+        (marked, "mark: csis_config is this configuration's"),
+    ):
+        found = row(result, item)
+        unsettled(found, "proposed")
+        assert (found["proposed_class"], found["rule"], found["evidence"]) == (
+            UNRECORDED,
+            5,
+            evidence,
+        )
+        assert found in result.to_decide()
+    unsettled(row(result, foreign), "none")
+    # the name shows nobody made it: an approval of the unmarked one is refused
+    with pytest.raises(classify.Refusal) as refused:
+        rules(tmp_path, [plain], entries={"place": [place("p-0007", resource=plain["key"])]})
+    assert str(refused.value) == classify.NOT_MADE.format(ref="p-0007")
 
 
 def test_rule_6_a_part_takes_its_parents_class(tmp_path: Path) -> None:
@@ -1947,3 +2019,194 @@ def test_to_decide_gives_each_changed_resource_to_confirm(tmp_path: Path) -> Non
         view(news), decisions, listed, mark=MARK_VALUE, classified=frozen
     )
     assert [row(confirmed, n)["status"] for n in news] == ["settled"] * 5
+
+
+# ------------- a carried class is kept only while it stands (T138, T142, T144)
+#
+# FR-009: "the resource is a part of one that is on the list"; nothing else "is ever on
+# the list, whatever a decision says". FR-015's "an unchanged resource keeps its class
+# and evidence" gives way to it: the evidence must still be true.
+
+KEEPS = "a decision approves for teardown what this configuration keeps: {ref}"
+MADE_BY_MARK = "made: mark: csis_config is this configuration's"
+
+
+def _listed(result: Any) -> list[str]:
+    return sorted(r["resource"] for r in field(result, "classes") if classify._on_the_list(r))
+
+
+def _machine(**fields: Any) -> dict[str, Any]:
+    fields.setdefault("marks", {"csis_config": MARK_VALUE})
+    return resource(AWS, "us-east-2", INSTANCES, "i-0123456789abcdef0", **fields)
+
+
+def _as_classified(result: Any, items: Sequence[Mapping[str, Any]]) -> Any:
+    """What ``accept`` freezes of a run of the rules."""
+    return classify.Classified(
+        take=OLDER_TAKE,
+        classes=[dict(r) for r in field(result, "classes")],
+        resources=[dict(i) for i in items],
+    )
+
+
+def _approved_machine(tmp_path: Path) -> tuple[dict[str, Any], dict[str, Any], Any]:
+    """A marked machine the operator approved, and its volume, which follows it."""
+    machine = _machine()
+    disk = vol("vol-0aaaaaaaaaaaaaaa1", belongs_to=machine["key"])
+    first = rules(
+        tmp_path, [machine, disk], entries={"place": [place("p-0001", resource=machine["key"])]}
+    )
+    assert _listed(first) == sorted([machine["key"], disk["key"]])
+    return machine, disk, _as_classified(first, [machine, disk])
+
+
+@pytest.mark.parametrize(
+    "withdrawn",
+    [
+        place("p-0001", teardown="not approved", resource="{machine}"),
+        place("p-0001", SHARED_KEPT, "{machine}"),
+        place("p-0001", NOT_OURS, "{machine}"),
+    ],
+    ids=["not approved", "shared, kept", "not this configuration's"],
+)
+def test_a_part_leaves_the_list_when_its_parents_approval_is_withdrawn(
+    tmp_path: Path, withdrawn: Entry
+) -> None:
+    machine, disk, frozen = _approved_machine(tmp_path)
+    entry_ = {**withdrawn, "resource": machine["key"]}
+    result = retake(tmp_path, [machine, disk], frozen, entries={"place": [entry_]})
+    assert _listed(result) == []
+    cls = str(withdrawn["class"])
+    settled(row(result, disk), cls, 6, f"part of {machine['key']}, which is {cls}")
+
+
+def test_a_part_waits_for_its_parent_when_the_parents_record_is_gone(tmp_path: Path) -> None:
+    machine = _machine(marks={}, record_ref="meta-state/instance-state.yaml instances.example-node"
+                       ".current.instance_id (made)")  # fmt: skip
+    disk = vol("vol-0aaaaaaaaaaaaaaa1", belongs_to=machine["key"])
+    frozen = _as_classified(rules(tmp_path, [machine, disk]), [machine, disk])
+    gone = {**machine, "record_ref": None}
+    result = retake(tmp_path, [gone, disk], frozen)
+    unsettled(row(result, gone), "unconfirmed")
+    unsettled(row(result, disk))
+    confirmed = retake(tmp_path, [gone, disk], frozen,
+                       entries={"confirm": [confirm("c-0001", resource=gone["key"])]})  # fmt: skip
+    assert _listed(confirmed) == []
+    assert row(confirmed, disk)["class"] == NOT_OURS
+
+
+def test_a_part_whose_parent_stands_is_carried_as_before(tmp_path: Path) -> None:
+    machine, disk, frozen = _approved_machine(tmp_path)
+    entries = {"place": [place("p-0001", resource=machine["key"])]}
+    result = retake(tmp_path, [machine, disk], frozen, entries=entries)
+    found = row(result, disk)
+    settled(found, UNRECORDED, 6, f"part of {machine['key']}, which is {UNRECORDED}")
+    assert (found["teardown"], found["carried_from"]) == ("approved", OLDER_TAKE)
+
+
+def test_a_carried_approval_stands_only_while_something_shows_it_was_made(tmp_path: Path) -> None:
+    # the snapshot was approved as a part of the machine; its entry is gone since, and
+    # the machine is kept: what showed the snapshot was made no longer does
+    machine = _machine()
+    snapshot = resource(AWS, "us-east-2", SNAPSHOTS, "snap-0123456789abcdef0",
+                        marks={"csis_role": "image"}, belongs_to=machine["key"])  # fmt: skip
+    both = [place("p-0001", resource=machine["key"]), place("p-0002", resource=snapshot["key"])]
+    items = [machine, snapshot]
+    frozen = _as_classified(rules(tmp_path, items, entries={"place": both}), items)
+    kept = {"place": [place("p-0001", SHARED_KEPT, machine["key"])]}
+    result = retake(tmp_path, items, frozen, entries=kept)
+    assert _listed(result) == []
+    unsettled(row(result, snapshot))  # its own old tags ask again
+    # with the machine's approval standing, deleting the snapshot's entry changes nothing
+    still = retake(tmp_path, items, frozen, entries={"place": both[:1]})
+    assert row(still, snapshot)["carried_from"] == OLDER_TAKE
+    assert _listed(still) == sorted([machine["key"], snapshot["key"]])
+
+
+def test_a_recorded_resource_the_foundation_now_needs_leaves_the_list(tmp_path: Path) -> None:
+    made = role(record_ref=f"{VOLUME_REF} (made)")
+    frozen = _as_classified(rules(tmp_path, [made]), [made])
+    needed = declarations(foundation=[("example-ci-read", "bootstrap.yaml sections.aws"
+                                       ".read_role_name")])  # fmt: skip
+    result = classify.apply_rules(
+        view([made], declared=needed),
+        read(tmp_path, render({})),
+        classify.empty_shared(),
+        mark=MARK_VALUE,
+        classified=frozen,
+    )
+    assert row(result, made)["class"] == FOUNDATION
+
+
+def test_a_shared_entry_written_after_the_acceptance_takes_effect(tmp_path: Path) -> None:
+    # contracts/files.md: "An entry that matches a resource a record names is a
+    # conflict: the resource is unclassified until a `place` decision settles it"
+    recorded = vol("vol-0aaaaaaaaaaaaaaa1", record_ref=f"{VOLUME_REF} (made)")
+    stranger = vol("vol-0aaaaaaaaaaaaaaa2")
+    items = [recorded, stranger]
+    frozen = _as_classified(rules(tmp_path, items), items)
+    entries = [
+        shared_entry("s-0001", {"id": "vol-0aaaaaaaaaaaaaaa1"}),
+        shared_entry("s-0002", {"id": "vol-0aaaaaaaaaaaaaaa2"}),
+    ]
+    result = retake(tmp_path, items, frozen, shared=entries)
+    unsettled(row(result, recorded))
+    assert _listed(result) == []
+    settled(row(result, stranger), SHARED_KEPT, 4, "the operator's list: shared.yaml s-0002")
+    settles = {"place": [place("p-0001", SHARED_KEPT, recorded["key"])]}
+    placed = retake(tmp_path, items, frozen, shared=entries, entries=settles)
+    assert row(placed, recorded)["class"] == SHARED_KEPT
+
+
+def test_a_class_a_shared_entry_gave_is_still_carried(tmp_path: Path) -> None:
+    item = vol("vol-0aaaaaaaaaaaaaaa1")
+    result = retake(tmp_path, [item], _frozen([item], [LISTED_LINE]),
+                    shared=[shared_entry("s-0001", {"id": item["identifier"]})])  # fmt: skip
+    found = row(result, item)
+    settled(found, SHARED_KEPT, 4, "the operator's list: shared.yaml s-0001")
+    assert found["carried_from"] == OLDER_TAKE
+
+
+@pytest.mark.parametrize("case", ["foundation", "the bootstrap root's", "declared and marked"])
+def test_an_approval_of_what_this_configuration_keeps_is_refused(tmp_path: Path, case: str) -> None:
+    # FR-009: foundation and "shared, kept" "are never on it"; the operator's answer of
+    # 2026-12-17 (T144): whatever rule 1 or rule 3 settles cannot be approved
+    declared = declarations()
+    if case == "foundation":
+        item = role(record_ref=f"{VOLUME_REF} (made)")
+        declared = declarations(foundation=[("example-ci-read", "bootstrap.yaml sections.aws"
+                                             ".read_role_name")])  # fmt: skip
+    elif case == "the bootstrap root's":
+        item = role("example-other", record_ref=f"{ROLE_REF} (made)")
+    else:
+        item = resource(AWS, "us-east-2", SUBNETS, "subnet-0123456789abcdef0",
+                        marks={"csis_config": MARK_VALUE})  # fmt: skip
+        at = "runtime_builders[0].networking.subnets[0].subnet_id"
+        declared = declarations([("subnet-0123456789abcdef0", "cfg/runtime-builders.yml", at)])
+    approval = {"place": [place("p-0007", resource=item["key"])]}
+    assert refusal(lambda: rules(tmp_path, [item], entries=approval, declared=declared)) == (
+        9,
+        KEEPS.format(ref="p-0007"),
+    )
+    # placed off the list, it is the operator's to say
+    other = {"place": [place("p-0007", SHARED_KEPT, item["key"])]}
+    result = rules(tmp_path, [item], entries=other, declared=declared)
+    assert row(result, item)["class"] == SHARED_KEPT
+
+
+def test_a_part_of_two_approvals_that_differ_is_not_placed(tmp_path: Path) -> None:
+    # T141: one parent approved for teardown and another not: the part has no one fate
+    one = _machine()
+    two = resource(AWS, "us-east-2", INSTANCES, "i-0123456789abcdef1",
+                   marks={"csis_config": MARK_VALUE})  # fmt: skip
+    disk = vol("vol-0aaaaaaaaaaaaaaa1")
+    disk["belongs_to"] = [one["key"], two["key"]]
+    entries = [place("p-0001", resource=one["key"]),
+               place("p-0002", resource=two["key"], teardown="not approved")]  # fmt: skip
+    unsettled(row(rules(tmp_path, [one, two, disk], entries={"place": entries}), disk))
+    # nor is an approval of it shown to be of something this configuration made
+    asked = [*entries, place("p-0003", resource=disk["key"])]
+    assert refusal(lambda: rules(tmp_path, [one, two, disk], entries={"place": asked})) == (
+        9,
+        NOT_MADE.format(ref="p-0003"),
+    )

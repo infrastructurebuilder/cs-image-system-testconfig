@@ -8,13 +8,13 @@ branch name fails the `live` job at the Google Cloud sign-in, as
 
 **Created**: 2026-12-11
 
-**Status**: In progress (133 of 137 tasks), 2026-12-16 ([tasks](tasks.md)):
+**Status**: Merged (146 of 148 tasks), 2026-12-16 ([tasks](tasks.md)):
 T001 to T074 and T089 to T114 done, built and tested on synthetic data
 alone, committed, and moved to the main checkout for the walk; its
 converge run of 2026-12-12 appended T090 to T101, all done, and the
 gate was run again; the walk's takes, its proof, its same-twice test
 and its decision step found T102 to T114, all done; the proof passed on a new take, and
-the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); on 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done); the operator accepted the inventory the same day, its check passed and the list for specification 001 was written (T080 to T083), and a re-take was compared, accepted and checked the same way (T084). The walk is done; the merge and the closing records (T085 to T088) remain. Tasks ready, 2026-12-11 (89, with the operator's answers to
+the same-twice test met SC-001 on three takes (the operator's word, 2026-12-15); on 2026-12-16 the operator stopped the walk at its decision step; an amendment was adopted the same day ([below](#amendment-2026-12-16-only-resources-ask-for-a-decision)) and its tasks, T115 to T128, added and done; the operator then had the regions' setting written by type of cloud and by account (T129 to T132, done the same day), and the AWS sign-in's profile moved onto its account's entry (T133 to T136, done the same day); a second amendment is proposed after it and not adopted; the same-twice test, walked again that day on two takes of the amended script, met SC-001 by the rule the operator gave for an account other work changes (T137; T079 done); the operator accepted the inventory the same day, its check passed and the list for specification 001 was written (T080 to T083), and a re-take was compared, accepted and checked the same way (T084). The walk is done and the branch is merged (`4335008`), and the check passed from `develop` (T086); the converge run of 2026-12-16 over the merged code appended T138 to T148; T138 to T147 are done (2026-12-17, not yet merged), and T148, with its new take, remains with the closing record (T088). Tasks ready, 2026-12-11 (89, with the operator's answers to
 the analysis applied the same day);
 planned ([plan](plan.md)) and clarified the same day
 (Clarifications; its two open questions answered at drafting, the
@@ -196,6 +196,27 @@ a time.
   takes, 2026-12-15: "SC-001 met"; and on two takes of the amended
   script, 2026-12-16: "record the same-twice test as changes by
   other work").
+
+### Session 2026-12-17
+
+Three questions the converge run of 2026-12-16 left to the operator,
+each with a default (tasks T139, T142 and T144). The operator: "use
+the defaults and do T138 to T147".
+
+- Q: When a record of this system gives only a name, is a resource of
+  that name the one the record is of? → A: Only when the resource
+  carries this configuration's mark. Without the mark it is proposed,
+  and the operator is asked; the record's own resource is still
+  looked for.
+- Q: When the operator writes a resource on the list of shared things
+  after an acceptance, does the resource keep the class the accepted
+  inventory gave it? → A: No. The entry wins: the rules judge the
+  resource again beside it, and when a record of this system names
+  the resource the operator is asked.
+- Q: May a decision approve for the reset something this
+  configuration keeps (its foundation, or what its declarations name
+  and do not create), when this system made it or it carries the
+  mark? → A: No. Such an approval is refused.
 
 ## Why
 
@@ -534,11 +555,14 @@ When every one is classified and the operator accepts the re-take
   records are `meta-state/`, every OpenTofu state file
   `meta-state/state-locations.yaml` names, and the bootstrap root's
   state file, whose place the committed emission gives (the operator's
-  decision D4 at planning), all read without changing or locking them; a
-  state file that cannot be read is named unread (FR-004), and the
-  operator decides it by name: accepting it
-  accepts that nothing it would have recorded counts as recorded (a fix
-  after the analysis, widening the operator's decision C1a); the
+  decision D4 at planning), all read without changing or locking them.
+  A record that gives only a name is a record of a resource of that
+  name only when the resource carries this configuration's mark; any
+  other resource of the name is the operator's to place (amended
+  2026-12-17). A state file that cannot be read is named unread
+  (FR-004), and the operator decides it by name: accepting it accepts
+  that nothing it would have recorded counts as recorded (a fix after
+  the analysis, widening the operator's decision C1a); the
   identity root's Okta and OPA objects are not in either cloud and are
   skipped.
 - **FR-007**: The inventory MUST be re-takeable by one command, and a
@@ -570,7 +594,12 @@ When every one is classified and the operator accepts the re-take
   the operator's acceptance: one command of the script, run on the
   operator's word, and refused while any resource in the re-take is
   unclassified. On acceptance, an unchanged resource keeps its class
-  and evidence, a changed one takes the class the rules now give it,
+  and evidence while what gave them still stands. The rules judge it
+  again when the operator's list of shared things names it; when it
+  is a part of another resource, which it follows; and when it is on
+  specification 001's teardown list and nothing shows any more that
+  this system made it, or this configuration keeps it (amended
+  2026-12-17). A changed one takes the class the rules now give it,
   and only when the operator confirms it, one at a time (aligned
   with the design by the analysis's finding F4). A changed resource
   that was and stays "not this configuration's" needs no
@@ -624,12 +653,14 @@ When every one is classified and the operator accepts the re-take
   made it (the operator, 2026-12-16: "We only control what we
   create"): a record this system wrote says it made the resource; or
   the resource is a part of one that is on the list; or it carries
-  this configuration's own mark and the operator approved it. The
-  script refuses an approval of anything else, and the list gives,
-  for each resource, the evidence that this system made it. A
-  resource that was there before, or that somebody else made, is
-  never on the list, whatever a decision says. Making the list
-  deletes nothing.
+  this configuration's own mark and the operator approved it. A part
+  of several resources is on it only when every one of them is. The
+  script refuses an approval of anything else, and an approval of
+  what this configuration keeps, even when this system made it
+  (amended 2026-12-17); the list gives, for each resource, the
+  evidence that this system made it. A resource that was there
+  before, or that somebody else made, is never on the list, whatever
+  a decision says. Making the list deletes nothing.
 - **FR-010**: A resource found billing with no owner, or open to the
   world, MUST be reported to the operator when it is found: the script
   prints "urgent: N" and writes the details of every finding to a file

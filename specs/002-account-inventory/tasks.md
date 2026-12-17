@@ -145,7 +145,7 @@ may change any of them before the task that builds it.
 | AD | `urgent-rules.yaml` is a mapping of `rules` (each entry as contracts/catalogue.md writes it) and `blind`: the contract's example sets a list and a key side by side, which one YAML document cannot hold. Each `open-to-the-world` line names a kind, and `urgent.py` holds the one check that reads it; a line whose kind has no check is a fault of the table. `billing-no-owner` does not fire on marks that were not readable: what was not read is not known to be missing, and `blind` says so. Taken at T054 and T056. | T051, T054, T056 |
 | AE | `classify` with no take prints seven dashes and `urgent: -` and exits 0 (nothing to classify); a take it names that does not exist exits 2. Its outside copy is made after the operator's files are read, before the take is judged settled. When step 10 of a settled `take` is refused (the mark, or a counted line's count), the take stays settled on disk and the refusal exits 9; `classify` runs it again once the cause is mended. `to-decide.yaml` is written on each run, empty when nothing awaits (the `to decide:` line is printed only when it holds an entry); each entry has its `ref` (`u-`, `p-` or `g-`, the take's id, a number), `why` empty, `on` the run's date, and its facts (evidence, creator, creation date, what the cloud said) as comments beside it. A part whose parent is not placed yet is `none`, rule 6, and is not listed in `to-decide.yaml`: it follows its parent. `confirm`, `unconfirmed` and `carried_from` stay T061's and T065's: until then `carried_from` is always none and no `confirm` entry is judged stale. Taken at T055 and T058. | T050, T053, T055, T058 |
 | AF | Points of User Story 3 the design leaves open. (1) `accept` applies the rules and the operator's two files once more, beside the classified inventory, and freezes that result (its unread lines with it) with the two files as they stand, so that the frozen classification and the frozen files always agree; it writes no new `classes-<n>.jsonl`. (2) For the take that is the classified inventory, the seven lines count its frozen classification, which changes only by `accept`; for any other take, its latest classification. (3) Accepting the take that already is the classified inventory writes nothing and exits 0 (nothing to accept); a take that is not the latest is refused first by `that is not the latest take`. In `N unclassified, N unconfirmed`, the first number counts `proposed`, `none` and resources with no classification, the second `unconfirmed`. (4) The classified inventory carries nothing over to itself: classifying the accepted take again is a plain run of the rules. A `place` decision comes before a carried class. A changed resource the rules only propose stays `proposed`; only a settled class by the rules is held `unconfirmed`. A `confirm` that confirms nothing (another take, a resource that did not change, one placed by a decision) is stale; decision D6's line for the latest take is never stale, and its count is the number of changed resources that were and stay "not this configuration's", whether or not single entries also name them. (5) `to-decide.yaml` gives each unconfirmed resource as a `confirm` entry (`c-`, the take's id, a number) with the names of the fields that changed, and D6's line with its count while any of those awaits. (6) `check`'s status line separates its reasons by ", "; with no take or an unsettled latest take, the reasons that are counts are not named. `teardown-list` prints the list's path on standard error as `teardown: <path>`, the contract's "the path"; the list is `{take, resources}`. | T060 to T065 |
-| AG | What a record's or a declaration's field can name (research R7, "A match is exact: an identifier, or a kind and a name"; FR-009). A value names a resource only in the value's own place: an ARN or a self link the resource whose identifier it is; a value of a form reading X knows only a resource of that call's kind; any other value only a resource of a kind its field names, by identifier, the identifier's last part or name. The fields and what each names are a table in `records.py` beside reading X's; a field with no line names nothing by a bare value. Taken at T091. | T091 |
+| AG | What a record's or a declaration's field can name (research R7, "A match is exact: an identifier, or a kind and a name"; FR-009). A value names a resource only in the value's own place: an ARN or a self link the resource whose identifier it is; a value of a form reading X knows only a resource of that call's kind; any other value only a resource of a kind its field names, by identifier, the identifier's last part or name. The fields and what each names are a table in `records.py` beside reading X's; a field with no line names nothing by a bare value. Taken at T091. **Amended at T139** (2026-12-17, the operator: "use the defaults and do T138 to T147"): a match by name alone is a record only of a resource that carries this configuration's mark, and only when the record holds no identifier of its own; any other resource of the name is proposed by rule 5 and asks, and the record's own resource is still looked for. An identifier's last part is an identity only where one resource of the kind in the place can have it. | T091, T139 |
 | AH | Box 1 (v2) of the quickstart, its last line: `git diff --stat origin/main -- meta-state` may print the records `develop` carries beyond `main` (runs, release evidence and dry runs `main` has not received). They are newer, not stale, when `origin/main` is an ancestor of the branch (`git merge-base --is-ancestor origin/main HEAD` exits 0); the take then reads the branch's records. If `origin/main` is not an ancestor, the box's stop holds. The operator's word, 2026-12-13: "walk 002 on the branch's records". Taken at T074. | T074, T075 |
 
 ## Records
@@ -159,6 +159,11 @@ them. Never `urgent: N`; never a count of "not this configuration's";
 never a resource's name, identifier, region or tag; never a path
 under `_private/`, a take's id, a profile's name or the outside
 copy's directory; never a `ref` or a `why` from the operator's files.
+
+The records of T107 to T114 each carry a take's id, against that rule
+(found by the converge run of 2026-12-16, T147). An id is the time a
+take started and says nothing of what it found, so they are left as
+they were written; no later record carries one.
 
 | Task | Record |
 | --- | --- |
@@ -305,10 +310,25 @@ copy's directory; never a `ref` or a `why` from the operator's files.
 | T077 | 2026-12-14. Box 9 walked by the operator, more than once: the first run ended in a fault (T102, T103), one was refused because a run of this repository's workflow was in progress (FR-017, as written), and the next settled, `took: 00:31:37` (its classification slow, T104). Its lines: this configuration's, recorded 79; this configuration's foundation, kept 11; this configuration's, unrecorded 0; shared, kept 17; unread 23944; unclassified 152; differences `-`. SC-001's first half. That take is not the accepted one: the walk's faults (T102 to T114) and the amendment (T115 to T136) changed what a take reads and what asks |
 | T078 | 2026-12-14. Boxes 10 and 11 walked by the operator. Box 10 failed on the first settled take (T105: one request that is not a reading alone, left out of the catalogue since) and, on the next take, on labels of AWS's audit record (T106, T107); with the reviewed table it ended `proof: passed`, and passed again the same day on a later take (T110's record). Box 11: `strict: passed (after)`. The four proofs of research R13: (1) by construction, box 3; (2) the take's own record and (3) the account's audit record, box 10; (4) the system's own query, boxes 6 and 11. For Google Cloud proof 3 has no equal part. The catalogue and the script changed after those two proofs (T110 to T136), so on 2026-12-16, on the operator's word "run the proof", Claude ran box 10 again, on the re-take the operator had accepted as the inventory (T084): `proof: passed`, `took: 00:01:19` (a restricted take makes far fewer requests). No write in the account's audit record, and the reviewed table needed no new line: the two AWS calls T114's record warned of were not among the events AWS does not label read-only |
 | T080 | 2026-12-15 and 2026-12-16. Boxes 14 and 15 walked. The decisions are the operator's, given one at a time in the session; the entries were typed into `decisions.yaml` by Claude on the operator's word, not by the operator's hand as this task says. D3's second half: the two bucket listings allowed and read by the next takes; Cost Explorer never allowed. The step was stopped by the operator on 2026-12-16 for its size, and taken up again after the amendment (T115 to T128). At its end: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences `-` (`regions: restricted`) |
-| T081 | 2026-12-16. Boxes 16 and 17 walked by the operator, who accepted the take as the classified inventory after box 15 showed the zeros; `classified/history.jsonl` has its one line. this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0 |
-| T082 | 2026-12-16. Boxes 18 to 21 walked by the operator ("I've done up to box 22"). Box 18, and box 21 run once more by Claude within the hour: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0; `check: exit 0`. Box 19, the strict state query: its closing line was not seen here; the report it wrote in the minute after the acceptance has 0 changed, 0 missing, 0 foreign, 0 stale, no drift and nothing unavailable. Box 20: nothing of the inventory in `git status`, and 0 files of `_private` known to git. The specification's acceptance, on the take accepted that day; a re-take made later the same day is T084's |
-| T083 | 2026-12-16. Box 22 walked by the operator: the list is written in the store and has no committed copy (FR-009, SC-006). this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0. Every row carries its evidence (SC-007). Writing it deleted nothing |
+| T081 | 2026-12-16. Boxes 16 and 17 walked by the operator, who accepted the take as the classified inventory after box 15 showed the zeros; `classified/history.jsonl` has its one line. The inventory was taken with its regions restricted (`regions: restricted`; FR-012, added at T147). this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0 |
+| T082 | 2026-12-16. Boxes 18 to 21 walked by the operator ("I've done up to box 22"). The inventory was taken with its regions restricted (`regions: restricted`; FR-012, added at T147). Box 18, and box 21 run once more by Claude within the hour: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0; `check: exit 0`. Box 19, the strict state query: its closing line was not seen here; the report it wrote in the minute after the acceptance has 0 changed, 0 missing, 0 foreign, 0 stale, no drift and nothing unavailable. Box 20: nothing of the inventory in `git status`, and 0 files of `_private` known to git. The specification's acceptance, on the take accepted that day; a re-take made later the same day is T084's |
+| T083 | 2026-12-16. Box 22 walked by the operator: the list is written in the store and has no committed copy (FR-009, SC-006). The inventory was taken with its regions restricted (`regions: restricted`; FR-012, added at T147). this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0. Every row carries its evidence (SC-007). Writing it deleted nothing |
 | T084 | 2026-12-16. Walked now, the default (reading P). Box 1: the operator's word, "retake"; the take was made by Claude on it, restricted as the accepted one was, and settled, `took: 00:12:10`. Its lines were the accepted take's but for `differences`, above 0 (the number left out, FR-012: every one is a resource "not this configuration's"; T079's record says what they are). With that the check failed on the differences alone, as written: it judges the latest take against the accepted one. Box 2: `classify` gave 0 unread and 0 unclassified; nothing was to place or to confirm. Box 3: the operator accepted the re-take after reading what the comparison held; the inventory it replaces is kept. Box 4, run by Claude after it: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0; `check: exit 0`. The list for specification 001 was written again from the newly accepted take and names the same resources as the first. User Story 3 and SC-005 are shown against the accounts |
+| T085 | 2026-12-16: the operator's word, "commit, merge and push 002". The walk's records committed on the branch (`652fe81`); `just scripts/full-test` passed there (788 tests, 0 errors, `catalogue: matches`). `git fetch`: `develop` already held all of `origin/main`. `git flow feature finish 002-inventory --squash --keep` (git-flow-next 2.1.0): one commit on `develop`, `4335008`, its message the outcome, then the plan; `git diff develop feature/002-inventory` empty; the branch kept. `develop` and the branch pushed, with the three commits `develop` had that were not yet published; `main` not pushed. No take was running |
+| T087 | 2026-12-16. Point 5 of the definition of done does not apply: the plan "names **no real run**. A take reads both places and writes no record of the system". No bake, cycle or release was made; the squash commit changes nothing under `meta-state/` or `generated/`; the strict state query passed before, after and at the end of the walk (T075, T078, T082), and again in the workflow's run on `develop` after the merge |
+| T086 | 2026-12-16, on `develop` at `4335008` in the main checkout. Root `just test` exit 0. `just config-drift` exit 0 in 5 min 29 s: the committed emission is current with the configuration; it notes that a vendor's newest image moved under a base not baked here, nothing of this repository's. The workflow's run on that commit, 49937452072, read job by job: `verify` and `live` passed, every step of each ran and none was skipped; `perform` did not run, because it runs only on `main` or when started by hand. Box 21 (v2) from `develop`, on the accepted inventory (`regions: restricted`), run by the operator ("box 21 passed", said against the lines expected here) and before that by Claude: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 0; differences 0; `check: exit 0`. The seven equal T082's, so the store is where specification 001 will look for it (D8) |
+| T071 (second run) | 2026-12-16, on the operator's word ("run converge on 002"), over the merged code (`4335008`), because T102 to T136 changed code after the first run. An independent reader that had not written the code (read only, its own worktree, no network, nothing private opened; the fast tests passed there, 788): 15 findings in behaviour, 8 in documents. A refuter, a second fresh agent, tested each with its own offline runs through the real commands: A11, A13, B3 and B7 refuted; A4, A6, A7 and A15 stood with changes; two more found, N1 and N2. Appended Phase 10, T138 to T148: 2 CRITICAL (T138, T139), 3 HIGH, 4 MEDIUM, 1 LOW, and the gate with a new acceptance (T148). Claude then read the accepted inventory's own files, with no cloud call, for the cases that can be seen there (A1, A2, A3, A6, A7, N1): none stands in it; what Google may have left out of an answer (A4, A5) cannot be seen there. Not met yet: the converge condition needs T138 to T148 done |
+| T138 | 2026-12-17, on `feature/002-converge-fixes`. The operator's word for T138 to T147: "use the defaults and do T138 to T147"; no cloud account was called, and nothing is committed. Tests first, seen to fail: `test_classify.py` (a part leaves the list when its parent's approval is withdrawn, in each of three ways; waits for its parent when the parent's record is gone; is carried as before while its parent stands) and `test_cli.py` (each withdrawal through `classify`, `accept`, `check` and `teardown-list`). `classify._classify_all`: a row rule 6 gave is never carried; it is worked out again from the parents as they now are, and is still a carried row when it comes out the same. A carried row that puts a resource on the teardown list stands only while something shows that this configuration made it and this configuration does not keep it. `quickstart.md`: the re-take's box 1 (v3) goes to box 4 only when neither of the operator's files changed since the last acceptance. Written down with it in `contracts/cli.md`: the take that already is the classified inventory is accepted again by writing nothing, so a withdrawal reaches the list through a new take alone |
+| T139 | 2026-12-17. The operator's answer: the default. `records.link` joins a record to a resource by identifier (`is_identity`); by name alone only to one that carries the mark, and only when the record holds no identifier of its own. That second condition is stricter than the default as it was put: a marked resource with the name of a record whose identifier is another's is asked about, not listed. Every other resource of the name keeps the reference in a third sense, `named`: rule 5 proposes it, `urgent` and `teardown-list` treat it as having no record, and the record's own resource is still looked for. Tests: two of one name, one of them marked; ours gone and the other still there; a zone's name against a global one; the join by name that `test_records.py` required is now required of a marked resource alone. A Google path written without its host, or with the project's number, is now read as the resource it is; before, it joined nothing. Reading AG, research R6 and R7 and the data model say it |
+| T140 | 2026-12-17. `records.link`: an unmatched record is looked up by the form of every value it holds, then by what its field or its Terraform type names (`record_lists`, `type_lists`), in its own cloud. Each of the ten types of the finding, and the names and numeric ids in `meta-state/`, ends as `recorded-not-found` and asks; a storage by its key, a role's inline policy, a mount target and a security group rule stay `record-only`. One parametrised case for each. Over the accepted inventory's own files, offline, nothing new is found missing |
+| T141 | 2026-12-17. `sweep.assemble` keeps every parent, sorted: `belongs_to` is one key, or a list when there are several. Rule 6 reads them all: parents of different classes, or one approved for teardown and another not, leave the part to the operator, and its evidence names each parent; an approval of the part needs every parent to be on the list. Tested through `assemble`, with the items in both orders |
+| T142 | 2026-12-17. The operator's answer: the default, the entry wins. A resource an entry of `shared.yaml` matches is never carried as it was: the rules judge it again beside the entry, so a recorded one becomes a conflict and asks; one the entry itself had placed comes out the same and is still carried. FR-015's sentence, the Clarifications, the data model and `contracts/files.md` amended |
+| T143 | 2026-12-17. `outcomes.unreached` reads every field by which the pinned descriptions say a list is not whole: the four of the finding, and `failedLocation`, a count of skipped profiles, Compute Engine's `warning` of an answer or of one scope, Cloud SQL's `warnings`, and the item Memorystore lists for a location it could not read. A test holds the fields to the descriptions. A success whose body is no object is `unknown-answer`, or `truncated` on a later page. The place asked, when it is the one not reached, is unread with its items kept. A place the operator's `regions` left out writes no unread line. The list of regions or zones itself, when it says it is not whole, leaves the project's regions unread (`places.py`). Research R4 says each |
+| T144 | 2026-12-17. The operator's answer: the default. `classify._check_made` refuses (exit 9, `a decision approves for teardown what this configuration keeps: <ref>`) an approval of anything rule 1 or rule 3 settles, made by this configuration or not, marked or not; the sentence is on the closed list. Tested for a foundation role, for a part the bootstrap root makes, and for a declared network that carries the mark. FR-009, the Clarifications, `contracts/files.md`, `contracts/cli.md` and the data model amended |
+| T145 | 2026-12-17. `accept` judges the urgent findings again beside the classes it freezes and writes the take's `urgent.json`. `teardown-list` prints `regions: restricted` when the latest take or the accepted one was restricted, and its file holds `restricted`, of the accepted take. Tested with the accepted take restricted, the latest one, and neither |
+| T146 | 2026-12-17. An impossible date, a tag whose value does not fit it, a byte that is not UTF-8 and a NUL are each refused by their line (exit 9), in either of the operator's files. Every AWS sender of a take (the probes', the region reading's, the state files' readers', the sweep's) gives the access keys its requests were signed with, read from each signed request, so that one renewed in the middle of a take is recorded too; a key stays in the store |
+| T147 | 2026-12-17. The records of T081, T082 and T083 here, and 002's history in `specs/README.md`, say that the inventory was taken with its regions restricted. `contracts/catalogue.md` says which tables' digests a take records and lists `cloudtrail-labels.yaml`. Research R3: an unread call waits for a decision only when it is one that asks. The docstring of `cli.refuse`. The note above on the records that carry a take's id |
+| T070 (third run) | 2026-12-17, after T138 to T147, in the main checkout on `feature/002-converge-fixes`, not committed, each run to a log in the session's scratch directory. `just scripts/full-test`: lint `All checks passed!`, `0 errors, 0 warnings, 0 informations`, 887 passed, 0 failed, 0 skipped (788 before T138), `catalogue: matches` offline and against the public sources, exit 0. `just test` at the root: exit 0, 356 files hold nothing that must not be public. `git diff --stat develop -- Justfile .github CI_SETUP.md .githooks .gitignore tfmodules .csis-version` printed nothing (Principle VI); the same for `cfg groups images instances storages generated meta-state` (Principles IV and VII). `git ls-files _private | wc -l` printed `0` (FR-008, SC-006). `git status --short` listed files under `scripts/` and `specs/` alone. The new rules were then put over the accepted inventory's own files, offline, in counts alone, nothing written: this configuration's, recorded 76; this configuration's foundation, kept 16; this configuration's, unrecorded 55; shared, kept 34; unread 0; unclassified 1 (restricted, as the accepted inventory is). The one is a subnetwork `cfg/runtime-builders.yml` declares by a path with no host, which no take had joined to it: the rules now give it "shared, kept", and the next take asks the operator to confirm that. No task called either cloud account. What T148 still asks (the commit and merge, the new take, its acceptance) waits for the operator |
 
 ## Phase 1: Setup
 
@@ -2208,7 +2228,7 @@ record is written as reading L and the Records section say.
 
 ### Done (the constitution's six points)
 
-- [ ] T085 **The operator's word** (say "merge 002", or "merge and
+- [X] T085 **The operator's word** (say "merge 002", or "merge and
   push 002"): squash-merge `feature/002-inventory` into `develop`,
   with the branch kept (point 4).
   - First, on the operator's word, commit the walk's records in
@@ -2232,7 +2252,7 @@ record is written as reading L and the Records section say.
   - No take is running when anything is pushed (FR-017).
 
   Record the squash commit
-- [ ] T086 After the merge, on `develop` in the main checkout:
+- [X] T086 After the merge, on `develop` in the main checkout:
   `just test` at the root and `just config-drift` both exit 0 (the
   constitution: the drift check passes on every commit of `develop`),
   read against T002's figures. If `develop` was pushed, its CI run in
@@ -2242,7 +2262,7 @@ record is written as reading L and the Records section say.
   equal T082's and the last line is `check: exit 0`, which shows the
   store is where specification 001 will look for it (decision D8).
   Record each exit, the run, the seven lines and the exit line
-- [ ] T087 Record, in the Records table of
+- [X] T087 Record, in the Records table of
   `specs/002-account-inventory/tasks.md`, that point 5 of the
   definition of done does not apply: the plan "names **no real run**.
   A take reads both places and writes no record of the system". No
@@ -2940,3 +2960,129 @@ changes, so no test comes first.
   0), `research.md` (R2, the same-twice test); the private page
   `_private/account-inventory/README.md`. Then T079's record, by the
   rule.
+
+## Phase 10: Convergence
+
+Appended 2026-12-16 by the converge run over the merged code
+(`4335008`): an independent reader that did not write it (15 findings
+in what the code does, 8 in documents), then a refuter that tested
+each one with its own offline runs through the real commands. The
+refuter refuted A11, A13, B3 and B7 and found N1 and N2. Each task
+names its findings. Three need an answer of the operator first (T139,
+T142, T144); each carries a default. Tests come before code, and T070
+is run again at the end (reading M).
+
+- [X] T138 CRITICAL: take a part off the teardown list when its parent
+  leaves it, per FR-009 ("a part of one that is on the list"; "never
+  on the list, whatever a decision says") and SC-007 (contradicts;
+  A1, N2). `classify._classify_all` carries the frozen row of every
+  unchanged resource, a part's too, so a volume keeps "approved" or
+  "recorded" after its instance's approval is withdrawn or its record
+  is gone, with evidence that is no longer true; the check passes. Do
+  not carry a row settled by rule 6: work it out again from its
+  parents. Test each withdrawal ("not approved", "shared, kept", "not
+  this configuration's", a record gone) through classify, accept,
+  check and teardown-list. In `quickstart.md`, the re-take's box 1:
+  go to box 4 only if no decision and no `shared.yaml` entry changed
+  since the last acceptance, since a withdrawn approval reaches the
+  list only by `accept`
+- [X] T139 CRITICAL: stop a record's bare name from claiming another
+  project's resource, per FR-009 and the spec's "Removing something
+  on the strength of a name, a tag or a guess could remove another
+  project's resource" (contradicts; N1). `records.names` joins by
+  name alone, in any region: where a storage is named `scratch`,
+  every volume whose Name tag is `scratch` becomes "recorded" and is
+  listed, and it hides that the real one is gone. T091 limited the
+  place and the kind, not this. **The operator's decision**, because
+  reading AG allows a match by name. Default: a match by name alone
+  counts as a record only on a resource that carries this
+  configuration's mark; without the mark it is proposed and asks, as
+  rule 5 does. Amend reading AG and the assertion in
+  `scripts/tests/test_records.py` that requires the name join. Test
+  two resources of one name, one of them ours; and ours gone, the
+  other still there
+- [X] T140 Make a recorded resource that its call did not find ask, for
+  every type a call lists, per FR-004 ("of a kind a call does list,
+  that the call did not find"), SC-003 and US1/AC3 (contradicts,
+  HIGH; A3). `records.link` tests only a record's first value, its
+  ARN or self link, against the forms of `_LISTED_BY`, so ten types
+  end as `record-only`, ask nothing and stay listed:
+  `aws_ebs_volume`, `aws_instance`, `aws_security_group`,
+  `aws_efs_file_system`, `aws_efs_access_point`,
+  `google_compute_firewall`, `google_filestore_instance`,
+  `google_service_account`, `google_storage_bucket` and
+  `google_iam_workload_identity_pool`; so do a Google image's name and
+  a numeric instance id in `meta-state/`. Try every value's form, then
+  the type's own calls (`type_calls`, `record_calls`). Storage keys,
+  role policies, mount targets and security group rules stay
+  `record-only`. One parametrised case for each type
+- [X] T141 Keep every parent of a part, per research R7 ("its parents
+  have different classes" leaves it unclassified) and the edge case
+  "Things inside things" (contradicts, HIGH; A2, B4).
+  `sweep.assemble` stops at the first parent, so a volume or disk
+  attached to our instance and to somebody else's, or a snapshot
+  behind two images, takes whichever class comes first. Keep them all,
+  sorted; say so in `data-model.md` (`belongs_to`); test through
+  `assemble`, since the present test uses a form a take never makes
+- [X] T142 Let a `shared.yaml` entry written after an acceptance take
+  effect, per `contracts/files.md` ("An entry that matches a resource
+  a record names is a conflict: the resource is unclassified until a
+  `place` decision settles it") and FR-014 (contradicts, HIGH; A6).
+  Today the carried class wins: the resource stays listed and the
+  entry is not reported as stale. **The operator's decision**, because
+  FR-015 says "an unchanged resource keeps its class and evidence".
+  Default: the entry wins; a row that an entry now matches is not
+  carried, unless that entry gave it its class. Amend FR-015's
+  sentence; test an entry added after acceptance
+- [X] T143 Read what Google says it could not reach, per research R4
+  and `data-model.md` ("A partial answer is `unread`, never
+  `answered`") and FR-002 (contradicts, MEDIUM; A4, A5, A10).
+  `sender_gcp.list_call` reads only the field `unreachable`: read
+  `unreachables`, `unreachableLocations`, `missingZones` and
+  `failedLocations` too, and a scope's own `UNREACHABLE` warning, with
+  a test that holds the list of fields to the pinned API
+  descriptions. A 200 whose body is not an object is
+  `unknown-answer`, not an empty list. And `sweep` writes no unread
+  line for a location the operator's `regions` left out ("nothing in
+  it asks")
+- [X] T144 Refuse an approval of what this configuration keeps, per
+  FR-009 (foundation and "shared, kept" "are never on it") and FR-016
+  (contradicts, MEDIUM; A7). A `place` entry can today approve a
+  foundation role, or a declared shared network that carries our
+  mark. **The operator's decision**, because `contracts/files.md`
+  allows an approval that a record supports. Default: refuse it (exit
+  9) for anything rule 1 or rule 3 settles, in
+  `classify._check_made`; amend `contracts/files.md`; test both
+- [X] T145 Judge the urgent findings again in `accept`, and say
+  `regions: restricted` of the inventory the list is drawn from, per
+  FR-010 and FR-013, and `contracts/cli.md` "`teardown-list`" and
+  `data-model.md` ("Every report about it says `regions:
+  restricted`") (contradicts and partial, MEDIUM; A8, A9). `accept`
+  applies the rules again but leaves `urgent.json` as it was, so a
+  resource just placed "shared, kept" can have a finding the check
+  does not see; `teardown-list` asks the latest take, not the accepted
+  one, whether it was restricted. The list's file says it too
+- [X] T146 End a malformed operator file as a refusal, and record every
+  access key a take used, per `contracts/cli.md` (exit 9,
+  "`decisions.yaml does not read: line N`"; `proof`, "the access keys
+  the take used") (contradicts and partial, LOW; A12, A14). An
+  impossible date, an unknown tag, a byte that is not UTF-8 and a NUL
+  each end in exit 70 today; the keys of the probes, the region
+  reading and the state files' readers are not recorded
+- [X] T147 Correct the documents, each a line or two, per Principle X
+  and FR-012 (partial, MEDIUM; A15, B1, B2, B5, B6, B8). FR-012: the
+  records of T081, T082 and T083, and the history entry of 002 in
+  `specs/README.md`, give the seven counts without saying that the
+  inventory is restricted. `contracts/catalogue.md`: which tables'
+  digests a take records, and `cloudtrail-labels.yaml` in its table.
+  `research.md` R3: an unread call "waits for the operator's
+  decision" only when it is an asking one. The docstring of
+  `cli.refuse`. Beside this file's rule on a take's id in a record:
+  that T107 to T114 carry one
+- [ ] T148 The gate and the acceptance again, per the definition of
+  done, points 2 and 3, and reading M. T070 on the finished code, then
+  its commit and merge on the operator's word. Then, on the operator's
+  word "retake", one new take, classified; **the operator** places what
+  it asks, accepts it and runs the check: the seven counts and `check:
+  exit 0`, recorded, with the list written from it. Specification 001
+  uses no list made before this one

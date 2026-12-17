@@ -78,6 +78,7 @@ REFUSALS: tuple[tuple[int, str], ...] = (
     (9, r"two decisions about the same thing: \S+ and \S+"),
     (9, r"no recorded resource carries the mark this script computed"),
     (9, r"a decision approves for teardown what nothing shows this configuration made: \S+"),
+    (9, r"a decision approves for teardown what this configuration keeps: \S+"),
     (
         9,
         r"settings\.(aws|gcp)\.accounts names an account the inventory does not read: "
@@ -118,6 +119,7 @@ SENTENCES: tuple[tuple[int, str], ...] = (
     (9, "two decisions about the same thing: p-0001 and p-0002"),
     (9, "no recorded resource carries the mark this script computed"),
     (9, "a decision approves for teardown what nothing shows this configuration made: p-0001"),
+    (9, "a decision approves for teardown what this configuration keeps: p-0001"),
     (9, "settings.aws.accounts names an account the inventory does not read: line 5"),
     (9, "settings.gcp.accounts names an account the inventory does not read: line 12"),
     (9, "settings.aws.accounts names a region the account does not have: us-nowhere-9"),
@@ -955,6 +957,39 @@ def test_take_does_the_steps_in_order_and_ends_settled(
     assert re.fullmatch(r"took: [0-9]{2}:[0-9]{2}:[0-9]{2}", err.splitlines()[-1])
     assert f"take: {os.path.relpath(directory, checkout)}" in err.splitlines()
     assert_streams(out, err, st, code=code)
+
+
+def test_every_access_key_the_take_used_is_recorded(
+    checkout: Path,
+    clouds: Clock,
+    gh: FakeGh,
+    world: World,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T146: the probes', the early region reading's and the state files' readers' too,
+    # not the sweep's alone. Each sender here signs with a key of its own
+    st = store_of(checkout)
+    st.mkdir(parents=True)
+    (st / "decisions.yaml").write_text(_restricted_to(aws=("us-east-2",)), encoding="utf-8")
+    used: dict[str, set[str]] = {}
+    plain = SyntheticAws.call
+
+    def call(self: Any, service: str, operation: str, **kwargs: Any) -> dict[str, Any]:
+        key = f"example-key-{id(self)}"
+        self.access_keys.add(key)
+        used.setdefault(str(kwargs["allow_list"]), set()).add(key)
+        kept.append(self)
+        return plain(self, service, operation, **kwargs)
+
+    kept: list[Any] = []
+    monkeypatch.setattr(SyntheticAws, "call", call)
+    code, _, err = run(["take"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    (directory,) = _takes(st)
+    take = json.loads((directory / "take.json").read_text(encoding="utf-8"))
+    assert {"catalogue", "session-probe", "state-files"} <= set(used)
+    assert set().union(*used.values()) <= set(take["access_keys_used"])
 
 
 def test_take_json_holds_the_data_models_take(
@@ -2257,6 +2292,115 @@ def test_teardown_list_writes_the_list_and_prints_its_path(
     assert [r["key"] for r in listed["resources"]] == [rows[1]["resource"]]
     assert directory.is_dir()
     assert_streams(out, err, st, code=code)
+
+
+RESTRICTION = {"restriction": {"places": {PLACES_AWS: ["us-east-2"]}}}
+
+
+@pytest.mark.parametrize("which", ["the accepted take", "the latest take", "neither"])
+def test_teardown_list_says_when_the_inventory_it_is_drawn_from_was_restricted(
+    which: str,
+    checkout: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T145: the list is the accepted take's, the counts above it the latest take's
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    _beside(st, differences=0)
+    take_id = {"the accepted take": OLDER_TAKE, "the latest take": NEWER_TAKE}.get(which)
+    if take_id is not None:
+        file = st / "takes" / take_id / "take.json"
+        take = json.loads(file.read_text(encoding="utf-8"))
+        file.write_text(json.dumps({**take, **RESTRICTION}), encoding="utf-8")
+    code, out, err = run(["teardown-list"], checkout, capsys, monkeypatch)
+    assert code == 0, err
+    assert err.splitlines().count("regions: restricted") == (0 if take_id is None else 1)
+    listed = json.loads((st / "teardown" / f"teardown-{OLDER_TAKE}.json").read_text("utf-8"))
+    assert listed["restricted"] is (which == "the accepted take")
+    assert_streams(out, err, st, code=code)
+
+
+OPEN_RULE = resource(
+    PLACES_AWS, "us-east-2", "aws:ec2:DescribeSecurityGroupRules:SecurityGroupRules",
+    "sgr-0aaaaaaaaaaaaaaa1", marks={"csis_config": MARK_VALUE},
+    other={"IsEgress": False, "CidrIpv4": "0.0.0.0/0", "FromPort": 22, "ToPort": 22},
+)  # fmt: skip
+
+
+def _placed(st: Path, *entries: tuple[str, str, str]) -> None:
+    """``decisions.yaml`` with a ``place`` for each resource: its key, its class, and
+    ``teardown`` when it is not empty."""
+    lines = ["version: 1"] + (["place:"] if entries else [])
+    for n, (key, cls, teardown) in enumerate(entries, 1):
+        lines += [f"  - ref: p-{n:04d}", f'    resource: "{key}"', f'    class: "{cls}"',
+                  '    why: "the case decides"', f"    on: {DECIDED_ON}"]  # fmt: skip
+        lines += [f"    teardown: {teardown}"] if teardown else []
+    (st / "decisions.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def test_accept_judges_the_urgent_findings_again(
+    checkout: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # T145: placed "not this configuration's" when the rules ran, its finding did not
+    # count; placed "shared, kept" at the acceptance, it does, and the check sees it
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    directory = write_take(st, take_id=NEWER_TAKE, calls=[], resources=[OPEN_RULE])
+    _placed(st, (OPEN_RULE["key"], "not this configuration's", ""))
+    code, _, err = run(["classify"], checkout, capsys, monkeypatch)
+    assert code == 0 and "urgent: 0" in err.splitlines(), err
+    _placed(st, (OPEN_RULE["key"], SETTLED_CLASS, ""))
+    code, out, err = run(["accept", NEWER_TAKE], checkout, capsys, monkeypatch)
+    assert code == 0 and "urgent: 1" in err.splitlines(), err
+    (found,) = json.loads((directory / "urgent.json").read_text(encoding="utf-8"))["findings"]
+    assert found["resource"] == OPEN_RULE["key"]
+    assert_streams(out, err, st, code=code)
+    code, _, err = run(["check"], checkout, capsys, monkeypatch)
+    assert code == 1 and _status(err)[1] == ["urgent"]
+
+
+def _withdrawals() -> list[tuple[str, str, str]]:
+    return [
+        ("not approved", "this configuration's, unrecorded", "not approved"),
+        ("shared, kept", SETTLED_CLASS, ""),
+        ("not this configuration's", "not this configuration's", ""),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("cls", "teardown"), [w[1:] for w in _withdrawals()], ids=[w[0] for w in _withdrawals()]
+)
+def test_what_is_withdrawn_leaves_the_list_with_its_parts(
+    cls: str,
+    teardown: str,
+    checkout: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # T138: through the commands. The machine is approved by its mark, its volume
+    # follows it; the approval is withdrawn before the next take
+    _no_cloud(monkeypatch)
+    st = store_of(checkout)
+    machine = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeInstances:Instances",
+                       "i-0aaaaaaaaaaaaaaa1", marks={"csis_config": MARK_VALUE})  # fmt: skip
+    disk = resource(PLACES_AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes",
+                    "vol-0aaaaaaaaaaaaaaa1", belongs_to=machine["key"])  # fmt: skip
+
+    def listed(take_id: str) -> list[str]:
+        for argv in (["classify"], ["accept", take_id], ["check"], ["teardown-list"]):
+            code, out, err = run(argv, checkout, capsys, monkeypatch)
+            assert code == 0, (argv, err)
+            assert_streams(out, err, st, code=code)
+        file = st / "teardown" / f"teardown-{take_id}.json"
+        return [r["key"] for r in json.loads(file.read_text(encoding="utf-8"))["resources"]]
+
+    write_take(st, take_id=OLDER_TAKE, calls=[], resources=[machine, disk])
+    _placed(st, (machine["key"], "this configuration's, unrecorded", "approved"))
+    assert listed(OLDER_TAKE) == [machine["key"], disk["key"]]
+    write_take(st, take_id=NEWER_TAKE, calls=[], resources=[machine, disk])
+    _placed(st, (machine["key"], cls, teardown))
+    assert listed(NEWER_TAKE) == []
 
 
 def _decide_all(st: Path, take_dir: Path, *, copy_to: Path | None = None) -> None:

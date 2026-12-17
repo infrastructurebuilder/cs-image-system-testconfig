@@ -337,8 +337,9 @@ def _gcp_pages(
     at: str,
     answers: list[dict[str, Any]] | None = None,
 ) -> list[Any] | None:
-    """Every page of one Google list; None when any page is not a success, and then
-    the answer that was not is added to ``answers``, in the closed table's form."""
+    """Every page of one Google list; None when any page is not a success or says that
+    it left something out, and then that answer is added to ``answers``, in the closed
+    table's form."""
     items: list[Any] = []
     seen: set[str] = set()
     given = dict(params)
@@ -355,7 +356,8 @@ def _gcp_pages(
                     else {"type": "exception", "name": error.code}
                 )
             return None
-        if status != 200 or not isinstance(body, Mapping):
+        # a list that says it is not whole would leave regions out unseen (T143)
+        if status != 200 or not isinstance(body, Mapping) or outcomes.unreached(body, "global"):
             if answers is not None:
                 answers.append({"type": "http", "status": status, "body": body})
             return None

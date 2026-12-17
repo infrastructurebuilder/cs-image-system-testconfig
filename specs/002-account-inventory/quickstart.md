@@ -546,15 +546,20 @@ run of specification 001, take the inventory again and see what
 changed (user story 3).
 
 ```sh
-# the re-take -- box 1 of 4 -- v2
+# the re-take -- box 1 of 4 -- v3
 # time: about what the first take's "took:" line said
 cd "$(git rev-parse --show-toplevel)"
 GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)" \
   scripts/inventory take
 ```
 
-Check: `take: settled`, and the line `differences: N`. If N is 0 and
-`unread`, `unclassified` and `urgent` are 0, go to box 4.
+Check: `take: settled`, and the line `differences: N`. Go to box 4
+only if N is 0, `unread`, `unclassified` and `urgent` are 0, **and**
+you have changed nothing in `decisions.yaml` or `shared.yaml` since
+the last acceptance. If you have changed either file (an approval
+withdrawn, a new shared thing), go on to box 2 even when every number
+is 0: a change reaches the list that `teardown-list` writes only
+through box 3's `accept`.
 
 Otherwise the `comparison:` and `to decide:` files say what is new,
 gone or changed. **YOUR DECISION**, for each: place each new

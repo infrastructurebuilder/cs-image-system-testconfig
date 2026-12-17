@@ -364,8 +364,10 @@ until then the take could not see a resource the configuration depends
 on. The last step of the rule above, a call listed once for each
 location of its service's `locations.list`, is not built: a call whose
 API refuses the wildcard and has several locations is unread, reason
-`unknown-answer`, with `HTTP 400` kept as what the cloud said, and
-waits for the operator's decision like every other unread call.
+`unknown-answer`, with `HTTP 400` kept as what the cloud said. Like
+every other unread call it waits for the operator's decision only
+when it is on the table of calls that ask (R15); otherwise it is
+reported.
 
 The proof of read-only is the sender: it can send GET and nothing
 else. The one request that is not a GET is the token refresh that
@@ -489,8 +491,33 @@ take lists every region it did not read for this reason.
 `compute.regions.list` and `compute.zones.list`; each other service's
 locations from its own `locations.list`. Aggregated lists and the
 location wildcard cover every location in one call where they exist.
-A list answer that names locations it could not reach (`unreachable`)
-leaves those locations unread.
+A list answer that names locations it could not reach leaves those
+locations unread.
+
+**What "could not reach" looks like** (T143, 2026-12-17). Google's
+APIs do not agree on one field, and an answer read for one field
+alone would count what it left out as empty. The script reads every
+field the pinned API descriptions have for it: `unreachable`,
+`unreachables`, `unreachableLocations`, `missingZones`,
+`failedLocations` and `failedLocation`; a count of skipped profiles;
+Compute Engine's own `warning`, of the whole answer or of one scope
+of an aggregated list, with the code `UNREACHABLE`, `PARTIAL_SUCCESS`
+or `LIST_OVERHEAD_QUOTA_EXCEED`; Cloud SQL's `warnings` with
+`REGION_UNREACHABLE`; and the item `…/-` that Memorystore lists in
+the place of a location it could not read. A test holds the list of
+fields to the pinned descriptions, so that a new one fails it.
+
+- Each place named so is unread, reason `unreachable-location`. When
+  the place asked is itself named, or the answer names no place, the
+  call is unread there and the items it did give are kept.
+- A place the operator's list of regions left out is named by no
+  unread line (below).
+- A success whose body is not an object says nothing: it is
+  `unknown-answer`, never an empty list; on a later page the list is
+  `truncated`.
+- The list of regions or of zones itself, when it says it is not
+  whole, is not used: the project's regions are then unread, since
+  the ones left out could not be named.
 
 **Restricting the regions** (FR-002 as amended on 2026-12-16; R15):
 the `regions` of each account's entry in the operator's settings
@@ -690,7 +717,31 @@ enabled"* (a true refusal would hide a kind that holds resources).
   that names it by `resource:` (the operator's decision C1a at the
   analysis; contracts/files.md) (FR-004, FR-006). A recorded resource
   of a kind that is listed, and is not found, is a finding (FR-006)
-  and counts the same way, reason `recorded-not-found`.
+  and counts the same way, reason `recorded-not-found`. (Amended on
+  2026-12-16, R15: `record-only` asks for nothing;
+  `recorded-not-found` still asks.)
+- **Which of the two a missing resource is** (T140, 2026-12-17) is
+  read from every value its record holds, not from its ARN or self
+  link alone: the form of any of them can say which call lists it
+  (an instance's id, a security group's id). When none does, the
+  Terraform type or the field says it (a storage bucket's name, a
+  firewall rule's, a service account's). Only what no call lists is
+  `record-only`: a storage by its key, a role's inline policy, a
+  mount target, a security group rule.
+- **A name is not an identity** (T139, 2026-12-17; the operator's
+  answer). A record joins a resource by its identifier: the ARN, the
+  self link, the id, or the last part of an identifier that only one
+  resource of the kind in the place can have. Names that many can
+  share (a Name tag; a disk's name, in each zone) are not that. By
+  name alone a record joins a resource only when the resource
+  carries this configuration's mark **and** the record holds no
+  identifier of its own. Every other resource of the name has the
+  record's reference in a third sense, `named`: rule 5 proposes it
+  and the operator is asked; it is never "recorded", and the record's
+  own resource is still looked for, and is `recorded-not-found` when
+  it is gone. Before, a volume of another project whose Name tag was
+  a storage's name was "recorded", and so was on the teardown list,
+  and it hid that the real one was gone.
 
 **Rationale**: one request for one object cannot take a lock, write a
 lock file, migrate a state format or create a `.terraform/` directory.
@@ -719,7 +770,7 @@ resource gives its class and its one line of evidence.
 | 2 | A record in the sense "made" names it | this configuration's, recorded | the record |
 | 3 | The declarations name it and do not create it | shared, kept | "the configuration", and the file and field |
 | 4 | The operator's list of shared things names it | shared, kept | "the operator's list", and the entry |
-| 5 | It carries this configuration's mark, or a name this configuration gives, and no record names it | proposed: this configuration's, unrecorded | the mark or the name |
+| 5 | It carries this configuration's mark, or a name this configuration gives, and no record names it, or a record gives only its name (R6, `named`) | proposed: this configuration's, unrecorded | the mark or the name |
 | 6 | It is a part of another resource and nothing above settled it | its parent's class | "part of" and the parent |
 | 7 | Nothing links it to this configuration | not this configuration's | what was looked for and not found, and that its marks were not readable when they were not (C2) |
 
@@ -815,6 +866,16 @@ evidence of its own takes its parent's class, so that the teardown
 removes the whole of a thing; a part with evidence of its own keeps
 it, so that it removes nothing of a neighbour.
 
+A part can have several parents: a volume attached to two instances,
+a snapshot behind two images. Every one is kept, sorted, and rule 6
+reads them all (T141, 2026-12-17). When they have different classes,
+or one is approved for teardown and another is not, the part is left
+to the operator, and an approval of it needs every parent to be on
+the teardown list: removing it would take a part from the one that
+stays. A re-take works out a part's class again from its parents as
+they now are, so that a part never stays on the list after its parent
+has left it (T138).
+
 A part usually names its parent by the parent's identifier. Where it
 names it by another field, the table's line says which (`named_by`),
 and the two are matched within one place and one region: an AWS
@@ -844,7 +905,10 @@ configuration's mark, or is a part of a resource that is on the list
 and is itself shown to have been made (found by repeating the search
 until nothing more is shown, so that a part of an approved part
 counts). The older `csis_` tags without `csis_config` show nothing:
-any configuration's run writes them.
+any configuration's run writes them. Since 2026-12-17 it is refused
+as well for what rule 1 or rule 3 settles, whatever shows that it was
+made: the foundation and what the declarations name are kept (T144;
+the operator's answer).
 
 **Kinds the system never makes** are classified like any other; that
 the system never makes the kind is written into rule 7's evidence.

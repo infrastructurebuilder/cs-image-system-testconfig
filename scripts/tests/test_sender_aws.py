@@ -524,6 +524,19 @@ def test_botocores_endpoint_discovery_passes_as_a_catalogue_call(made: Made) -> 
     ]
 
 
+def test_each_access_key_a_request_was_signed_with_is_kept(made: Made) -> None:
+    # T146: the proof asks the audit record by these; a sign-in renewed during a take
+    # signs with another key, on the clients already made
+    _answering(made.sender.client("timestream-write", "us-east-2"), DISCOVERED, [])
+    ask = ("timestream-write", "ListDatabases")
+    made.sender.call(*ask, allow_list="catalogue", region="us-east-2")
+    made.sender.session.set_credentials("example-renewed-key-id", "example-secret-not-real")
+    signer = made.sender.client("timestream-write", "us-east-2")._request_signer
+    signer._credentials = made.sender.session.get_credentials()
+    made.sender.call(*ask, allow_list="catalogue", region="us-east-2")
+    assert made.sender.access_keys == {"example-access-key-id", "example-renewed-key-id"}
+
+
 def test_a_refused_request_inside_a_call_is_that_calls_outcome(
     catalogue: dict[str, dict[str, Any]],
 ) -> None:

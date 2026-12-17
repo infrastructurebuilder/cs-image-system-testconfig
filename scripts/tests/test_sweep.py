@@ -25,10 +25,10 @@ from typing import Any
 
 import pytest
 
-from account_inventory import outcomes, sweep
+from account_inventory import classify, outcomes, sweep
 from account_inventory.places import CloudError
 from account_inventory.sender_aws import Listing
-from tests.conftest import ACCOUNT_ID, PLACES, resource
+from tests.conftest import ACCOUNT_ID, PLACES, PROJECT_ID, resource
 
 AWS, GCP = PLACES
 
@@ -610,6 +610,39 @@ def test_a_settings_answer_is_kept_and_unreachable_locations_are_unread() -> Non
     assert pairs[(shares["id"], "global")].outcome == "answered"
 
 
+def _not_reached(call: dict[str, Any], region: str, *places: str) -> Listing:
+    return Listing(call=call["id"], region=region, answer_kind="resources", pages=1, attempts=1,
+                   items=[{"__item": {"name": "one"}}], unreachable=list(places))  # fmt: skip
+
+
+def test_a_location_the_restriction_left_out_is_not_unread() -> None:
+    # T143: nothing in a region the operator's `regions` left out asks (FR-002)
+    shares = entry("gcp:file.v1:file.projects.locations.instances.list", scope="location")
+    reached = _not_reached(shares, "global", "projects/p/locations/europe-west9",
+                           "projects/p/locations/europe-west9-a",
+                           "projects/p/locations/us-east1-b")  # fmt: skip
+    g, _, _ = make(FakeSender({(shares["id"], "-"): [reached]}), cloud="gcp",
+                   left_out={"europe-west9", "europe-west9-a"})  # fmt: skip
+    pairs = by_pair(g.run([sweep.Task(shares, "global", where="-")], {"global": {"status": "on"}}))
+    assert set(pairs) == {(shares["id"], "global"), (shares["id"], "us-east1-b")}
+
+
+def test_the_place_asked_when_not_reached_is_unread_and_what_it_gave_is_kept() -> None:
+    addresses = entry("gcp:compute.v1:compute.addresses.list", scope="regional")
+    for named in ("projects/p/regions/us-east1", "us-east1", "-"):
+        g, _, _ = make(
+            FakeSender({(addresses["id"], "us-east1"): [_not_reached(addresses, "us-east1",
+                                                                      named, named)]}),
+            cloud="gcp",
+        )  # fmt: skip
+        result = g.run(
+            [sweep.Task(addresses, "us-east1", where="us-east1")], {"us-east1": {"status": "on"}}
+        )
+        (line,) = by_pair(result).values()
+        assert (line.outcome, line.reason) == ("unread", "unreachable-location"), named
+        assert [listing.items for _, listing in result.listings] == [[{"__item": {"name": "one"}}]]
+
+
 # ------------------------------------------------------------------ the resources
 
 
@@ -727,3 +760,76 @@ def test_a_security_group_rule_belongs_to_its_group() -> None:
     assert out[theirs["key"]]["belongs_to"] == elsewhere["key"]  # its own region's group
     assert out[orphan["key"]]["belongs_to"] is None
     assert out[here["key"]]["belongs_to"] is None
+
+
+# T141: the fates a part can take come from every parent it has, so `assemble` keeps
+# them all. These go through `assemble`, from the items as the two clouds list them:
+# what the rules then say is asked of `classify` itself.
+
+EC2_INSTANCES = "aws:ec2:DescribeInstances:Instances"
+EC2_VOLUMES = "aws:ec2:DescribeVolumes:Volumes"
+EC2_IMAGES = "aws:ec2:DescribeImages:Images"
+EC2_SNAPSHOTS = "aws:ec2:DescribeSnapshots:Snapshots"
+DISKS = "gcp:compute.v1:compute.disks.aggregatedList:disks"
+MACHINES = "gcp:compute.v1:compute.instances.aggregatedList:instances"
+
+
+def _shared_part(case: str, *, swapped: bool) -> tuple[list[dict[str, Any]], str]:
+    """One of ours (recorded), one of somebody else's, and a part of both; the part's
+    identifier. ``swapped`` turns round the order the cloud names them in."""
+    if case == "a disk of two machines":
+        zone = f"https://www.googleapis.com/compute/v1/projects/{PROJECT_ID}/zones/us-east1-b"
+        links = [f"{zone}/instances/ours", f"{zone}/instances/theirs"]
+        tops = [resource(GCP, "us-east1-b", MACHINES, link) for link in links]
+        users = list(reversed(links)) if swapped else links
+        part = resource(GCP, "us-east1-b", DISKS, f"{zone}/disks/both", other={"users": users})
+    elif case == "a volume of two machines":
+        ids = ["i-0aaaaaaaaaaaaaaa1", "i-0aaaaaaaaaaaaaaa2"]
+        tops = [resource(AWS, "us-east-2", EC2_INSTANCES, i) for i in ids]
+        named = list(reversed(ids)) if swapped else ids
+        part = resource(AWS, "us-east-2", EC2_VOLUMES, "vol-0aaaaaaaaaaaaaaa1",
+                        other={"Attachments": [{"InstanceId": i} for i in named]})  # fmt: skip
+    else:
+        blocks = {"BlockDeviceMappings": [{"Ebs": {"SnapshotId": "snap-0aaaaaaaaaaaaaaa1"}}]}
+        ids = ["ami-0aaaaaaaaaaaaaaa1", "ami-0aaaaaaaaaaaaaaa2"]
+        tops = [resource(AWS, "us-east-2", EC2_IMAGES, i, other=blocks) for i in ids]
+        part = resource(AWS, "us-east-2", EC2_SNAPSHOTS, "snap-0aaaaaaaaaaaaaaa1")
+    ours = tops[1] if swapped and case == "a snapshot of two images" else tops[0]
+    ours["record_ref"] = "meta-state/lineage.yaml builds[0].build_id (made)"
+    return [*tops, part], part["identifier"]
+
+
+@pytest.mark.parametrize("swapped", [False, True], ids=["as named", "turned round"])
+@pytest.mark.parametrize(
+    "case", ["a volume of two machines", "a disk of two machines", "a snapshot of two images"]
+)
+def test_a_part_of_ours_and_of_somebody_elses_is_the_operators_to_place(
+    case: str, swapped: bool
+) -> None:
+    items, identifier = _shared_part(case, swapped=swapped)
+    out = sweep.assemble(items, {}, parents=None, billing=None)
+    (part,) = [r for r in out if r["identifier"] == identifier]
+    assert part["belongs_to"] == sorted(r["key"] for r in items if r["identifier"] != identifier)
+    view = classify.TakeView(id="20261212T000000Z", resources=out, unread=[], calls=[],
+                             declarations={})  # fmt: skip
+    result = classify.apply_rules(
+        view, classify.empty_decisions(), classify.empty_shared(), mark="example-config-tree"
+    )
+    (row,) = [r for r in result.classes if r["resource"] == part["key"]]
+    assert (row["status"], row["class"], row["rule"]) == ("none", None, 6), row
+    assert row in result.to_decide()
+
+
+def test_a_part_of_two_of_ours_follows_them() -> None:
+    items, identifier = _shared_part("a snapshot of two images", swapped=False)
+    for top in items[:2]:
+        top["record_ref"] = "meta-state/lineage.yaml builds[0].build_id (made)"
+    out = sweep.assemble(items, {}, parents=None, billing=None)
+    view = classify.TakeView(id="20261212T000000Z", resources=out, unread=[], calls=[],
+                             declarations={})  # fmt: skip
+    result = classify.apply_rules(
+        view, classify.empty_decisions(), classify.empty_shared(), mark="example-config-tree"
+    )
+    (row,) = [r for r in result.classes if r["resource"].endswith(identifier)]
+    assert (row["status"], row["class"]) == ("settled", "this configuration's, recorded")
+    assert row["evidence"].count("part of ") == 2

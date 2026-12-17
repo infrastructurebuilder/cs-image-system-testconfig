@@ -149,6 +149,12 @@ def test_billing_with_no_owner_at_all_is_a_finding() -> None:
     assert rules_of(findings, item) == ["billing-no-owner"]
 
 
+def test_a_record_that_gives_only_the_name_is_no_owner() -> None:
+    # T139: the record is of something else of that name
+    item = billing(record_ref="meta-state/storage.yaml storages.scratch (named)")
+    assert rules_of(find([item]), item) == ["billing-no-owner"]
+
+
 @pytest.mark.parametrize(
     "present", ["mark", "creator", "parent", "record", "declaration", "list entry"]
 )

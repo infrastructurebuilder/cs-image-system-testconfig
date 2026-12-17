@@ -444,3 +444,14 @@ def test_google_regions_unread_are_none(two: dict[str, places.Place]) -> None:
     assert places.gcp_regions(getter, two[PLACES[1]], answers=answers) is None
     # the answer that was not a success, for the calls it leaves unread (T092)
     assert answers == [{"type": "http", "status": 403, "body": {}}]
+
+
+def test_google_regions_that_say_they_are_not_whole_are_unread(
+    two: dict[str, places.Place],
+) -> None:
+    # T143: a region list that could not reach everything would leave regions out unseen
+    body = {"items": [{"name": "us-east1"}], "warning": {"code": "UNREACHABLE"}}
+    getter = PagedGetter({REGIONS: [(200, body)], ZONES: [(200, {"items": []})]})
+    answers: list[dict[str, object]] = []
+    assert places.gcp_regions(getter, two[PLACES[1]], answers=answers) is None
+    assert answers == [{"type": "http", "status": 200, "body": body}]

@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from typing import Any
 
 import pytest
@@ -34,7 +35,7 @@ import requests
 import requests.adapters
 
 from account_inventory import catalogue as catalogue_module
-from account_inventory import sender_aws, sender_gcp
+from account_inventory import outcomes, sender_aws, sender_gcp
 from account_inventory.places import CloudError
 from tests.conftest import MARKER_NAME, MARKER_TAG, PLACES, PROJECT_ID, load_answers
 
@@ -381,3 +382,138 @@ def test_the_sender_names_its_transports_sign_in() -> None:
 
     named = Named("enabled-services", cloud_file="probes")
     assert _sender(named, []).sign_in == "the token in GOOGLE_OAUTH_ACCESS_TOKEN"
+
+
+# T143: what Google says it could not reach is read from every field that says it, so
+# that a partial answer is never taken for a whole one (FR-002; research R4).
+
+INSTANCES = "gcp:compute.v1:compute.instances.aggregatedList"
+
+
+def _listed(catalogue: dict[str, dict[str, Any]], call: str, body: Any) -> Any:
+    """What ``list_call`` gives for a first page of this body."""
+
+    class One:
+        def get(self, url: str, *, params: Any, headers: Any) -> tuple[int, Any]:
+            return 200, body
+
+    where = "-" if catalogue[call]["scope"] == "location" else None
+    return _sender(One(), []).list_call(catalogue[call], where)  # type: ignore[arg-type]
+
+
+_BASE = "projects/example-project"
+
+
+@pytest.mark.parametrize(
+    ("call", "body", "named"),
+    [
+        (INSTANCES, {"unreachables": [f"{_BASE}/zones/us-east1-b"]}, ["us-east1-b"]),
+        ("gcp:apigateway.v1:apigateway.projects.locations.apis.list",
+         {"unreachableLocations": [f"{_BASE}/locations/us-east1"]}, ["us-east1"]),
+        ("gcp:container.v1:container.projects.locations.clusters.list",
+         {"missingZones": ["us-east1-b", "us-east1-c"]}, ["us-east1-b", "us-east1-c"]),
+        ("gcp:bigtableadmin.v2:bigtableadmin.projects.instances.list",
+         {"failedLocations": [f"{_BASE}/locations/us-east1-b"]}, ["us-east1-b"]),
+        ("gcp:dataflow.v1b3:dataflow.projects.jobs.list",
+         {"failedLocation": [{"name": "us-east1"}]}, ["us-east1"]),
+        ("gcp:sqladmin.v1:sql.instances.list",
+         {"warnings": [{"code": "REGION_UNREACHABLE", "region": "us-east1"},
+                       {"code": "MAX_RESULTS_EXCEEDS_LIMIT"}]}, ["us-east1"]),
+        (INSTANCES,
+         {"items": {"zones/us-east1-b": {"warning": {"code": "UNREACHABLE"}},
+                    "zones/us-east1-c": {"warning": {"code": "NO_RESULTS_ON_PAGE"}}}},
+         ["us-east1-b"]),
+        ("gcp:compute.v1:compute.firewalls.list", {"warning": {"code": "UNREACHABLE"}},
+         ["global"]),
+        ("gcp:compute.v1:compute.firewalls.list", {"warning": {"code": "PARTIAL_SUCCESS"}},
+         ["global"]),
+        ("gcp:cloudprofiler.v2:cloudprofiler.projects.profiles.list", {"skippedProfiles": 2},
+         ["global"]),
+        # a resource's path names the place it is in, not itself
+        ("gcp:file.v1:file.projects.locations.instances.list",
+         {"unreachable": [f"{_BASE}/locations/us-east1/instances/share"]}, ["us-east1"]),
+        # nothing was left out
+        ("gcp:compute.v1:compute.firewalls.list", {"warning": {"code": "NO_RESULTS_ON_PAGE"}}, []),
+        ("gcp:cloudprofiler.v2:cloudprofiler.projects.profiles.list", {"skippedProfiles": 0}, []),
+        (INSTANCES, {"items": {}, "unreachables": []}, []),
+    ],
+)  # fmt: skip
+def test_each_place_google_names_as_not_read_is_left_unread(
+    catalogue: dict[str, dict[str, Any]], call: str, body: dict[str, Any], named: list[str]
+) -> None:
+    listing = _listed(catalogue, call, body)
+    assert listing.error is None
+    assert [outcomes.place_named(u) for u in listing.unreachable] == named
+
+
+def test_a_placeholder_for_a_location_is_no_resource(
+    catalogue: dict[str, dict[str, Any]],
+) -> None:
+    # Memorystore names a location it could not read by an item in the list itself
+    call = "gcp:redis.v1:redis.projects.locations.instances.list"
+    real = {"name": f"{_BASE}/locations/us-west1/instances/cache", "state": "READY"}
+    body = {"instances": [{"name": f"{_BASE}/locations/us-east1/instances/-", "state": "ERROR"},
+                          real]}  # fmt: skip
+    listing = _listed(catalogue, call, body)
+    assert [outcomes.place_named(u) for u in listing.unreachable] == ["us-east1"]
+    assert [i["__item"] for i in listing.items] == [real]
+
+
+def _said(text: str) -> bool:
+    return bool(re.search(
+        r"could not be (reached|retrieved)|unreachable|unavailable|failed to respond|"
+        r"may be missing those|were skipped",
+        " ".join(text.split()), re.IGNORECASE,
+    ))  # fmt: skip
+
+
+def test_the_fields_are_those_of_the_pinned_descriptions(
+    catalogue: dict[str, dict[str, Any]],
+) -> None:
+    # every field of a list answer whose name or description tells of something that was
+    # not read is one the sender reads; a new one in a later description is seen here
+    descriptions = sender_gcp.Descriptions()
+    known = {*outcomes.UNREACHED, outcomes.SKIPPED, "warning", "warnings"}
+    found: set[str] = set()
+    for entry in catalogue.values():
+        if entry["send"] == "excluded":
+            continue
+        _, api, method_id = str(entry["id"]).split(":", 2)
+        document, method = descriptions.method(api, method_id)
+        answer = document["schemas"].get((method.get("response") or {}).get("$ref"), {})
+        for name, field in (answer.get("properties") or {}).items():
+            told = _said(str(field.get("description") or "")) and name != entry["items_at"]
+            if told or re.search(r"unreach|missing|failed|skipped|^warnings?$", name):
+                assert name in known, (entry["id"], name)
+                found.add(name)
+    assert found == known
+    scope = descriptions.method("compute.v1", "compute.instances.aggregatedList")[0]["schemas"][
+        "InstancesScopedList"
+    ]
+    codes = scope["properties"]["warning"]["properties"]["code"]
+    said = dict(zip(codes["enum"], codes["enumDescriptions"], strict=True))
+    partial = re.compile(r"cannot be reached|may be missing|can't be retrieved")
+    assert {c for c, text in said.items() if partial.search(text)} == outcomes.PARTIAL
+
+
+@pytest.mark.parametrize("body", [None, [], "a page", 7])
+def test_a_success_whose_body_is_no_object_is_an_unknown_answer(
+    catalogue: dict[str, dict[str, Any]], body: Any
+) -> None:
+    listing = _listed(catalogue, "gcp:compute.v1:compute.firewalls.list", body)
+    assert listing.error is not None and listing.items == []
+    verdict = outcomes.load_table().judge("gcp", listing.cloud_answer)
+    assert (verdict.kind, verdict.outcome, verdict.reason) == ("final", "unread", "unknown-answer")
+
+
+def test_a_later_page_that_is_no_object_truncates_the_list(
+    catalogue: dict[str, dict[str, Any]],
+) -> None:
+    transport = FakeTransport()
+    url = "https://compute.googleapis.com/compute/v1/projects/example-project/global/firewalls"
+    transport.pages[url] = [
+        {"status": 200, "body": {"items": [{"name": "one"}], "nextPageToken": "t"}},
+        {"status": 200, "body": None},
+    ]
+    listing = _sender(transport, []).list_call(catalogue["gcp:compute.v1:compute.firewalls.list"])
+    assert listing.truncated is True and listing.items == []

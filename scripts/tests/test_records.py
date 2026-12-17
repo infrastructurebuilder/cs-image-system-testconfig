@@ -24,8 +24,10 @@ What these cases ask of ``account_inventory.records`` (T042):
   moved (reason ``records moved``); each ``etag_end`` filled in.
 - ``records.read_declarations(root, places, found)``: ``{"declarations": [...],
   "foundation": [...]}``.
-- ``records.link(resources, found, listed_calls)``: sets each resource's
-  ``record_ref``; gives ``(resources, record_only, findings)``.
+- ``records.link(resources, found, listed_calls, *, mark)``: sets each resource's
+  ``record_ref``; gives ``(resources, record_only, findings)``. ``mark`` is the value
+  this configuration's ``csis_config`` carries: a match by name alone is a record only
+  on a resource that carries it (T139).
 """
 
 from __future__ import annotations
@@ -53,6 +55,7 @@ BOOT_KEY = "statefiles/example/bootstrap.tfstate"
 ETAG = '"0123456789abcdef0123456789abcdef"'
 MOVED = '"fedcba9876543210fedcba9876543210"'
 BODIES = {EBS_KEY: "aws-ebs.json", PD_KEY: "gcp-pd.json", BOOT_KEY: "bootstrap.json"}
+MARK = "example-config-tree"
 
 
 class FakeStateSender:
@@ -451,7 +454,7 @@ def test_link_sets_record_ref_and_writes_the_two_findings(two: list[places.Place
         "aws:ec2:DescribeImages",
     }
     linked, record_only, findings = records.link(
-        [instance, volume, vpc, *found.resources], found, listed
+        [instance, volume, vpc, *found.resources], found, listed, mark=MARK
     )
     by = {r["identifier"]: r for r in linked}
     assert (
@@ -517,7 +520,7 @@ def test_a_record_joins_only_in_its_own_place_and_by_what_its_field_names(
         "gcp:compute.v1:compute.instances.aggregatedList",
     }
     linked, record_only, findings = records.link(
-        [role, disk, volume, machine, *found.resources], found, listed
+        [role, disk, volume, machine, *found.resources], found, listed, mark=MARK
     )
     for other in (role, disk, volume, machine):
         assert "record_ref" not in other or other["record_ref"] is None
@@ -531,13 +534,16 @@ def test_a_record_joins_only_in_its_own_place_and_by_what_its_field_names(
     )
     # the storage, by a name no call lists, still enters as record only
     assert any(r["identifier"] == "example-volume" for r in record_only)
-    # and a volume of the storage's own kind and place, named like it, is joined
-    named = resource(
-        AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes", "vol-0aaaaaaaaaaaaaaa0",
-        name="example-volume",
-    )  # fmt: skip
-    linked, _, _ = records.link([named], found, listed)
-    assert linked[0]["record_ref"].startswith("meta-state/storage")
+    # and a volume of the storage's own kind and place, named like it, is joined only
+    # when it carries this configuration's mark (T139); without it, it is only named
+    for marks, sense in (({"csis_config": MARK}, "(made)"), ({}, "(named)")):
+        named = resource(
+            AWS, "us-east-2", "aws:ec2:DescribeVolumes:Volumes", "vol-0aaaaaaaaaaaaaaa0",
+            name="example-volume", marks=marks,
+        )  # fmt: skip
+        linked, _, _ = records.link([named], found, listed, mark=MARK)
+        assert linked[0]["record_ref"].startswith("meta-state/storage")
+        assert linked[0]["record_ref"].endswith(sense)
 
 
 def test_each_declaration_carries_its_place_and_what_its_field_names(
@@ -570,3 +576,275 @@ def test_each_declaration_carries_its_place_and_what_its_field_names(
     assert records.names(role["value"], role["place"], role["calls"], named_role)
     assert not records.names(role["value"], role["place"], role["calls"], bucket)
     assert not records.names(role["value"], role["place"], role["calls"], elsewhere)
+
+
+# T139: a name is not an identity. A record's bare name, or the last part of an
+# identifier that names its resource only within a zone, a region or a location, makes
+# a resource "recorded" only when the resource carries this configuration's mark;
+# without the mark its reference ends in "(named)" and the operator is asked.
+
+VOLUME_KIND = "aws:ec2:DescribeVolumes:Volumes"
+DISK_KIND = "gcp:compute.v1:compute.disks.aggregatedList:disks"
+COMPUTE = f"https://www.googleapis.com/compute/v1/projects/{GCP[4:]}"
+OURS = {"csis_config": MARK}
+
+
+def _state(two: list[places.Place], *kept: tuple[str, dict[str, str]]) -> records.Records:
+    """Records of one state file that holds the given resources, each a type and its
+    identifying values."""
+    state = records.StateFile(
+        record_ref="meta-state/state-locations.yaml workspaces.example (made)",
+        bucket=STATE_BUCKET,
+        key=EBS_KEY,
+        region="us-east-2",
+        profile=None,
+        read=True,
+        resources=[
+            {"mode": "managed", "type": t, "address": f"{t}.this[{n}]", "attributes": values}
+            for n, (t, values) in enumerate(kept)
+        ],
+    )
+    return records.Records(meta_state=[], state_files=[state], resources=[], unread=[], places=two)
+
+
+def _meta(two: list[places.Place], file: str, at: str, value: str, place: str) -> records.Records:
+    line = {"file": file, "at": at, "value": value, "sense": "made", "place": place, "stands": True}
+    return records.Records(meta_state=[line], state_files=[], resources=[], unread=[], places=two)
+
+
+def _volume(number: int, region: str = "us-east-2", **fields: Any) -> dict[str, Any]:
+    return resource(AWS, region, VOLUME_KIND, f"vol-0aaaaaaaaaaaaaaa{number}", **fields)
+
+
+def _disk(zone: str, **fields: Any) -> dict[str, Any]:
+    return resource(GCP, zone, DISK_KIND, f"{COMPUTE}/zones/{zone}/disks/scratch",
+                    name="scratch", **fields)  # fmt: skip
+
+
+def test_of_two_things_of_one_name_only_the_marked_one_is_recorded(
+    two: list[places.Place],
+) -> None:
+    found = _meta(two, "meta-state/storage.yaml", "storages.scratch", "scratch", AWS)
+    ours = _volume(1, name="scratch", marks=OURS)
+    theirs = _volume(2, "us-west-1", name="scratch")
+    unreadable = _volume(3, name="scratch", marks="not readable")
+    others = _volume(4, name="scratch", marks={"csis_config": "another-config"})
+    _, record_only, findings = records.link(
+        [ours, theirs, unreadable, others], found, {"aws:ec2:DescribeVolumes"}, mark=MARK
+    )
+    ref = "meta-state/storage.yaml storages.scratch"
+    assert ours["record_ref"] == f"{ref} (made)"
+    for other in (theirs, unreadable, others):
+        assert other["record_ref"] == f"{ref} (named)"
+    assert (record_only, findings) == ([], [])
+
+
+def test_a_record_whose_own_thing_is_gone_is_not_met_by_a_namesake(
+    two: list[places.Place],
+) -> None:
+    # by a name only: the namesake, unmarked, does not stand in for it
+    found = _meta(two, "meta-state/storage.yaml", "storages.scratch", "scratch", AWS)
+    theirs = _volume(2, name="scratch")
+    _, record_only, _ = records.link([theirs], found, {"aws:ec2:DescribeVolumes"}, mark=MARK)
+    assert [r["identifier"] for r in record_only] == ["scratch"]
+    assert theirs["record_ref"].endswith("(named)")
+    # by its own identifier and a name: not even a marked namesake stands in for it,
+    # for the record says which volume it made
+    found = _state(two, ("aws_ebs_volume", {"id": "vol-0aaaaaaaaaaaaaaa1", "name": "scratch"}))
+    for marks in ({}, OURS):
+        theirs = _volume(2, name="scratch", marks=marks)
+        _, record_only, findings = records.link(
+            [theirs], found, {"aws:ec2:DescribeVolumes"}, mark=MARK
+        )
+        assert theirs["record_ref"].endswith("(named)"), marks
+        assert [f["reason"] for f in findings] == ["recorded-not-found"], marks
+        assert record_only == []
+
+
+def test_the_last_part_of_a_zonal_identifier_is_a_name(two: list[places.Place]) -> None:
+    here, there = _disk("us-east1-b", marks=OURS), _disk("us-west1-a")
+    found = _meta(two, "meta-state/storage.yaml", "storages.scratch", "scratch", GCP)
+    records.link([here, there], found, set(), mark=MARK)
+    assert here["record_ref"].endswith("(made)") and there["record_ref"].endswith("(named)")
+    # a self link, and the id without a host, name the one disk whatever its marks
+    for value in (f"{COMPUTE}/zones/us-east1-b/disks/scratch",
+                  f"projects/{GCP[4:]}/zones/us-east1-b/disks/scratch"):  # fmt: skip
+        here, there = _disk("us-east1-b"), _disk("us-west1-a")
+        found = _state(two, ("google_compute_disk", {"id": value, "name": "scratch"}))
+        records.link([here, there], found, set(), mark=MARK)
+        assert here["record_ref"].endswith("(made)"), value
+        assert there["record_ref"].endswith("(named)"), value
+
+
+@pytest.mark.parametrize(
+    ("file", "at", "value", "place", "kind", "identifier"),
+    [
+        ("meta-state/lineage.yaml", "builds[0].build_id", "example-image", GCP,
+         "gcp:compute.v1:compute.images.list:items", f"{COMPUTE}/global/images/example-image"),
+        ("meta-state/storage-state.yaml", "storages.b.facts.bucket_name", "example-bucket", AWS,
+         "aws:s3:ListBuckets:Buckets", "arn:aws:s3:::example-bucket"),
+        ("meta-state/storage-state.yaml", "storages.b.facts.bucket_name", "example-bucket", GCP,
+         "gcp:storage.v1:storage.buckets.list:items",
+         "https://www.googleapis.com/storage/v1/b/example-bucket"),
+    ],
+    ids=["a global image", "an AWS bucket", "a Google bucket"],
+)  # fmt: skip
+def test_a_name_that_is_the_only_one_of_its_kind_needs_no_mark(
+    two: list[places.Place], file: str, at: str, value: str, place: str, kind: str,
+    identifier: str,
+) -> None:  # fmt: skip
+    thing = resource(place, "global", kind, identifier)
+    records.link([thing], _meta(two, file, at, value, place), set(), mark=MARK)
+    assert thing["record_ref"].endswith("(made)")
+
+
+def test_a_path_names_only_a_resource_of_a_kind_its_field_names(
+    two: list[places.Place],
+) -> None:
+    # two of Google's services name an instance in a location by the same path
+    path = f"projects/{GCP[4:]}/locations/us-east1/instances/share"
+    ours = resource(
+        GCP, "us-east1", "gcp:file.v1:file.projects.locations.instances.list:instances", path
+    )
+    cache = resource(
+        GCP, "us-east1", "gcp:redis.v1:redis.projects.locations.instances.list:instances", path
+    )
+    records.link([ours, cache], _state(two, ("google_filestore_instance", {"id": path})), set(),
+                 mark=MARK)  # fmt: skip
+    assert ours["record_ref"].endswith("(made)")
+    assert cache["record_ref"] is None
+
+
+# T140: a recorded resource of a kind a call lists, that the call did not find, asks,
+# whatever the type and whichever of its values comes first (FR-004, SC-003).
+
+_POOL = "workloadIdentityPools/example-pool"
+LISTED_TYPES = [
+    ("aws_ebs_volume", {"arn": "arn:aws:ec2:us-east-2:000000000000:volume/vol-0aaaaaaaaaaaaaaa1",
+                        "id": "vol-0aaaaaaaaaaaaaaa1"}, "aws:ec2:DescribeVolumes"),
+    ("aws_instance", {"arn": "arn:aws:ec2:us-east-2:000000000000:instance/i-0aaaaaaaaaaaaaaa1",
+                      "id": "i-0aaaaaaaaaaaaaaa1"}, "aws:ec2:DescribeInstances"),
+    ("aws_security_group",
+     {"arn": "arn:aws:ec2:us-east-2:000000000000:security-group/sg-0aaaaaaaaaaaaaaa1",
+      "id": "sg-0aaaaaaaaaaaaaaa1", "name": "example-group"}, "aws:ec2:DescribeSecurityGroups"),
+    ("aws_efs_file_system",
+     {"arn": "arn:aws:elasticfilesystem:us-east-2:000000000000:file-system/fs-0aaaaaaaaaaaaaaa1",
+      "id": "fs-0aaaaaaaaaaaaaaa1"}, "aws:efs:DescribeFileSystems"),
+    ("aws_efs_access_point",
+     {"arn": "arn:aws:elasticfilesystem:us-east-2:000000000000:access-point/"
+             "fsap-0aaaaaaaaaaaaaaa1",
+      "id": "fsap-0aaaaaaaaaaaaaaa1"}, "aws:efs:DescribeAccessPoints"),
+    ("google_compute_firewall",
+     {"self_link": f"{COMPUTE}/global/firewalls/example-rule",
+      "id": f"projects/{GCP[4:]}/global/firewalls/example-rule", "name": "example-rule"},
+     "gcp:compute.v1:compute.firewalls.list"),
+    ("google_filestore_instance",
+     {"id": f"projects/{GCP[4:]}/locations/us-east1/instances/share", "name": "share"},
+     "gcp:file.v1:file.projects.locations.instances.list"),
+    ("google_service_account",
+     {"id": f"projects/{GCP[4:]}/serviceAccounts/ci@{GCP[4:]}.iam.example.invalid"},
+     "gcp:iam.v1:iam.projects.serviceAccounts.list"),
+    ("google_storage_bucket",
+     {"self_link": "https://www.googleapis.com/storage/v1/b/example-bucket",
+      "id": "example-bucket", "name": "example-bucket"}, "gcp:storage.v1:storage.buckets.list"),
+    ("google_iam_workload_identity_pool",
+     {"id": f"projects/{GCP[4:]}/locations/global/{_POOL}"},
+     "gcp:iam.v1:iam.projects.locations.workloadIdentityPools.list"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("tf_type", "values", "call"), LISTED_TYPES, ids=[t for t, _, _ in LISTED_TYPES]
+)
+def test_a_recorded_resource_its_call_did_not_find_is_not_found(
+    two: list[places.Place], tf_type: str, values: dict[str, str], call: str
+) -> None:
+    found = _state(two, (tf_type, values))
+    _, record_only, findings = records.link([], found, {call}, mark=MARK)
+    assert record_only == []
+    (finding,) = findings
+    assert (finding["reason"], finding["listed_by"]) == ("recorded-not-found", call)
+    assert finding["place"] == (GCP if tf_type.startswith("google_") else AWS)
+    assert finding["value"] == next(
+        values[n] for n in ("arn", "self_link", "id", "name") if n in values
+    )
+    # a call that did not answer found nothing out: the record enters as a record only
+    _, record_only, findings = records.link([], found, set(), mark=MARK)
+    assert findings == [] and len(record_only) == 1
+    # the same resource, listed, is recorded and nothing asks
+    identifier = values.get("self_link") or values["id"]
+    region = "global" if "/global/" in identifier else "us-east-2"
+    thing = resource(finding["place"], region, f"{call}:items", identifier)
+    _, record_only, findings = records.link([thing], found, {call}, mark=MARK)
+    assert (record_only, findings) == ([], [])
+    assert thing["record_ref"].endswith("(made)")
+
+
+def test_a_google_pool_listed_by_the_projects_number_is_the_recorded_one(
+    two: list[places.Place],
+) -> None:
+    call = "gcp:iam.v1:iam.projects.locations.workloadIdentityPools.list"
+    pool = resource(GCP, "global", f"{call}:items", f"projects/1234/locations/global/{_POOL}")
+    found = _state(
+        two,
+        ("google_iam_workload_identity_pool",
+         {"id": f"projects/{GCP[4:]}/locations/global/{_POOL}"}),
+    )  # fmt: skip
+    _, record_only, findings = records.link([pool], found, {call}, mark=MARK)
+    assert (record_only, findings) == ([], [])
+    assert pool["record_ref"].endswith("(made)")
+
+
+@pytest.mark.parametrize(
+    ("file", "at", "value", "call"),
+    [
+        ("meta-state/lineage.yaml", "builds[0].build_id", "example-image",
+         "gcp:compute.v1:compute.images.list"),
+        ("meta-state/instance-state.yaml", "instances.node.current.instance_id",
+         "1234567890123456789", "gcp:compute.v1:compute.instances.aggregatedList"),
+        ("meta-state/storage-state.yaml", "storages.b.facts.bucket_name", "example-bucket",
+         "gcp:storage.v1:storage.buckets.list"),
+    ],
+    ids=["a Google image", "a Google instance's number", "a bucket"],
+)  # fmt: skip
+def test_a_recorded_name_its_fields_call_did_not_find_is_not_found(
+    two: list[places.Place], file: str, at: str, value: str, call: str
+) -> None:
+    found = _meta(two, file, at, value, GCP)
+    _, record_only, findings = records.link([], found, {call}, mark=MARK)
+    assert record_only == []
+    assert [(f["value"], f["reason"], f["listed_by"]) for f in findings] == [
+        (value, "recorded-not-found", call)
+    ]
+    # the other cloud's call of the same field finds nothing out about this one
+    aws = {"aws:ec2:DescribeImages", "aws:ec2:DescribeInstances", "aws:s3:ListBuckets"}
+    _, record_only, findings = records.link([], found, aws, mark=MARK)
+    assert findings == [] and len(record_only) == 1
+
+
+@pytest.mark.parametrize(
+    ("tf_type", "values"),
+    [
+        ("aws_iam_role_policy", {"id": "example-role:example-policy", "name": "example-policy"}),
+        ("aws_efs_mount_target", {"id": "fsmt-0aaaaaaaaaaaaaaa1"}),
+        ("aws_security_group_rule", {"id": "sgrule-1234567890"}),
+        ("aws_s3_bucket_versioning", {"id": "example-bucket", "bucket": "example-bucket"}),
+        ("google_storage_bucket_iam_member", {"id": "b/example-bucket/roles/x/y"}),
+        ("google_project_iam_member", {"id": "example-project/roles/viewer/someone"}),
+    ],
+)
+def test_what_no_call_lists_stays_a_record_only(
+    two: list[places.Place], tf_type: str, values: dict[str, str]
+) -> None:
+    every = {call for _, _, call in LISTED_TYPES} | {"aws:s3:ListBuckets", "aws:iam:ListRoles"}
+    _, record_only, findings = records.link([], _state(two, (tf_type, values)), every, mark=MARK)
+    assert findings == []
+    assert [r["kind"] for r in record_only] == [f"record:{tf_type}"]
+
+
+def test_a_storages_name_stays_a_record_only(two: list[places.Place]) -> None:
+    for file in ("meta-state/storage.yaml", "meta-state/storage-state.yaml"):
+        found = _meta(two, file, "storages.scratch", "scratch", AWS)
+        every = {"aws:ec2:DescribeVolumes", "aws:efs:DescribeFileSystems", "aws:s3:ListBuckets"}
+        _, record_only, findings = records.link([], found, every, mark=MARK)
+        assert findings == [] and len(record_only) == 1

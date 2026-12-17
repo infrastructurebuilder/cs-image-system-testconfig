@@ -43,6 +43,7 @@ from account_inventory.classify import (
     declared,
     shared_match,
 )
+from account_inventory.records import is_named
 
 RULES_FILE = Path(__file__).resolve().parent / "data" / "urgent-rules.yaml"
 BILLING_NO_OWNER = "billing-no-owner"
@@ -201,7 +202,7 @@ def _no_owner(resource: Mapping[str, Any], view: TakeView, shared: Shared) -> bo
         and not marks
         and resource.get("creator") in (None, "", "unknown")
         and not resource.get("belongs_to")
-        and not resource.get("record_ref")
+        and (not resource.get("record_ref") or is_named(resource))
         and declared(dict(resource), view) is None
         and shared_match(dict(resource), shared) is None
     )

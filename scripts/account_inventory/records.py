@@ -54,6 +54,7 @@ BOOTSTRAP_REF = f'{BOOTSTRAP_PROVIDERS} backend "s3" (made)'
 SHORT_LIST = ("id", "arn", "self_link", "name", "bucket")
 KEPT_PROVIDERS = ("hashicorp/aws", "hashicorp/google")
 RECORDS_MOVED = "records moved"
+MARK_TAG = "csis_config"
 
 # Reading X: which listing call lists a recorded identifier, by the identifier's own
 # form (EC2's documented resource-ID prefixes, an ARN's service and resource type, a
@@ -888,12 +889,26 @@ def record_calls(file: str, at: str) -> tuple[str, ...]:
     return lines.get(last) or lines.get("", ())
 
 
+def record_lists(file: str, at: str) -> tuple[str, ...]:
+    """The calls that list what a meta-state field records (T140): those of the field's
+    own line. A storage's key (the ``""`` line) is a name in the configuration, which
+    no call lists."""
+    last = re.sub(r"\[\d+\]$", "", at.rsplit(".", 1)[-1])
+    return (_RECORD_NAMES.get(file) or {}).get(last, ()) if last else ()
+
+
 def type_calls(tf_type: str) -> tuple[str, ...]:
     """The calls whose resources a state file's resource of this type can name."""
     for pattern, calls in _TYPE_NAMES:
         if tf_type == pattern or (pattern.endswith("*") and tf_type.startswith(pattern[:-1])):
             return calls
     return ()
+
+
+def type_lists(tf_type: str) -> tuple[str, ...]:
+    """The calls that list a state file's resource of this very type (T140); none for
+    another member of a type's family, which only bears its parent's name."""
+    return next((calls for pattern, calls in _TYPE_NAMES if pattern.rstrip("*") == tf_type), ())
 
 
 def declared_calls(file: str, field: str) -> tuple[str, ...]:
@@ -909,6 +924,46 @@ def _qualified(value: str) -> bool:
     return value.startswith(("arn:", "projects/", "//")) or "://" in value
 
 
+# A Google resource's path, from its project on. Google lists one resource by its self
+# link, its path, or its path with the project's number; a state file holds the first
+# two.
+_GOOGLE_PATH = re.compile(r"(?:^|/)projects/(?P<project>[^/]+)/(?P<rest>.+)$")
+
+
+def _itself(value: str, resource: Mapping[str, Any]) -> bool:
+    """Whether a qualified value is the resource's own identifier; for Google, also the
+    same path in the place's project, written by its id or by its number."""
+    identifier = str(resource.get("identifier") or "")
+    if value == identifier:
+        return True
+    mine, its = _GOOGLE_PATH.search(value), _GOOGLE_PATH.search(identifier)
+    if mine is None or its is None or mine["rest"] != its["rest"]:
+        return False
+    return f"gcp:{mine['project']}" == resource.get("place") and (
+        its["project"] == mine["project"] or its["project"].isdigit()
+    )
+
+
+# T139: an identifier whose last part is a name that only its zone, region or location
+# holds once: a Google path below one of those, or an ARN that carries a region. The
+# last part of any other identifier (a global image's, a role's, a bucket's) is the
+# only one of its kind in the place.
+_WITHIN = re.compile(r"/(?:zones|regions|locations)/(?!global/)[^/]+/|^arn:[^:]*:[^:]*:[^:]+:")
+_AWS_ID = re.compile(r"^[a-z]+-[0-9a-f]{8,}$")
+
+
+def is_identity(value: str, resource: Mapping[str, Any]) -> bool:
+    """Whether a value that names the resource names that one only: its identifier, or
+    its identifier's last part where no other resource of the kind can have the same.
+    Anything else that ``names`` joins is a match by name alone (T139)."""
+    if _itself(value, resource):
+        return True
+    identifier = str(resource.get("identifier") or "")
+    if value not in {identifier.rsplit("/", 1)[-1], identifier.rsplit(":", 1)[-1]}:
+        return False
+    return _AWS_ID.match(value) is not None or _WITHIN.search(identifier) is None
+
+
 def call_of(resource: Mapping[str, Any]) -> str:
     """The call that listed a resource: its kind without the member."""
     return ":".join(str(resource.get("kind") or "").split(":")[:3])
@@ -916,25 +971,68 @@ def call_of(resource: Mapping[str, Any]) -> str:
 
 def names(value: str, place: str | None, calls: Iterable[str], resource: Mapping[str, Any]) -> bool:
     """Whether a recorded or declared value, from ``place`` and a field that can name
-    ``calls``' resources, names this resource (reading AG)."""
+    ``calls``' resources, names this resource (reading AG). A Google path without a
+    host does not say which service it is of, so it names only a resource of those
+    calls."""
     if not value or place is None or resource.get("place") != place:
         return False
-    if _qualified(value) and value == str(resource.get("identifier") or ""):
-        return True
+    fields = set(calls)
+    if _qualified(value) and _itself(value, resource):
+        return not (fields and value.startswith("projects/")) or call_of(resource) in fields
     call = listed_by(value)
-    allowed = {call} if call is not None else set(calls)
+    allowed = {call} if call is not None else fields
     return call_of(resource) in allowed and value in _candidates(resource)
+
+
+NAMED = "(named)"
+
+
+def is_named(resource: Mapping[str, Any]) -> bool:
+    """Whether a record gives only this resource's name, and the resource does not
+    carry this configuration's mark: a question for the operator, not a record."""
+    return str(resource.get("record_ref") or "").endswith(NAMED)
+
+
+def _marked(resource: Mapping[str, Any], mark: str) -> bool:
+    marks = resource.get("marks")
+    return isinstance(marks, Mapping) and marks.get(MARK_TAG) == mark
+
+
+def _lookups(value: str) -> set[str]:
+    """What a value is looked up by: itself, and a Google path without its project."""
+    path = _GOOGLE_PATH.search(value)
+    return {value} if path is None else {value, f"projects/-/{path['rest']}"}
+
+
+def _missing_from(record: Mapping[str, Any], values: Iterable[str], place: str) -> str | None:
+    """The call that lists what an unmatched record names (T140): by the form of any of
+    its values, else by what its field or its Terraform type names, in its own cloud.
+    None for what no call lists: a storage by its key, and a part that only bears its
+    parent's name (an ``aws_s3_bucket_versioning``)."""
+    for value in values:
+        call = listed_by(value)
+        if call is not None:
+            return call
+    cloud = place.split(":", 1)[0]
+    return next((c for c in record["lists"] if c.split(":", 1)[0] == cloud), None)
 
 
 _PRIORITY = {"arn": 0, "self_link": 1, "id": 2, "name": 3, "bucket": 4}
 
 
 def link(
-    resources: list[dict[str, Any]], found: Records, listed_calls: set[str]
+    resources: list[dict[str, Any]], found: Records, listed_calls: set[str], *, mark: str
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Set each resource's ``record_ref``; give the resources, the record-only
     resources and the findings (``recorded-not-found``). ``listed_calls`` holds the
-    calls that answered (or answered empty) in the take."""
+    calls that answered (or answered empty) in the take; ``mark`` is the value this
+    configuration's ``csis_config`` carries.
+
+    A record of what the system made joins a resource by its identifier. By name alone
+    it joins only one that carries the mark, and only when the record holds no
+    identifier that says which one it made; any other namesake's reference ends in
+    ``(named)``, which is no record: the operator is asked, and the record's own
+    resource is still looked for (T139)."""
     by_cloud = {p.cloud: p.id for p in found.places}
     named: list[dict[str, Any]] = []
     for record in found.meta_state:
@@ -949,6 +1047,7 @@ def link(
                     "at": record["at"],
                     "kind": f"record:{record['file']}",
                     "calls": record_calls(record["file"], record["at"]),
+                    "lists": record_lists(record["file"], record["at"]),
                     "priority": 0,
                 }
             )
@@ -965,25 +1064,46 @@ def link(
                     "at": f"{value['address']}.{value['attribute']}",
                     "kind": f"record:{value['type']}",
                     "calls": type_calls(value["type"]),
+                    "lists": type_lists(value["type"]),
                     "priority": _PRIORITY.get(value["attribute"], 9),
                 }
             )
     by_value: dict[str, list[dict[str, Any]]] = {}
-    for record in named:
-        by_value.setdefault(record["value"], []).append(record)
+    values_of: dict[str, list[str]] = {}
+    for record in sorted(named, key=lambda r: (r["ref"], r["priority"])):
+        values_of.setdefault(record["ref"], []).append(record["value"])
+        for value in _lookups(record["value"]):
+            by_value.setdefault(value, []).append(record)
+    identified = {
+        ref
+        for ref, values in values_of.items()
+        if any(_qualified(v) or listed_by(v) is not None for v in values)
+    }
     matched_refs: set[str] = set()
     for resource in resources:
-        hits = [
-            r
-            for v in sorted(_candidates(resource))
-            for r in by_value.get(v, [])
-            if names(r["value"], r["place"], r["calls"], resource)
-        ]
+        looked = _candidates(resource) | _lookups(str(resource.get("identifier") or ""))
+        hits: list[dict[str, Any]] = []
+        only_named: list[dict[str, Any]] = []
+        for record in (r for v in sorted(looked) for r in by_value.get(v, [])):
+            if not names(record["value"], record["place"], record["calls"], resource):
+                continue
+            sure = record["sense"] != "made" or is_identity(record["value"], resource)
+            if sure or (record["ref"] not in identified and _marked(resource, mark)):
+                hits.append(record)
+            else:
+                only_named.append(record)
         matched_refs.update(r["ref"] for r in hits)
-        if resource.get("record_ref") or not hits:
+        if resource.get("record_ref"):
             continue
-        hits.sort(key=lambda r: (r["sense"] != "made", r["ref"]))
-        resource["record_ref"] = hits[0]["ref"]
+        made = sorted(r["ref"] for r in hits if r["sense"] == "made")
+        namesakes = sorted(r["ref"] for r in only_named)
+        used = sorted(r["ref"] for r in hits if r["sense"] != "made")
+        if made:
+            resource["record_ref"] = made[0]
+        elif namesakes:
+            resource["record_ref"] = f"{namesakes[0].removesuffix('(made)')}{NAMED}"
+        elif used:
+            resource["record_ref"] = used[0]
     record_only: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
     done: set[str] = set()
@@ -992,8 +1112,8 @@ def link(
         if record["sense"] != "made" or record["ref"] in matched_refs or record["ref"] in done:
             continue
         done.add(record["ref"])
-        call = listed_by(record["value"])
         place = record["place"] or default_place
+        call = _missing_from(record, values_of[record["ref"]], place)
         if call is not None and call in listed_calls:
             findings.append(
                 {
