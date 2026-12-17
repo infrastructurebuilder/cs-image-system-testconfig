@@ -22,6 +22,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from account_inventory import compare, store
 from tests.conftest import PLACES, git_env, resource, store_of, synthetic_resources, write_take
 
@@ -79,6 +81,38 @@ def test_each_of_the_six_fields_makes_a_change_with_old_and_new(checkout: Path) 
         (changed,) = result["changed"]
         assert changed["key"] == old["key"]
         assert changed["fields"] == {field_name: {"old": old[field_name], "new": value}}
+
+
+LINEAGE = "meta-state/lineage.yaml builds[{}].build_id ({})"
+FACTS = "meta-state/runtime-facts.yaml runtimes.example.subnets[{}] (used)"
+STATE = "state file meta-state/state-locations.yaml workspaces.example aws_ebs_volume.this[{}]"
+
+
+@pytest.mark.parametrize(
+    ("older", "newer", "differs"),
+    [
+        # T159: the place in a list of meta-state/ alone: the same record
+        (LINEAGE.format(3, "made"), LINEAGE.format(2, "made"), False),
+        (LINEAGE.format(10, "named"), LINEAGE.format(9, "named"), False),
+        (FACTS.format(0), FACTS.format(1), False),
+        # anything else the record says is a difference
+        (LINEAGE.format(3, "made"), LINEAGE.format(2, "named"), True),
+        (LINEAGE.format(3, "made"), None, True),
+        (LINEAGE.format(3, "made"), "meta-state/lineage.yaml builds[3].image_id (made)", True),
+        (LINEAGE.format(3, "made"), "meta-state/other.yaml builds[3].build_id (made)", True),
+        # the address a state file gives is whole, its index with it
+        (f"{STATE.format(0)} (made)", f"{STATE.format(1)} (made)", True),
+    ],
+)
+def test_a_records_place_in_a_list_of_meta_state_is_no_difference(
+    older: str, newer: str | None, differs: bool
+) -> None:
+    item = synthetic_resources()[1]
+    old, new = {**item, "record_ref": older}, {**item, "record_ref": newer}
+    added, removed, changed, moved = compare.compare_resources([new], [old])
+    assert (added, removed, moved) == ([], [], [])
+    fields = [{"record_ref": {"old": older, "new": newer}}] if differs else []
+    assert [c["fields"] for c in changed] == fields
 
 
 def test_power_state_size_or_time_alone_is_moved_and_never_counts(checkout: Path) -> None:
@@ -287,8 +321,6 @@ def test_the_result_is_written_beside_the_newer_take(checkout: Path) -> None:
 
 import datetime  # noqa: E402
 
-import pytest  # noqa: E402
-
 from account_inventory import cli  # noqa: E402
 from account_inventory.store import Refusal  # noqa: E402
 
@@ -456,3 +488,23 @@ def test_it_changes_only_by_accept(
         except SystemExit:
             pass
         assert _tree(st.classified) == before, argv
+
+
+# The review of T159 (2026-12-17) planted faults that no test above caught; these catch them.
+
+
+@pytest.mark.parametrize(
+    ("name", "older", "newer"),
+    [
+        # a list in meta-state that became a mapping is a difference
+        ("record_ref", "meta-state/lineage.yaml builds[3].build_id (made)",
+         "meta-state/lineage.yaml builds.build_id (made)"),
+        # only a record's reference loses its positions
+        ("name", "meta-state/a[1]", "meta-state/a[2]"),
+    ],
+)  # fmt: skip
+def test_what_else_is_a_difference(name: str, older: str, newer: str) -> None:
+    item = synthetic_resources()[1]
+    old, new = {**item, name: older}, {**item, name: newer}
+    _, _, changed, _ = compare.compare_resources([new], [old])
+    assert [c["fields"] for c in changed] == [{name: {"old": older, "new": newer}}]

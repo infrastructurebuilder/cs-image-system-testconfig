@@ -13,6 +13,9 @@ What these cases ask of ``account_inventory.teardown`` (T057):
 - ``teardown.from_store(store_dir)`` reads the classified inventory that
   ``classified/current`` names (its ``classes.jsonl`` and that take's
   ``resources.jsonl``) and gives ``(take_id, list)``, or None when there is none.
+- ``teardown.taken_off(store_dir, later)`` gives the keys of the list drawn from the
+  classified inventory that a later take's own classification, ``later``, settles off
+  it (T161).
 """
 
 from __future__ import annotations
@@ -177,3 +180,28 @@ def test_with_no_classified_inventory_there_is_no_list(tmp_path: Path) -> None:
     st = tmp_path / "_private" / "account-inventory"
     write_take(st, take_id=TAKE)
     assert teardown.from_store(st) is None
+
+
+def test_a_later_take_takes_off_the_list_what_it_settles_off_it(tmp_path: Path) -> None:
+    # T161: FR-013 as amended on 2026-12-17
+    st = tmp_path / "_private" / "account-inventory"
+    items, rows = _inventory()
+    assert teardown.taken_off(st, rows) == []  # no classified inventory, no list
+    write_take(st, take_id=TAKE, resources=items)
+    _accept(st, TAKE, rows)
+    assert teardown.taken_off(st, rows) == []
+    off = [
+        classified(items[0], FOUNDATION),
+        classified(items[1], SHARED_KEPT),
+        classified(items[2], UNRECORDED, teardown_="not approved"),
+    ]
+    assert teardown.taken_off(st, off) == [i["key"] for i in items[:3]]
+    # what waits for the operator is unclassified, what a later take puts on the list is
+    # not on the one in use, and what it does not hold is a difference: none of them is this
+    waits = [
+        classified(items[0], None, status="proposed", proposed=UNRECORDED),
+        classified(items[1], None, status="none"),
+        classified(items[3], RECORDED),
+        {"unread": 0, "ref": None, "asks": True},
+    ]
+    assert teardown.taken_off(st, waits) == []

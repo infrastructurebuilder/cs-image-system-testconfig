@@ -11,8 +11,9 @@ configuration made it; ``classify`` refuses a decision that says otherwise). It 
 derived from the classified inventory (the frozen
 ``classified/<take-id>/classes.jsonl`` and that take's own resources, which are
 written once) and from nothing else: a later take, or a later classification of the
-same take, does not change it. Nothing here writes, and making the list deletes
-nothing.
+same take, does not change it. ``taken_off`` says what of it a later take keeps, for
+``check``, which then fails until that take is accepted (FR-013 as amended on
+2026-12-17; T161). Nothing here writes, and making the list deletes nothing.
 """
 
 from __future__ import annotations
@@ -73,9 +74,9 @@ def _jsonl(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def from_store(store_dir: Path) -> tuple[str, list[dict[str, Any]]] | None:
-    """The classified inventory's take id and its list, or None when there is no
-    classified inventory."""
+def _accepted(store_dir: Path) -> tuple[str, list[dict[str, Any]]] | None:
+    """The classified inventory's take id and its frozen classes, or None when there is
+    no classified inventory."""
     pointer = Path(store_dir) / "classified" / "current"
     if not pointer.is_file():
         return None
@@ -83,6 +84,32 @@ def from_store(store_dir: Path) -> tuple[str, list[dict[str, Any]]] | None:
     frozen = Path(store_dir) / "classified" / take_id / "classes.jsonl"
     if not _TAKE_ID.match(take_id) or not frozen.is_file():
         return None
+    return take_id, _jsonl(frozen)
+
+
+def from_store(store_dir: Path) -> tuple[str, list[dict[str, Any]]] | None:
+    """The classified inventory's take id and its list, or None when there is no
+    classified inventory."""
+    accepted = _accepted(store_dir)
+    if accepted is None:
+        return None
+    take_id, classes = accepted
     resources_file = Path(store_dir) / "takes" / take_id / "resources.jsonl"
     resources = _jsonl(resources_file) if resources_file.is_file() else []
-    return take_id, derive(_jsonl(frozen), resources)
+    return take_id, derive(classes, resources)
+
+
+def taken_off(store_dir: Path, later: Iterable[Mapping[str, Any]]) -> list[str]:
+    """The keys, in the list's order, of what the classified inventory puts on the list
+    and a later take's classification settles off it. One the later take does not hold
+    is a difference, and one that waits for the operator is unclassified: neither is
+    here."""
+    accepted = _accepted(store_dir)
+    if accepted is None:
+        return []
+    off = {
+        str(row["resource"])
+        for row in later
+        if "resource" in row and row.get("status") == "settled" and not _on_the_list(row)
+    }
+    return [str(row["key"]) for row in derive(accepted[1], []) if row["key"] in off]

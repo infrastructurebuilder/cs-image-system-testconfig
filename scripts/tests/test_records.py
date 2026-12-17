@@ -38,7 +38,7 @@ from typing import Any
 
 import pytest
 
-from account_inventory import places, records
+from account_inventory import compare, places, records
 from tests.conftest import (
     PLACES,
     PROFILE,
@@ -722,6 +722,147 @@ def test_a_storages_key_is_never_a_buckets_identity(
     assert ours["record_ref"] == f"{file} storages.scratch (made)" and record_only == []
 
 
+# T158: a name is none of AWS's ids because it looks like one: a word, a hyphen and
+# eight or more hexadecimal characters, so a date too.
+
+
+@pytest.mark.parametrize("name", ["data-20261201", "vol-20261201", "i-20261201"])
+def test_a_google_name_that_looks_like_an_id_is_a_name(two: list[places.Place], name: str) -> None:
+    def disk(zone: str, **fields: Any) -> dict[str, Any]:
+        link = f"{COMPUTE}/zones/{zone}/disks/{name}"
+        return resource(GCP, zone, DISK_KIND, link, name=name, **fields)
+
+    call = DISK_KIND.rsplit(":", 1)[0]
+    listed = {call, "aws:ec2:DescribeVolumes", "aws:ec2:DescribeInstances"}
+    by_key = _meta(two, "meta-state/storage.yaml", f"storages.{name}", name, GCP)
+    own = f"{COMPUTE}/zones/us-east1-b/disks/{name}"
+    by_link = _state(two, ("google_compute_disk", {"self_link": own, "name": name}))
+    for found in (by_key, by_link):
+        # both disks stand: ours is recorded, the other team's only bears the name
+        ours, theirs = disk("us-east1-b", marks=OURS), disk("us-west1-a")
+        _, record_only, findings = records.link([ours, theirs], found, listed, mark=MARK)
+        assert ours["record_ref"].endswith("(made)")
+        assert theirs["record_ref"].endswith("(named)")
+        assert (record_only, findings) == ([], [])
+        # ours is gone: the other does not stand in for it, and something says so
+        theirs = disk("us-west1-a")
+        _, record_only, findings = records.link([theirs], found, listed, mark=MARK)
+        assert theirs["record_ref"].endswith("(named)")
+        if found is by_link:
+            assert [(f["reason"], f["listed_by"]) for f in findings] == [
+                ("recorded-not-found", call)
+            ]
+            assert record_only == []
+        else:  # a storage's key, which no call lists
+            assert [r["identifier"] for r in record_only] == [name] and findings == []
+
+
+@pytest.mark.parametrize(
+    ("file", "at", "name", "kind", "path"),
+    [
+        ("meta-state/lineage.yaml", "builds[0].build_id", "ami-20261201",
+         "gcp:compute.v1:compute.images.list:items", "global/images"),
+        ("meta-state/instance-state.yaml", "instances.node.current.instance_id", "i-20261201",
+         "gcp:compute.v1:compute.instances.aggregatedList:items", "zones/us-east1-b/instances"),
+    ],
+    ids=["an image", "an instance"],
+)  # fmt: skip
+def test_a_recorded_google_name_that_looks_like_an_id_is_looked_for_in_its_own_cloud(
+    two: list[places.Place], file: str, at: str, name: str, kind: str, path: str
+) -> None:
+    found = _meta(two, file, at, name, GCP)
+    call = kind.rsplit(":", 1)[0]
+    every = {call, "aws:ec2:DescribeImages", "aws:ec2:DescribeInstances"}
+    thing = resource(GCP, "global", kind, f"{COMPUTE}/{path}/{name}", name=name, marks=OURS)
+    _, record_only, findings = records.link([thing], found, every, mark=MARK)
+    assert thing["record_ref"].endswith("(made)")
+    assert (record_only, findings) == ([], [])
+    _, record_only, findings = records.link([], found, every, mark=MARK)
+    assert [(f["value"], f["listed_by"], f["place"]) for f in findings] == [(name, call, GCP)]
+    assert record_only == []
+
+
+def test_a_declared_google_name_that_looks_like_an_id_names_its_network(
+    two: list[places.Place],
+) -> None:
+    kind = "gcp:compute.v1:compute.networks.list:items"
+    network = resource(GCP, "global", kind, f"{COMPUTE}/global/networks/vpc-20261201",
+                       name="vpc-20261201")  # fmt: skip
+    calls = records.declared_calls("cfg/runtime-builders.yml", "x[0].networking.network")
+    assert records.names("vpc-20261201", GCP, calls, network)
+    assert not records.names("vpc-20261201", AWS, calls, network)
+
+
+def test_a_storages_key_that_looks_like_an_id_is_still_a_name(two: list[places.Place]) -> None:
+    # in AWS too: the key is a name this configuration gives (T152)
+    key = "vol-20261201"
+    found = _meta(two, "meta-state/storage.yaml", f"storages.{key}", key, AWS)
+    listed = {"aws:ec2:DescribeVolumes", "aws:s3:ListBuckets"}
+    bucket = resource(AWS, "global", "aws:s3:ListBuckets:Buckets", f"arn:aws:s3:::{key}",
+                      name=key, marks=OURS)  # fmt: skip
+    for ours in (_volume(1, name=key, marks=OURS), bucket):
+        theirs = _volume(2, name=key)
+        _, record_only, findings = records.link([ours, theirs], found, listed, mark=MARK)
+        assert ours["record_ref"].endswith("(made)")
+        assert theirs["record_ref"].endswith("(named)")
+        assert (record_only, findings) == ([], [])
+    _, record_only, findings = records.link([], found, listed, mark=MARK)
+    assert [r["identifier"] for r in record_only] == [key] and findings == []
+
+
+# T158, its second half: "never for a kind that has names alone (a role)". Where the
+# field names such kinds, the value is a name in AWS too, whatever it looks like.
+
+ROLE_KIND = "aws:iam:ListRoles:Roles"
+INSTANCE_KIND = "aws:ec2:DescribeInstances:Instances"
+
+
+def test_a_roles_name_that_looks_like_an_id_names_the_role(two: list[places.Place]) -> None:
+    name = "i-20261201"
+    arn = f"arn:aws:iam::{AWS[4:]}:role/{name}"
+    found = _state(two, ("aws_iam_role", {"arn": arn, "id": name, "name": name}))
+    role = resource(AWS, "global", ROLE_KIND, arn, name=name)
+    instance = resource(AWS, "us-east-2", INSTANCE_KIND, name)
+    listed = {"aws:iam:ListRoles", "aws:ec2:DescribeInstances"}
+    _, record_only, findings = records.link([role, instance], found, listed, mark=MARK)
+    assert role["record_ref"].endswith("(made)")
+    assert instance.get("record_ref") is None  # it bears the role's name, and no more
+    assert (record_only, findings) == ([], [])
+    # declared by bootstrap.yaml: the role, never the instance
+    calls = records.declared_calls("bootstrap.yaml", "sections.aws.read_role_name")
+    assert records.names(name, AWS, calls, role)
+    assert not records.names(name, AWS, calls, instance)
+
+
+def test_a_buckets_name_that_looks_like_an_id_is_looked_for_as_a_bucket(
+    two: list[places.Place],
+) -> None:
+    name = "vol-20261201"
+    found = _meta(two, "meta-state/storage-state.yaml", "storages.x.bucket_name", name, AWS)
+    listed = {"aws:s3:ListBuckets", "aws:ec2:DescribeVolumes"}
+    bucket = resource(AWS, "global", "aws:s3:ListBuckets:Buckets", f"arn:aws:s3:::{name}",
+                      name=name)  # fmt: skip
+    _, record_only, findings = records.link([bucket], found, listed, mark=MARK)
+    assert bucket["record_ref"].endswith("(made)")
+    assert (record_only, findings) == ([], [])
+    # gone: it is the bucket that is not found, by the call that lists buckets
+    _, record_only, findings = records.link([], found, listed, mark=MARK)
+    assert [(f["value"], f["reason"], f["listed_by"]) for f in findings] == [
+        (name, "recorded-not-found", "aws:s3:ListBuckets")
+    ]
+    assert record_only == []
+
+
+def test_an_id_still_names_its_own_kind_where_the_field_allows_it_or_says_nothing(
+    two: list[places.Place],
+) -> None:
+    volume = _volume(1)
+    value = volume["identifier"]
+    assert records.names(value, AWS, (), volume)  # a field with no line of its own
+    assert records.names(value, AWS, ("aws:ec2:DescribeVolumes", "aws:s3:ListBuckets"), volume)
+    assert not records.names(value, AWS, ("aws:s3:ListBuckets",), volume)
+
+
 GROUP_ARN = f"arn:aws:ec2:us-east-2:{AWS[4:]}:security-group/sg-0123456789abcdef0"
 GROUP_KIND = "aws:ec2:DescribeSecurityGroups:SecurityGroups"
 INSTANCE_ARN = f"arn:aws:ec2:us-east-2:{AWS[4:]}:instance/i-0123456789abcdef0"
@@ -760,6 +901,32 @@ INSTANCE_ARN = f"arn:aws:ec2:us-east-2:{AWS[4:]}:instance/i-0123456789abcdef0"
          f"arn:aws:iam::{AWS[4:]}:role/example", False),
         ("example", GCP, "global", "gcp:compute.v1:compute.images.list:items",
          f"{COMPUTE}/global/images/example", False),
+        # T158: nor is one that looks like an id, whatever the kind and the cloud
+        ("app-20261201", AWS, "global", "aws:iam:ListRoles:Roles",
+         f"arn:aws:iam::{AWS[4:]}:role/app-20261201", False),
+        ("app-20261201", GCP, "global", "gcp:compute.v1:compute.images.list:items",
+         f"{COMPUTE}/global/images/app-20261201", False),
+        ("app-20261201", GCP, "us-east1-b", "gcp:compute.v1:compute.disks.aggregatedList:disks",
+         f"{COMPUTE}/zones/us-east1-b/disks/app-20261201", False),
+        ("i-0123456789abcdef0", AWS, "us-east-2", "aws:logs:DescribeLogGroups:logGroups",
+         f"arn:aws:logs:us-east-2:{AWS[4:]}:log-group:i-0123456789abcdef0", False),
+        ("deploy-20261201", AWS, "us-east-2", "aws:ec2:DescribeKeyPairs:KeyPairs",
+         f"arn:aws:ec2:us-east-2:{AWS[4:]}:key-pair/deploy-20261201", False),
+        # and the ARN of a thing named after an id is not the id's
+        (f"arn:aws:logs:us-east-2:{AWS[4:]}:log-group:i-0123456789abcdef0", AWS, "us-east-2",
+         "aws:ec2:DescribeInstances:Instances", "i-0123456789abcdef0", False),
+        (f"arn:aws:ec2:us-east-2:{AWS[4:]}:key-pair/i-0123456789abcdef0", AWS, "us-east-2",
+         "aws:ec2:DescribeInstances:Instances", "i-0123456789abcdef0", False),
+        # the ids of EC2 and EFS, whichever of the two the take holds
+        ("fsap-0123456789abcdef0", AWS, "us-east-2", "aws:efs:DescribeAccessPoints:AccessPoints",
+         f"arn:aws:elasticfilesystem:us-east-2:{AWS[4:]}:access-point/fsap-0123456789abcdef0",
+         True),
+        (f"arn:aws:elasticfilesystem:us-east-2:{AWS[4:]}:file-system/fs-0123456789abcdef0", AWS,
+         "us-east-2", "aws:efs:DescribeFileSystems:FileSystems", "fs-0123456789abcdef0", True),
+        ("tgw-attach-0123456789abcdef0", AWS, "us-east-2",
+         "aws:ec2:DescribeTransitGatewayAttachments:TransitGatewayAttachments",
+         f"arn:aws:ec2:us-east-2:{AWS[4:]}:transit-gateway-attachment/"
+         "tgw-attach-0123456789abcdef0", True),
     ],
 )  # fmt: skip
 def test_the_forms_an_identifier_is_written_in(
@@ -919,3 +1086,97 @@ def test_a_storages_name_stays_a_record_only(two: list[places.Place]) -> None:
         every = {"aws:ec2:DescribeVolumes", "aws:efs:DescribeFileSystems", "aws:s3:ListBuckets"}
         _, record_only, findings = records.link([], found, every, mark=MARK)
         assert findings == [] and len(record_only) == 1
+
+
+# T159: disposing of one build moves every later one up the list; none of them changed.
+
+
+def _lineage(two: list[places.Place], *builds: str) -> records.Records:
+    """A lineage of the given builds, in order, as ``read_meta_state`` gives it."""
+    lines = [
+        {"file": "meta-state/lineage.yaml", "at": f"builds[{n}].build_id", "value": value,
+         "sense": "made", "place": AWS, "stands": True}
+        for n, value in enumerate(builds)
+    ]  # fmt: skip
+    return records.Records(meta_state=lines, state_files=[], resources=[], unread=[], places=two)
+
+
+def test_disposing_of_a_build_changes_none_of_the_later_ones(two: list[places.Place]) -> None:
+    kind = "aws:ec2:DescribeImages:Images"
+    ids = [f"ami-0aaaaaaaaaaaaaaa{n}" for n in range(4)]
+
+    def taken(*builds: str) -> list[dict[str, Any]]:
+        images = [resource(AWS, "us-east-2", kind, i) for i in builds]
+        records.link(images, _lineage(two, *builds), {kind.rsplit(":", 1)[0]}, mark=MARK)
+        return images
+
+    older, newer = taken(*ids), taken(ids[0], ids[2], ids[3])
+    added, removed, changed, moved = compare.compare_resources(newer, older)
+    assert (added, changed, moved) == ([], [], [])
+    assert removed == [older[1]["key"]]
+    # the position itself is kept, as it is today: one record is told from another by it
+    assert [r["record_ref"] for r in newer] == [
+        f"meta-state/lineage.yaml builds[{n}].build_id (made)" for n in range(3)
+    ]
+
+
+# The review of T158 (2026-12-17) planted faults that no test above caught; these catch them.
+
+
+def test_an_id_names_no_other_kind_its_field_names() -> None:
+    # reading AG (T158): a value of an id's form names only that id's kind, also where its
+    # field names other kinds as well
+    volume = _volume(1)
+    value = volume["identifier"]
+    bucket = resource(AWS, "global", "aws:s3:ListBuckets:Buckets", f"arn:aws:s3:::{value}",
+                      name=value)  # fmt: skip
+    calls = ("aws:ec2:DescribeVolumes", "aws:s3:ListBuckets")
+    assert records.names(value, AWS, calls, volume)
+    assert not records.names(value, AWS, calls, bucket)
+
+
+def test_a_marked_namesake_is_no_record_when_the_record_holds_a_link(
+    two: list[places.Place],
+) -> None:
+    # research R6: a record that holds an identifier of its own (here a self link) names
+    # only that resource; a marked one of the same name elsewhere is "named", not "made"
+    kind = "gcp:compute.v1:compute.subnetworks.aggregatedList:items"
+    call = kind.rsplit(":", 1)[0]
+    own = f"{COMPUTE}/regions/us-east1/subnetworks/sub-a"
+    found = _state(two, ("google_compute_subnetwork", {"self_link": own, "name": "sub-a"}))
+    theirs = resource(GCP, "us-west1", kind, f"{COMPUTE}/regions/us-west1/subnetworks/sub-a",
+                      name="sub-a", marks=OURS)  # fmt: skip
+    _, record_only, findings = records.link([theirs], found, {call}, mark=MARK)
+    assert theirs["record_ref"].endswith("(named)")
+    assert [f["listed_by"] for f in findings] == [call] and record_only == []
+
+
+AN_INSTANCE = "i-0123456789abcdef0"
+
+
+@pytest.mark.parametrize(
+    ("written", "place", "region", "kind", "identifier"),
+    [
+        # the EC2 ARNs that end in a name, not an id: a group, a placement group, a role
+        (AN_INSTANCE, AWS, "us-east-2", "aws:ec2:DescribeX:X",
+         f"arn:aws:ec2:us-east-2:{AWS[4:]}:group/{AN_INSTANCE}"),
+        (AN_INSTANCE, AWS, "us-east-2", "aws:ec2:DescribePlacementGroups:PlacementGroups",
+         f"arn:aws:ec2:us-east-2:{AWS[4:]}:placement-group/{AN_INSTANCE}"),
+        (AN_INSTANCE, AWS, "us-east-2", "aws:ec2:DescribeX:X",
+         f"arn:aws:ec2:us-east-2:{AWS[4:]}:role/{AN_INSTANCE}"),
+        # an EC2 ARN is not another service's thing that bears its last part
+        (f"arn:aws:ec2:us-east-2:{AWS[4:]}:instance/example", AWS, "us-east-2",
+         "aws:elb:DescribeLoadBalancers:LoadBalancerDescriptions", "example"),
+        # another bucket's name, another service account's address
+        ("other-bucket", AWS, "global", "aws:s3:ListBuckets:Buckets",
+         "arn:aws:s3:::example-bucket"),
+        ("other@example.invalid", GCP, "global",
+         "gcp:iam.v1:iam.projects.serviceAccounts.list:accounts",
+         f"projects/{GCP[4:]}/serviceAccounts/reader@example.invalid"),
+    ],
+)  # fmt: skip
+def test_more_forms_an_identifier_is_not_written_in(
+    written: str, place: str, region: str, kind: str, identifier: str
+) -> None:
+    thing = resource(place, region, kind, identifier, name="example")
+    assert not records.is_written_as(written, thing)

@@ -28,15 +28,12 @@ when ``asks`` says so (``data/asking-calls.yaml``; FR-004), the counted forms of
 foundation (FR-016), and an approval for teardown needs evidence that this
 configuration made the resource (FR-009).
 
-Since the converge run of 2026-12-16 (T138, T141, T142, T144): a re-take carries a
-class over only while what gave it still stands, a part follows every parent it has,
-and what this configuration keeps cannot be approved for teardown.
-
-Since that of 2026-12-17 (T149 to T155): an approval lasts as long as its entry; what
-the operator's list of shared things names cannot be approved; a part of several is on
-the teardown list only with every one of them, whatever shows that it was made; what
-nothing named is judged again in each take; and an approved resource that changed waits
-for its ``confirm``.
+Since the converge runs of 2026-12-16 and 2026-12-17 (T138 to T160): a re-take judges
+every unchanged resource again, as a first take would, and carries the row over when the
+class is the same; what would newly reach the teardown list waits for a ``confirm``; an
+approval lasts as long as its entry, and one that changed waits for its ``confirm``; what
+this configuration keeps or the operator's list names cannot be approved; and a part of
+several is on the teardown list only with every one of them, whatever shows it was made.
 """
 
 from __future__ import annotations
@@ -86,7 +83,10 @@ ASKING_CALLS = Path(__file__).resolve().parent / "data" / "asking-calls.yaml"
 NOT_MADE = "a decision approves for teardown what nothing shows this configuration made: {ref}"
 KEEPS = "a decision approves for teardown what this configuration keeps: {ref}"
 PART_STAYS = "a decision approves for teardown a part of what stays: {ref}"
+# Why a resource that did not change is held like one that did (T151, T160).
 BACK_IN_SIGHT = "what it is a part of was seen again"
+OUT_OF_SIGHT = "nothing it is a part of was seen"
+KEPT_OFF = "what kept it off the list is gone: {evidence}"
 URGENT_RULES = ("open-to-the-world", "billing-no-owner")
 
 # A ref is the one thing a refusal repeats from the store (contracts/cli.md): a short
@@ -775,8 +775,9 @@ class Result:
     unread_lines: list[dict[str, Any]] = field(default_factory=list)
     resources: list[dict[str, Any]] = field(default_factory=list)
     # Beside the classified inventory: the changed resources, with the names of the
-    # six fields that changed.
+    # six fields that changed, and the unchanged ones held like them, with why.
     changed: dict[str, list[str]] = field(default_factory=dict)
+    held: dict[str, str] = field(default_factory=dict)
 
     def counted_unread(self) -> int:
         """The unread lines that ask for the operator and have no decision."""
@@ -1151,17 +1152,20 @@ def read_classified(store_dir: Path | str) -> Classified | None:
 
 class _Carry:
     """What a re-take takes over from the classified inventory (FR-015; research R9
-    "The acceptance flow"): an unchanged resource keeps its class and evidence; a
-    changed one has the class the rules now give it, or the operator's approval (T155),
-    held as unconfirmed until a ``confirm`` decision names it and the take, unless it
-    was and stays "not this configuration's". ``_classify_all`` carries a class only
-    while it stands (T138, T142, T149, T154)."""
+    "The acceptance flow"): the row of an unchanged resource, when the rules, run again,
+    give it the same class (``over``; T160), or when the operator placed it (``kept``).
+    A changed resource has the class the rules now give it, or the operator's approval
+    (T155), held as unconfirmed until a ``confirm`` decision names it and the take,
+    unless it was and stays "not this configuration's". An unchanged one is held the
+    same way when it would newly be on the teardown list, unless it is a part that
+    follows its parents, and when nothing it was a part of was seen (T151)."""
 
     def __init__(self, view: TakeView, classified: Classified | None, decisions: Decisions) -> None:
         self.take = classified.take if classified is not None else None
         self.frozen: dict[str, dict[str, Any]] = {}
         self.was: dict[str, Any] = {}
         self.changed: dict[str, list[str]] = {}
+        self.held: dict[str, str] = {}
         if classified is not None:
             _, _, changed, _ = compare_resources(view.resources, classified.resources)
             self.changed = {str(c["key"]): sorted(c["fields"]) for c in changed}
@@ -1180,16 +1184,46 @@ class _Carry:
         self.singles = {str(e.get("resource")): e for e in mine}
         self.used: set[str] = set()
 
-    def carried(self, key: str) -> dict[str, Any] | None:
-        row = self.frozen.get(key)
-        if row is None:
+    def kept(
+        self, resource: dict[str, Any], view: TakeView, shared: Shared
+    ) -> dict[str, Any] | None:
+        """The row of an unchanged resource the operator placed off the teardown list,
+        whose entry is gone: it stands (FR-015; T149) until an entry of ``shared.yaml``
+        names the resource (T142), or this configuration one placed as another's
+        (T154)."""
+        row = self.frozen.get(str(resource["key"]))
+        if row is None or row["rule"] != RULE_DECISION or _on_the_list(row):
             return None
-        return {**row, "carried_from": self.take, "follows": False}
+        if row["class"] == NOT_OURS:
+            named = _keeps(resource, view, shared)
+        else:
+            named = shared_match(resource, shared) is not None
+        return None if named else {**row, "carried_from": self.take, "follows": False}
+
+    def over(self, key: str, row: dict[str, Any]) -> dict[str, Any]:
+        """What an unchanged resource is now given (T160): carried over when it is the
+        same class by the same rule, the evidence being today's; else marked to be held
+        where the class docstring says so, unless an entry of the operator's gives it."""
+        was = self.frozen.get(key)
+        if was is None:
+            return row
+        if all(row[name] == was[name] for name in _THE_SAME):
+            return {**row, "carried_from": self.take}
+        if row["rule"] == RULE_DECISION:
+            return row
+        if _on_the_list(row) and not _on_the_list(was) and was["rule"] != 6:
+            back = was["rule"] == 7
+            self.held[key] = BACK_IN_SIGHT if back else KEPT_OFF.format(evidence=was["evidence"])
+            self.was[key] = was["class"]
+        elif (was["rule"], row["rule"]) == (6, 7):
+            self.held[key] = OUT_OF_SIGHT
+            self.was[key] = was["class"]
+        return row
 
     def hold(self, key: str, row: dict[str, Any]) -> dict[str, Any]:
-        """A changed resource's row, held unless confirmed: by the rules, or by a
-        ``place`` that puts it on the teardown list (T155). Any other ``place`` is the
-        operator's own word already."""
+        """The row of a resource that changed, or is held like one, unless confirmed: by
+        the rules, or by a ``place`` that puts it on the teardown list (T155). Any other
+        ``place`` is the operator's own word already."""
         if key not in self.was or row["status"] != SETTLED:
             return row
         if row["rule"] == RULE_DECISION and not _on_the_list(row):
@@ -1216,20 +1250,17 @@ class _Carry:
         return [entry.ref for entry in decisions.confirm if entry.ref not in self.used]
 
 
-_CLASSIFICATION = ("class", "status", "rule", "evidence", "teardown")
+# What makes the class an unchanged resource is given again the same one.
+_THE_SAME = ("class", "status", "rule", "teardown")
 
 
 def _classify_all(
     view: TakeView, shared: Shared, places: dict[str, Entry], mark: str, carry: _Carry
 ) -> list[dict[str, Any]]:
-    """One row for each resource. An unchanged resource keeps the classified
-    inventory's row (FR-015) but for six cases, in which the rules run again: the
-    operator placed it; an entry of ``shared.yaml`` names it (T142); it is a part, which
-    follows its parents as they are now, unless something names it (T138); nothing named
-    it when it was accepted, and something may now (T154); an approval put it on the
-    teardown list and its entry is gone (T149); or the row puts it on that list and what
-    shows this configuration made it no longer holds, or this configuration keeps it
-    (FR-009)."""
+    """One row for each resource: an entry of ``decisions.yaml``, else the rules, which
+    run again in every take, for what names things (the declarations, the records, the
+    operator's list, a part's parents) moves without the resource moving (T160).
+    ``carry`` says what a re-take then keeps, carries over or holds."""
     made_kinds = _made_kinds(view)
     by_key = {str(r["key"]): r for r in view.resources}
     done: dict[str, dict[str, Any]] = {}
@@ -1245,41 +1276,12 @@ def _classify_all(
                 (p, final(p, seen | {key})) for p in _parents(resource, by_key) if p not in seen
             ]
 
-        def stands(row: dict[str, Any]) -> bool:
-            if row["rule"] == 7:
-                return False  # T154: judged again, and carried when nothing names it yet
-            if row["class"] == NOT_OURS:
-                return not _keeps(resource, view, shared)  # placed so, and declared since
-            if not _on_the_list(row):
-                return True
-            if row["rule"] == RULE_DECISION or _keeps(resource, view, shared):
-                return False  # T149: no entry of `places` names it any more
-            shown = {p for p, parent in parents() if _on_the_list(parent)}
-            return _made_evidence(resource, mark, _belongs_to(resource), shown) is not None
-
-        was = None if key in places else carry.carried(key)
-        got: dict[str, Any] | None = None
-        if was is not None and shared_match(resource, shared) is None:
-            if was["rule"] == 6 and not _keeps(resource, view, shared):
-                got = _rule_six(key, parents())
-            elif stands(was):
-                got = was
+        got = None if key in places else carry.kept(resource, view, shared)
         if got is None:
             got = _base(resource, view, shared, places, mark) or _rule_six(key, parents())
-        if got is None:
-            got = _rule_seven(resource, made_kinds)
-        got = _with_every_parent(resource, got, parents, by_key, mark)
-        if was is not None and (
-            got["rule"] == was["rule"] == 7
-            or all(got[name] == was[name] for name in _CLASSIFICATION)
-        ):
-            got = was  # the same again: carried over, as FR-015 says
-        elif was is not None and (
-            (was["rule"], got["rule"]) == (6, 7) or (was["rule"] == 7 and _on_the_list(got))
-        ):
-            # several parents, and none of them seen, or seen again: it neither becomes
-            # somebody else's nor comes back onto the list without a word (T151)
-            carry.was[key] = was["class"]
+            if got is None:
+                got = _rule_seven(resource, made_kinds)
+            got = carry.over(key, _with_every_parent(resource, got, parents, by_key, mark))
         got = carry.hold(key, got)
         done[key] = got
         return got
@@ -1572,6 +1574,7 @@ def apply_rules(
         unread_lines=list(view.unread),
         resources=list(view.resources),
         changed=carry.changed,
+        held=carry.held,
     )
 
 
@@ -1585,6 +1588,12 @@ def _classes_name(take_dir: Path) -> Path:
         if (m := re.fullmatch(r"classes-([1-9][0-9]*)\.jsonl", p.name))
     ]
     return take_dir / f"classes-{max(taken, default=0) + 1}.jsonl"
+
+
+INSTEAD = (
+    "confirmed, it is on the list of what the reset would delete; to keep it off, write"
+    " a place entry for it in place of this one"
+)
 
 
 def _scalar(value: Any) -> str:
@@ -1674,10 +1683,8 @@ def to_decide(result: Result, urgent: list[dict[str, Any]], on: date) -> tuple[s
     confirm: list[tuple[dict[str, Any], list[str]]] = []
     for row in result.to_decide():
         if row["status"] == UNCONFIRMED:
-            changed = ", ".join(result.changed.get(str(row["resource"]), []))
-            if not changed:  # T151: nothing of its own changed, but what it is a part of
-                gone = row["proposed_class"] == NOT_OURS
-                changed = "nothing it is a part of was seen" if gone else BACK_IN_SIGHT
+            held = result.held.get(str(row["resource"]), "")
+            changed = ", ".join(result.changed.get(str(row["resource"]), [])) or held
             says = (
                 f"your entry says: {row['proposed_class']}, teardown {row['teardown']}"
                 if row["rule"] == RULE_DECISION
@@ -1696,6 +1703,7 @@ def to_decide(result: Result, urgent: list[dict[str, Any]], on: date) -> tuple[s
                         f"changed: {changed}",
                         says,
                         f"evidence: {row['evidence']}",
+                        *([INSTEAD] if held and _held_from_the_list(row) else []),
                     ],
                 )
             )

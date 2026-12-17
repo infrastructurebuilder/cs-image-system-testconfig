@@ -281,7 +281,7 @@ Check: the last line starts `.gitignore:25:_private`.
 ## The first take
 
 ```sh
-# the first take -- box 9 of 22 -- v2
+# the first take -- box 9 of 22 -- v3
 # time: I don't know how long this will take. It makes about 39,000
 # calls to AWS and some thousands to Google Cloud. By arithmetic it
 # is somewhere between a quarter of an hour and two hours; this take
@@ -310,6 +310,10 @@ it takes depends on your lists: the one restricted take made so far
   is running. Wait for it to finish, then run the box again.
 - `take: unsettled: …`: this take cannot be used. Run the box again;
   a take is never continued.
+- `refused: a decision approves for teardown …`, at the end and with
+  no count lines: the take itself is good and is kept. Mend the entry
+  that line names in `decisions.yaml`, then run `scripts/inventory
+  classify` (box 14) in place of this box: no new take is needed.
 - `urgent: N` above 0: something is billing with no owner, or open to
   the world. The line `urgent details:` names the file to read now.
   Doing anything about it is your decision and no part of this walk
@@ -550,7 +554,7 @@ run of specification 001, take the inventory again and see what
 changed (user story 3).
 
 ```sh
-# the re-take -- box 1 of 4 -- v3
+# the re-take -- box 1 of 4 -- v4
 # time: about what the first take's "took:" line said
 cd "$(git rev-parse --show-toplevel)"
 GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)" \
@@ -559,23 +563,30 @@ GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)" \
 
 Check: `take: settled`, and the line `differences: N`. Go to box 4
 only if N is 0, `unread`, `unclassified` and `urgent` are 0, **and**
-you have changed nothing in `decisions.yaml` or `shared.yaml` since
-the last acceptance. If you have changed either file (an approval
-withdrawn, a new shared thing), go on to box 2 even when every number
+nothing that gives a resource its class has changed since the last
+acceptance: not your `decisions.yaml` or `shared.yaml`, and not this
+repository's `cfg/`, `bootstrap.yaml` or `meta-state/`. If one of
+them has (an approval withdrawn, a new shared thing, a subnet
+declared, a build disposed of), go on to box 2 even when every number
 is 0: a change reaches the list that `teardown-list` writes only
-through box 3's `accept`.
+through box 3's `accept`. When in doubt, go on: accepting a take that
+changed nothing does no harm. A line `refused: a decision approves
+for teardown …` is answered as under box 9 of the walk, and box 2 is
+the `classify` it speaks of.
 
 Otherwise the `comparison:` and `to decide:` files say what is new,
-gone or changed. **YOUR DECISION**, for each: place each new
-resource; confirm each changed one, or place it again; decide each
-new unread call and urgent finding that asks. A changed resource
-that was "not this configuration's" and still is needs no
-confirmation and is not in the file (FR-015 as amended on
-2026-12-16; the counted line of decision D6 is retired). One you
-approved for teardown is in it: confirm it, or change its approval to
-`not approved`. A take made
-with different lists of regions from the accepted one is compared
-over the regions both read; the comparison names the others.
+gone or changed. **YOUR DECISION**, for each: place each new resource;
+confirm each changed one, or place it again; decide each new unread
+call and urgent finding that asks. A changed resource that was "not
+this configuration's" and still is needs no confirmation and is not in
+the file (FR-015 as amended on 2026-12-16; the counted line of
+decision D6 is retired). One you approved for teardown is in it:
+confirm it, or change its approval to `not approved`. So is a resource
+that did not change and that the rules would newly put on the list of
+what the reset would delete, because what kept it off is gone: confirm
+it, or place it to keep it off. A take made with different lists of
+regions from the accepted one is compared over the regions both read;
+the comparison names the others.
 
 ```sh
 # the re-take -- box 2 of 4 -- v1
@@ -600,14 +611,17 @@ Check: `differences: 0`. The inventory this one replaces is still in
 `_private/account-inventory/classified/`, untouched.
 
 ```sh
-# the re-take -- box 4 of 4 -- v1
+# the re-take -- box 4 of 4 -- v2
 cd "$(git rev-parse --show-toplevel)"
 scripts/inventory check && echo "check: exit 0"
 ```
 
 Check: the last line is `check: exit 0`. Only now may a destructive
 run of specification 001 start, from the list `scripts/inventory
-teardown-list` derives.
+teardown-list` derives. If the last line is instead `check: failed:
+...` and its reasons end in `the latest take takes something off the
+list and is not accepted`, the new take was not accepted yet: run
+box 3, then this box again.
 
 ## What each result shows
 

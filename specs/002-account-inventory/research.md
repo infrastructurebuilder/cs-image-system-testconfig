@@ -723,7 +723,9 @@ enabled"* (a true refusal would hide a kind that holds resources).
 - **Which of the two a missing resource is** (T140, 2026-12-17) is
   read from every value its record holds, not from its ARN or self
   link alone: the form of any of them can say which call lists it
-  (an instance's id, a security group's id). When none does, the
+  (an instance's id, a security group's id), where the field or the
+  Terraform type can name that call's kind, or has no line of its own
+  (T158, reading AG). When none does, the
   Terraform type or the field says it (a storage bucket's name, a
   firewall rule's, a service account's). Only what no call lists is
   `record-only`: a storage by its key, a role's inline policy, a
@@ -732,16 +734,24 @@ enabled"* (a true refusal would hide a kind that holds resources).
   answer). A record joins a resource by its identifier: the ARN, the
   self link, the id, or the last part of an identifier that only one
   resource of the kind in the place can have. Names that many can
-  share (a Name tag; a disk's name, in each zone) are not that. By
-  name alone a record joins a resource only when the resource
-  carries this configuration's mark **and** the record holds no
-  identifier of its own. Every other resource of the name has the
-  record's reference in a third sense, `named`: rule 5 proposes it
-  and the operator is asked; it is never "recorded", and the record's
-  own resource is still looked for, and is `recorded-not-found` when
-  it is gone. Before, a volume of another project whose Name tag was
-  a storage's name was "recorded", and so was on the teardown list,
-  and it hid that the real one was gone.
+  share (a Name tag; a disk's name, in each zone) are not that. Nor is
+  a name that looks like an id: the id AWS gives once counts as one
+  where it ends an ARN of EC2 or EFS, whose types end in an id but for
+  four (AWS's Service Authorization Reference: `group`, `key-pair`,
+  `placement-group`, `role`), and nowhere else. A Google Cloud disk
+  called `data-20261201` has the form of one and is a name (T158), and
+  so is an AWS role's or bucket's name of that form: the form says
+  which kind a value names only where its field can name that kind,
+  or has no line of its own (reading AG). By
+  name alone a record joins a resource only when the resource carries
+  this configuration's mark **and** the record holds no identifier of
+  its own. Every other resource of the name has the record's reference
+  in a third sense, `named`: rule 5 proposes it and the operator is
+  asked; it is never "recorded", and the record's own resource is
+  still looked for, and is `recorded-not-found` when it is gone.
+  Before, a volume of another project whose Name tag was a storage's
+  name was "recorded", and so was on the teardown list, and it hid
+  that the real one was gone.
 
 **Rationale**: one request for one object cannot take a lock, write a
 lock file, migrate a state format or create a `.terraform/` directory.
@@ -857,7 +867,8 @@ identifier, or by a kind and a name. The script guesses at neither
 source (FR-014). An identifier is matched in each whole form it has
 (T153, 2026-12-17): the take holds an ARN for some kinds and the bare
 id for others, and the operator need not know which. A bare name that
-several kinds could bear is not one of those forms.
+several kinds could bear is not one of those forms, also when it
+looks like an id (T158).
 
 **Things inside things** (rule 6, FR-003): a committed table,
 `scripts/account_inventory/data/parents.yaml`, says which field of
@@ -995,7 +1006,7 @@ identity:
   | `name` | its name |
   | `belongs_to` | its parent's identity |
   | `creator` | what the answer says of who made or owns it |
-  | `record_ref` | the record or state file that names it |
+  | `record_ref` | the record or state file that names it; for a file of `meta-state/`, without the positions in its lists (T159) |
   | `bills` | whether its kind bills |
 
 - **moved, not a difference**: every other field (power state, size,
@@ -1013,15 +1024,17 @@ not in the table is `unknown`, never `no`.
 
 **The acceptance flow** (FR-015):
 
-1. `take` sweeps, reads the records, applies the rules and compares.
-   A resource unchanged since the classified inventory carries its
-   class and evidence over. An added one has no class until the rules
-   and, where they only propose, the operator place it. A changed one
-   has the class the rules now give it, held as unconfirmed; one that
-   an approval puts on the teardown list is held the same way (T155).
-   What nothing named is judged again in every take, because what
-   names things (the declarations, the records) moves without the
-   resource moving (T154).
+1. `take` sweeps, reads the records, applies the rules and compares. A
+   resource unchanged since the classified inventory is judged again,
+   because what names things (the declarations, the records, the
+   operator's two files) moves without the resource moving; given the
+   same class by the same rule, it carries it over (T160, which took
+   the place of a list of cases that had grown to six and still lacked
+   two). An added one has no class until the rules and, where they
+   only propose, the operator place it. A changed one has the class
+   the rules now give it, held as unconfirmed; one that an approval
+   puts on the teardown list is held the same way (T155), and so is an
+   unchanged one that the rules would newly put there.
 2. The operator reads the lists in the store and writes decisions.
 3. `classify` applies the rules and the decisions again; no call is
    made.
@@ -1031,7 +1044,10 @@ not in the table is `unknown`, never `no`.
    as they stood, moves the pointer, and adds a line to the history.
    The inventory it replaces stays where it is; nothing is
    overwritten.
-5. `check` now prints "differences: 0".
+5. `check` now prints "differences: 0". Until then it fails on the
+   differences, and also when there is none and the new take takes
+   something off the teardown list (T161): the same files that move a
+   class move it without a difference between the two takes.
 
 Confirming changed resources one at a time is the rule. Whether many
 resources of other work may be confirmed at once was **YOUR DECISION
