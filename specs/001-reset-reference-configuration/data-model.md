@@ -57,7 +57,7 @@ FR-012); this table is the rule the walk checks the list against.
 | EBS volume of `mnt_data` | the instance | storage run | storages |
 | volume attachment (a record) | none | decommission | machines |
 | security group and its rules, of a storage root | none, or a group | storage run | storages |
-| security group of the instance root | none | the instance root's gated apply, or kept by that root (research R3) | machines |
+| security group of the instance root, and its rules | none, or the group | the decommission of `coops-model`: the group goes with the root's last instance (T005 b) | machines |
 | EFS filesystem, access point, mount target | none | storage run | storages |
 | S3 bucket | none | storage run (wiped first) | storages |
 | Google Cloud image | none | disposal, `gcloud-east1` | images |

@@ -139,7 +139,13 @@ retired, never a server's name or id.
 | T003 | 2026-12-18: the empty text of the eight files written into [contracts/records.md](contracts/records.md) ("The exception commit"), from the installed release (its `engine/meta_state.py` the same as the tag's); a key with nothing after it loads as null and breaks the writers, so `[]`/`{}` are written; with `runs.yaml` empty the standing check reads identity as never executed, which T056's strict query is to show harmless |
 | T004 | 2026-12-18: the exact declarations written into [contracts/declarations.md](contracts/declarations.md), each field with its CONFIGURATION section. Three corrections to the design: an image's and an OS builder's `runtimes` name an image builder (`{image_builder: pckr-ebs-ans}`), not a runtime; a modification item has no test field (`test-mods` applies it twice; `rpm -q tmux` is the `unless` guard and the in-bake `tests.packages`); `basic-rh-10`'s in-bake test `packages: [nfs-utils]` is dropped (it comes from the EFS prerequisite). `bash-remote`'s `config` key is not read and goes |
 | T005 | 2026-12-18: seven answers written into [contracts/recorded-paths.md](contracts/recorded-paths.md) ("What T005 confirmed"), by two independent readers of the installed release: (a) yes; (b) the security group goes with the last instance, so 3 to destroy and no row left for T038; (c) no detachment recorded and none needed; (d) yes, with the entries; (e) yes and yes, and any applying instance-image run forgets every undeclared instance; (f) yes and yes, T032 not needed; (g) the first launch works only if no run generates the instance-image lifecycle between the bake and the release, so a dry first launch would block the release: the operator's answer E1 |
-| T006 | 2026-12-19: root `just test` exit 0 with `CSIS` exported; on the operator's word "commit, merge and push T006", the plan, research, data model, quickstart, contracts, tasks, the spec's amendments and `specs/README.md` committed on `feature/001-reset-plan` and squash-merged into `develop` (kept); the commits and the push's CI run are recorded with T007 |
+| T006 | 2026-12-19: root `just test` exit 0 with `CSIS` exported; on the operator's word "commit, merge and push T006", the plan, research, data model, quickstart, contracts, tasks, the spec's amendments and `specs/README.md` committed on `feature/001-reset-plan` and squash-merged into `develop` (kept); `3918b9d` on the kept branch, its squash `1c16a15` on `develop`, `git diff develop feature/001-reset-plan` empty, both pushed, `main` not; CI run 50477911378 (push): `verify` and `live` passed, every step they started succeeded, `perform` skipped (not `main`) |
+| T007 | 2026-12-19: `develop` at `1c16a15`, already up to date with `origin/main`, the tree clean, `.csis-version` `0.1.23.dev1`. `just preflight`: the AWS session (profile `noaa`) had lapsed on 2026-12-17; Google Cloud's refreshes itself; docker answers. The operator renewed the AWS session; their own preflight then said the `aws` runtime plugin was not installed, because this repository's `.envrc` sets `CSIS` to cs-image-system-3's development venv, which lacks the families; with the pinned release exported after `.envrc` (step 1, box 1 at v3) preflight reads every session present; the operator's own run of box 1 at v3 (2026-12-19): already up to date, only `quickstart.md` and `tasks.md` changed, `cs-image-system 0.1.23.dev1`, `preflight: every session present`, on `develop`. The operator's word, 2026-12-19: "no release until T073" |
+| T008 | 2026-12-19: the operator's take, `take: settled`, 12 minutes 3 seconds, regions restricted; `classify` then `accept` (on the operator's run, after the comparison was read: every difference was a resource of no class of this configuration's), `check: passed`. The private README's figures updated (aggregates only) |
+| T009 | 2026-12-19: `scripts/inventory check` exit 0; `teardown-list` wrote the list, the same resources as the list of 2026-12-17; every kind on it is in data-model.md's table, the instance root's own security group and its two rules going with the decommission (T005 b). The counts by kind kept privately for T028 and T030. The seven counts: `this configuration's, recorded: 76`, `this configuration's foundation, kept: 16`, `this configuration's, unrecorded: 55`, `shared, kept: 35`, `unread: 0`, `unclassified: 0`, `differences: 0` |
+| T010 | 2026-12-19: the operator's run of step 1, box 4 at v3: `just state-query --strict` `exit: 0`, "no drift: meta-state agrees with reality"; the summary's four counts `changed: 0`, `foreign: 0`, `missing: 0`, `stale: 0`, nothing unavailable; 2 notes: `coops-model` stopped (switched off, not drift) and `gce-test` declared and not launched yet. The JSON kept privately as `_private/reset-001/state-before.json` |
+| T011 | 2026-12-19: the operator's run of step 1, box 5 at v4: each root copied by `materialize` into a fresh folder under `_private/reset-001/` (`oktagroups` 11 files, none carrying ciphertext; `okta-tf-users` 4 files, 1 carrying ciphertext); both plans "found no differences, so no changes are needed": `oktagroups: 0`, `okta-tf-users: 0`. Okta's baseline is unchanged; nothing written to the state, Okta or OPA |
+| T012 | 2026-12-19: the tag message written in `_private/reset-001/tag-message.txt` (this specification, `0.1.23.dev1`, the seven counts, T010's and T011's results; no take id, no resource id); the operator's run of step 1, box 6 at v2: the annotated tag `001-reset-before` on `develop`'s HEAD `1c16a15`, pushed (a new tag on GitHub, no branch pushed); 42 `build_id` lines in the tag's `meta-state/lineage.yaml`; the tag's commit equals HEAD |
 
 ## Phase 1: Setup
 
@@ -256,33 +262,33 @@ pass.
 **⚠️ CRITICAL**: no teardown step starts until this phase is
 recorded.
 
-- [ ] T007 Step 1, box 1: `develop` caught up by fast-forward, the
+- [X] T007 Step 1, box 1: `develop` caught up by fast-forward, the
   tree clean. Record that no cs-image-system release is planned
   before T073 (the operator's word) and that `.csis-version` still
   reads `0.1.23.dev1`.
-- [ ] T008 **The operator's run** (D4): step 1, box 2: a fresh take,
+- [X] T008 **The operator's run** (D4): step 1, box 2: a fresh take,
   `take: settled`, accepted by 002's quickstart ("the re-take",
   boxes 2 to 4). It is the first of the reset's two takes (the
   analysis's A2: one before, one after, T037). Update the figures in
   `_private/account-inventory/README.md` (aggregates only). Record
   the date and that it was accepted.
-- [ ] T009 Step 1, box 3: `scripts/inventory check` passes and
+- [X] T009 Step 1, box 3: `scripts/inventory check` passes and
   `scripts/inventory teardown-list` writes the list. Compare every
   row's kind with the table "The list, kind by kind" in
   `specs/001-reset-reference-configuration/data-model.md`: a kind not
   there stops the walk. Keep the list's counts by kind in
   `_private/reset-001/list-before-by-kind.txt` for T028 and T030.
   Record the seven count lines only.
-- [ ] T010 **The operator's run**: step 1, box 4: `just state-query
+- [X] T010 **The operator's run**: step 1, box 4: `just state-query
   --strict --json` saved to `_private/reset-001/state-before.json`,
   then `just state-query --strict` exit 0. Record the summary's four
   counts and the notes' count (a stopped machine is a note).
-- [ ] T011 **The operator's run** (D2): step 1, box 5 at the version
+- [X] T011 **The operator's run** (D2): step 1, box 5 at the version
   T002 wrote: the plan of each identity root (`oktagroups`,
   `okta-tf-users`) exits 0. Record each root's exit code and the
   plan's summary line. Exit 2 stops the reset for the operator's
   decision (user story 2, scenario 1).
-- [ ] T012 **The operator's run** (D8): write
+- [X] T012 **The operator's run** (D8): write
   `_private/reset-001/tag-message.txt`: "Specification 001: the
   commit before the reset", the release `0.1.23.dev1`, T009's seven
   count lines, and T010's result. Then step 1, box 6: the annotated

@@ -23,7 +23,12 @@ All boxes run from the repository's root in your own terminal, with
 this repository's `.envrc` loaded (your AWS profile, Google Cloud
 credentials, the Okta and OPA variables and the age identity), and
 with `CSIS="$HOME/.local/bin/cs-image-system"` exported, the release
-the tree pins.
+the tree pins. **The export comes after `.envrc` is loaded**: this
+repository's `.envrc` sets `CSIS` to a development checkout's venv,
+which lacks the provider families (`just preflight` then says the
+`aws` runtime plugin is not installed). direnv sets it again whenever
+it reloads (a new shell, leaving and re-entering the directory, an
+edit of `.envrc`), so step 1's box 1 is run again after any of them.
 
 How long each step takes is not yet measured: "I don't know how long
 this will take" applies to every box that calls a cloud, until the
@@ -65,16 +70,20 @@ Note the CI run the push starts and its result for the records:
 ## 1. Before anything is removed
 
 ```sh
-# before -- box 1 of 6 -- v2
+# before -- box 1 of 6 -- v3
 cd "$(git rev-parse --show-toplevel)"
+export CSIS="$HOME/.local/bin/cs-image-system"   # after .envrc: the pinned release
 git checkout develop && git fetch origin && git merge --ff-only origin/main
 git status --short
+"$CSIS" --version
+just preflight 2>&1 | tail -1
 git rev-parse --abbrev-ref HEAD
 ```
 
 Check: the merge fast-forwards or says "Already up to date", nothing
-is listed as changed, and the last line is `develop`. If the merge is
-refused, stop.
+is listed as changed, the version is `cs-image-system 0.1.23.dev1`,
+preflight's last line is `preflight: every session present`, and the
+last line is `develop`. If the merge is refused, stop.
 
 ```sh
 # before -- box 2 of 6 -- v2
@@ -100,17 +109,19 @@ Every row's kind is one of the kinds in
 there stops the walk.
 
 ```sh
-# before -- box 4 of 6 -- v2
+# before -- box 4 of 6 -- v3
+cd "$(git rev-parse --show-toplevel)"
+export CSIS="$HOME/.local/bin/cs-image-system"   # after .envrc: the pinned release
 mkdir -p _private/reset-001
 just state-query --strict --json > _private/reset-001/state-before.json
-just state-query --strict
+just state-query --strict; echo "exit: $?"
 ```
 
-Check: the last command exits 0. A stopped machine is a note, not a
-failure.
+Check: the last line is `exit: 0`, after the summary's counts. A
+stopped machine is a note, not a failure.
 
 ```sh
-# before -- box 5 of 6 -- v3
+# before -- box 5 of 6 -- v4
 # the identity plan, run dry (YOUR DECISION D2: default, a plan by hand
 # on a private copy of each identity root, without a lock).
 # Needs .envrc: CSIS_CONFIG_IDENTITY (the copy's ciphertexts), the
@@ -118,6 +129,8 @@ failure.
 # provider reads, and AWS_PROFILE (the state backend).
 # Set `when` to before, teardown or end: each run gets a fresh copy.
 when=before
+cd "$(git rev-parse --show-toplevel)"
+export CSIS="$HOME/.local/bin/cs-image-system"   # after .envrc: the pinned release
 export PATH="$(dirname "$CSIS"):$PATH"
 for g in oktagroups/group-generation okta-tf-users/user-generation; do
   r="${g%%/*}"; out="_private/reset-001/plan-$when-$r"; dst="$out/${g#*/}"
