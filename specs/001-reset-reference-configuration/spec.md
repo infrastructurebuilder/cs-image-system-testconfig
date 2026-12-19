@@ -2,11 +2,11 @@
 
 **Feature Directory**: `specs/001-reset-reference-configuration`
 
-**Feature Branch**: `feature/001-reset-reference-configuration`
+**Feature Branch**: `feature/001-reset-plan`, then `feature/001-teardown`, `feature/001-rewrite` and `feature/001-standing` (the plan's D1; the first name given here, `feature/001-reset-reference-configuration`, is over this repository's 38-character limit)
 
 **Created**: 2026-12-06
 
-**Status**: Clarified, 2026-12-11: five more questions answered (Clarifications); it waits for an inventory of both accounts, a specification of its own (FR-000). Drafted 2026-12-06, with two questions answered the same day
+**Status**: In progress, 2026-12-19: 6 of 80 tasks done ([tasks.md](tasks.md)); the plan and tasks on `develop`. Tasks ready 2026-12-18, rewritten after `/speckit-analyze 001` the same day, its remedies applied on the operator's word. Planned 2026-12-17 ([plan.md](plan.md)); its twelve decisions answered 2026-12-18, every one with its default; "eleven image series" corrected to ten (D11). Clarified, 2026-12-11: five more questions answered (Clarifications); it waits for an inventory of both accounts, a specification of its own (FR-000). Drafted 2026-12-06, with two questions answered the same day
 
 **Input**: User description: "specify the reference reset" (the operator, 2026-12-06), after asking "How much effort would it be to reset cs-image-system-testconfig from scratch? We have existing images, but they feel somewhat legacy for the changes that have happened and will happen soon", and deciding the same day: the reset is in place ("I want to retain the history of what came before"); the configuration is rewritten entirely and stripped "down to basics so that we could move forward more methodically"; the storage, the images and the instances that stand are expendable ("we aren't actually using any of those at the moment"); "the okta part must not be altered, as it is in use outside of this system".
 
@@ -75,7 +75,7 @@ released system, with the identity lifecycle held still throughout.
 ## Why
 
 The reference configuration grew while the system was being built. It
-declares eleven image series, two instances, six storages and five
+declares ten image series, two instances, six storages and five
 runtimes; 41 machine images stand on AWS and one on Google Cloud, with
 a standing machine, a volume, two shared filesystems, two buckets and a
 disk (the strict state query of 2026-12-06, which found reality and the
@@ -230,9 +230,10 @@ that read one says what it finds now.
 - The volume is in use by the standing machine: the machine goes first.
 - The AWS runtime cannot list its own inventory, so the system's
   emptiness check does not run there (it fails saying so, 2026-12-06).
-  Emptiness on AWS is shown by the strict state query and by asking AWS
-  for what carries this configuration's mark; anything unmarked is not
-  this configuration's and is not touched.
+  Emptiness on AWS is shown by the strict state query and by a re-take
+  of 002's inventory whose list of what the reset would delete is empty
+  (amended 2026-12-18, the analysis's M10); nothing off that list is
+  touched.
 - The AWS account and its networking are shared: nothing is removed
   that the records do not name.
 - A machine that enrolls in OPA when it launches, and one that leaves
@@ -296,8 +297,11 @@ that read one says what it finds now.
   after each kind is removed, and a record is dropped only after what it
   records is gone.
 - **FR-006**: After the teardown, nothing of this configuration MUST
-  remain on AWS or Google Cloud except the identity state and the state
-  backends; on Google Cloud the runtime's emptiness check MUST pass.
+  remain on AWS or Google Cloud except the identity state, the state
+  backends, what 002 classes "this configuration's foundation, kept",
+  and, if the instance root keeps it, that root's own security group,
+  which the new machine reuses; on Google Cloud the runtime's emptiness
+  check MUST pass. (Amended 2026-12-18, the analysis's H7 and H9.)
 - **FR-007**: Nothing outside what the records name MUST be changed or
   removed: not the account's networking, not another project's
   resources, not anything unmarked.
@@ -323,13 +327,19 @@ that read one says what it finds now.
 - **FR-011**: The AWS account, its networking and the state backends
   MUST be declared as they are now; the alias pool MUST keep every name
   already spent.
-- **FR-012**: Every declaration MUST be written anew by hand for the
+- **FR-012**: Every new declaration MUST be written by hand for the
   released system the reference pins, from that release's documents and
-  not from a starter, and each one MUST have its reason in the plan.
+  not from a starter, and each one MUST have its reason in the plan;
+  what FR-008 and FR-011 carry keeps its text. (Amended 2026-12-18, the
+  analysis's M7.)
 - **FR-013**: The records after the reset MUST describe only what
   exists: no build, instance, storage, pin, release or proof of the old
-  configuration remains as a live entry: the run journal and the lineage
-  records start empty, and only the alias pool's spent names carry over.
+  configuration remains as a live entry: the run journal, the lineage
+  records, the pins, the release records and the proofs start empty.
+  What carries over is the alias pool's spent names, and the ledgers the
+  system never deletes from (closed instance generations, storage
+  tombstones, ids, state locations), none of which is a live entry of the
+  old configuration. (Amended 2026-12-18, the analysis's H8.)
 
 **The proof**
 
@@ -359,7 +369,7 @@ that read one says what it finds now.
 - **The carried parts**: the AWS account and its networking, the state
   backends, the OPA groups and users with their records and state, the
   alias pool, the parts the release owns.
-- **The old configuration**: eleven image series, two instances, six
+- **The old configuration**: ten image series, two instances, six
   storages, five runtimes, and their builds, pins, releases and proofs.
 - **The basics**: three runtimes, one base image, one instance image,
   one ephemeral instance, one standing instance.
@@ -372,7 +382,7 @@ that read one says what it finds now.
 
 ### Measurable Outcomes
 
-- **SC-001**: Declared image series go from 11 to 2, declared storages
+- **SC-001**: Declared image series go from 10 to 2, declared storages
   from 6 to 0, declared runtimes from 5 to 3, and declared instances
   stay at 2 (one ephemeral, one standing).
 - **SC-002**: Machine images of this configuration on AWS go from 41 to
@@ -387,7 +397,9 @@ that read one says what it finds now.
   instance; one build is released.
 - **SC-006**: Zero statements in this repository or the system's other
   repositories name something the reset removed as standing, and zero
-  live proofs fail or pass without running because of it.
+  live proofs in this repository fail or pass without running because of
+  it; those in other repositories are named with the change that will
+  correct them (FR-018). (Amended 2026-12-18, the analysis's M8.)
 - **SC-007**: The old configuration, its emission and its records are
   recoverable from one tag.
 
